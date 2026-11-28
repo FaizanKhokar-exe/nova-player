@@ -7,7 +7,7 @@ left off).
 
 Everything stays on your machine. See [Privacy and data](#privacy-and-data).
 
-> **Release status (read this first).** Version 0.17.0 (the "Nova Player 2" redesign) is a **release candidate**. It has been
+> **Release status (read this first).** Version 0.18.0 (the "Nova Player 2" redesign) is a **release candidate**. It has been
 > built into a Windows installer and exercised in a Linux test environment (see
 > [Release status in detail](#release-status-in-detail)), but it has **not yet been installed and run
 > on a real Windows machine**, and the installer is **unsigned**. Expect a Windows security warning
@@ -31,8 +31,9 @@ Everything stays on your machine. See [Privacy and data](#privacy-and-data).
 - **Queue drawer** - what played, what plays now, what is next; drag or use the arrows to reorder, remove, clear.
 - **Lyrics** - time-synced lyrics from a `.lrc` next to the song (same name) or one you attach. In **Now Playing**
   they sit beside the cover: the line being sung fills left to right, lines further away fade and blur. **Lyrics
-  Mode** is a separate full-screen layout where particles are **born on the beat** (none when there is no beat) behind big lyrics. The lyric list glides smoothly, and **Jump to now** brings you back to the current line after you scroll away.
+  Mode** is a separate full-screen layout where particles are **born on the beat** (none when there is no beat) behind big lyrics: kicks swell outward, snares ring, hi-hats sparkle, drops burst. Each song is studied once in the background (tempo, beat grid, drum hits, build-ups and drops) so the effects land exactly with the music; until then, or when a song cannot be studied, a live detector is used. The lyric list glides smoothly, and **Jump to now** brings you back to the current line after you scroll away.
   Click a line to jump there.
+- **Beat engine (0.18.0)** - offline analysis of the playing song (kept in memory only, nothing stored or sent) drives particles, the Now Playing cover and glow, and a quiet pulse in the player bar. Styles: Off / Subtle / Balanced / Punchy; *Beat timing* corrects for Bluetooth delay.
 - **Real audio spectrum** - bars / wave / ring in the player bar and Now Playing, and a **Visualizer** layout, all
   drawn from the live audio (not fake animation). A single shared animation loop keeps it light; **Performance**
   (Auto / High / Balanced / Low) lowers effects on slower computers.

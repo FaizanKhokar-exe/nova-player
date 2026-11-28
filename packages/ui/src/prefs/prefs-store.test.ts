@@ -65,4 +65,16 @@ describe('prefs store', () => {
     store.getState().resetAll();
     expect(store.getState().speed).toBe(1);
   });
+
+  it('keeps the beat timing offset inside its range and ignores nonsense', () => {
+    const store = createPrefsStore();
+    store.getState().setBeatOffsetMs(120);
+    expect(store.getState().beatOffsetMs).toBe(120);
+    store.getState().setBeatOffsetMs(9_999);
+    expect(store.getState().beatOffsetMs).toBe(300);
+    store.getState().setBeatOffsetMs(-9_999);
+    expect(store.getState().beatOffsetMs).toBe(-150);
+    store.getState().setBeatOffsetMs(Number.NaN);
+    expect(store.getState().beatOffsetMs).toBe(0);
+  });
 });

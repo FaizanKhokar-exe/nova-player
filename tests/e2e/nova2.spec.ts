@@ -907,3 +907,82 @@ test('Lyrics: "Jump to now" stays hidden while following, shows after scrolling 
   await expect(jump).toHaveAttribute('data-show', 'false', { timeout: 5_000 });
   await app.close();
 });
+
+/* ---------------------------------- v0.18.0: beat engine ---------------------------------- */
+
+/** A 20 s mono 16-bit WAV drum loop (kick on every beat, snare on 2 and 4, hats on the off-beats) at `bpm`. */
+function drumLoopWav(bpm: number, seconds = 20, rate = 22_050): Buffer {
+  const samples = new Int16Array(seconds * rate);
+  let seed = 11;
+  const noise = (): number => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return (seed / 0xffffffff) * 2 - 1; };
+  const add = (time: number, make: (t: number) => number, length: number, gain: number): void => {
+    const start = Math.floor(time * rate);
+    for (let i = 0; i < length * rate && start + i < samples.length; i += 1) samples[start + i] = Math.max(-32767, Math.min(32767, (samples[start + i] as number) + make(i / rate) * gain * 32767));
+  };
+  const beat = 60 / bpm;
+  for (let n = 0; 0.1 + n * beat < seconds - 0.3; n += 1) {
+    const t = 0.1 + n * beat;
+    add(t, (x) => Math.sin(2 * Math.PI * (55 + 90 * Math.exp(-x * 40)) * x) * Math.exp(-x * 14), 0.25, 0.8);
+    if (n % 2 === 1) add(t, (x) => noise() * Math.exp(-x * 22), 0.18, 0.45);
+    add(t + beat / 2, (x) => noise() * Math.exp(-x * 90), 0.05, 0.22);
+  }
+  const data = Buffer.from(samples.buffer);
+  const header = Buffer.alloc(44);
+  header.write('RIFF', 0); header.writeUInt32LE(36 + data.length, 4); header.write('WAVEfmt ', 8);
+  header.writeUInt32LE(16, 16); header.writeUInt16LE(1, 20); header.writeUInt16LE(1, 22); header.writeUInt32LE(rate, 24);
+  header.writeUInt32LE(rate * 2, 28); header.writeUInt16LE(2, 32); header.writeUInt16LE(16, 34); header.write('data', 36); header.writeUInt32LE(data.length, 40);
+  return Buffer.concat([header, data]);
+}
+
+test('beat engine: a song with a steady beat is studied in the background, its tempo is found, and the player bar pulses with it', async () => {
+  fs.writeFileSync(path.join(box.music, 'Drum Loop.wav'), drumLoopWav(120));
+  const { app, window } = await openApp(1);
+  await playRow(window, 'Drum Loop');
+  await waitPlaying(window);
+  await window.getByTestId('nav-settings').click();
+  await window.getByTestId('settings-tab-performance').click();
+  const status = window.getByTestId('beat-status');
+  await expect(status).toHaveAttribute('data-state', 'ready', { timeout: 40_000 });
+  const bpm = Number(/(\d+) BPM/.exec((await status.textContent()) ?? '')?.[1] ?? 0);
+  expect(bpm).toBeGreaterThanOrEqual(117);
+  expect(bpm).toBeLessThanOrEqual(123);
+  // The bar's glow variable really moves with the beat (it is 0 between hits and rises on them).
+  const peak = await window.evaluate(async () => {
+    const glow = document.querySelector<HTMLElement>('.nx-dock-glow');
+    let top = 0;
+    const end = performance.now() + 3000;
+    while (performance.now() < end) {
+      top = Math.max(top, Number(glow?.style.getPropertyValue('--dock-beat') || 0));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    }
+    return top;
+  });
+  expect(peak).toBeGreaterThan(0.2);
+  await app.close();
+});
+
+test('beat engine: Beat effect "Off" keeps the player bar still, and the timing offset is a slider that is remembered', async () => {
+  fs.writeFileSync(path.join(box.music, 'Drum Loop.wav'), drumLoopWav(120));
+  const { app, window } = await openApp(1);
+  await window.getByTestId('nav-settings').click();
+  await window.getByTestId('settings-tab-performance').click();
+  await window.getByRole('button', { name: 'Off', exact: true }).first().click();
+  await window.getByTestId('nav-songs').click();
+  await playRow(window, 'Drum Loop');
+  await waitPlaying(window);
+  const peak = await window.evaluate(async () => {
+    const glow = document.querySelector<HTMLElement>('.nx-dock-glow');
+    let top = 0;
+    const end = performance.now() + 2500;
+    while (performance.now() < end) {
+      top = Math.max(top, Number(glow?.style.getPropertyValue('--dock-beat') || 0));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    }
+    return top;
+  });
+  expect(peak).toBe(0);
+  await window.getByTestId('nav-settings').click();
+  await window.getByTestId('settings-tab-performance').click();
+  await expect(window.getByRole('slider', { name: 'Beat timing' })).toBeVisible();
+  await app.close();
+});

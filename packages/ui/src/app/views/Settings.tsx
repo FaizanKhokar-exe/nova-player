@@ -1,11 +1,11 @@
 import { CUSTOMIZABLE, SHORTCUT_HELP, conflictFor, isAssignableKey, keyLabel, type CustomizableId } from '../shortcuts.js';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import { useStore } from 'zustand';
 import { EqualizerPanel } from '../EqualizerPanel.js';
 import { baseName, formatBytes, plural } from '../../library/format.js';
 import { useLibraryStore } from '../../library/LibraryStoreProvider.js';
-import { SPEEDS, WALLPAPER_BLUR_RANGE, WALLPAPER_DIM_RANGE, type PerformanceMode, type VisualizerStyle, type LyricsBackdrop, type LyricsAnimation, type SungLines, type LyricsAlign, type LyricsCase, type LyricsFont, type BeatIntensity } from '../../prefs/prefs-store.js';
+import { BEAT_OFFSET_RANGE, SPEEDS, WALLPAPER_BLUR_RANGE, WALLPAPER_DIM_RANGE, type PerformanceMode, type VisualizerStyle, type LyricsBackdrop, type LyricsAnimation, type SungLines, type LyricsAlign, type LyricsCase, type LyricsFont, type BeatIntensity } from '../../prefs/prefs-store.js';
 import { Icon, type IconName } from '../../theme/Icon.js';
 import { LYRICS_SIZE_RANGE, SWATCHES } from '../../theme/theme-store.js';
 import type { MoodMode } from '../../theme/mood.js';
@@ -124,6 +124,22 @@ function Chips<T extends string>({ value, options, onChange, label }: { value: T
       ))}
     </div>
   );
+}
+
+/** One line saying how the beat of the playing song is being followed. */
+function BeatStatusText() {
+  const { beats } = useServices();
+  const status = useSyncExternalStore(beats.subscribe, () => JSON.stringify(beats.status()));
+  const info = JSON.parse(status) as ReturnType<typeof beats.status>;
+  const text = ((): string => {
+    switch (info.state) {
+      case 'analysing': return 'Studying this song…';
+      case 'ready': return info.grid ? `Exact beat map · ${Math.round(info.bpm ?? 0)} BPM` : 'Exact hit map (free tempo)';
+      case 'unavailable': return 'Listening live (this song could not be studied)';
+      default: return 'Plays a song to see';
+    }
+  })();
+  return <span className="nx-muted" data-testid="beat-status" data-state={info.state}>{text}</span>;
 }
 
 function Slider({ value, min, max, step = 1, onChange, label, format }: { value: number; min: number; max: number; step?: number; onChange: (value: number) => void; label: string; format?: (value: number) => string }) {
@@ -281,8 +297,14 @@ export function SettingsView() {
           <Chips<VisualizerStyle> label="Spectrum style" value={p.visualizer} options={[{ id: 'bars', label: 'Bars' }, { id: 'wave', label: 'Wave' }, { id: 'ring', label: 'Ring' }]} onChange={(value) => prefs.getState().setVisualizer(value)} />
         </Setting>
         <Setting title="Spectrum in the player bar"><Switch label="Spectrum in the player bar" checked={p.dockSpectrum} onChange={(value) => prefs.getState().setDockSpectrum(value)} /></Setting>
-        <Setting title="Beat effect" hint="How strongly the beat moves the cover, backdrop glow and particles.">
-          <Chips<BeatIntensity> label="Beat effect" value={p.beatIntensity} onChange={(v) => prefs.getState().setBeatIntensity(v)} options={[{ id: 'off', label: 'Off' }, { id: 'subtle', label: 'Subtle' }, { id: 'normal', label: 'Normal' }, { id: 'strong', label: 'Strong' }]} />
+        <Setting title="Beat effect" hint="Off, Subtle (calm), Balanced, or Punchy (club-like). Moves the cover, player bar, glow and particles.">
+          <Chips<BeatIntensity> label="Beat effect" value={p.beatIntensity} onChange={(v) => prefs.getState().setBeatIntensity(v)} options={[{ id: 'off', label: 'Off' }, { id: 'subtle', label: 'Subtle' }, { id: 'normal', label: 'Balanced' }, { id: 'strong', label: 'Punchy' }]} />
+        </Setting>
+        <Setting title="Beat timing" hint="Wireless speakers and Bluetooth headphones play the sound a little late. If the visuals seem early, raise this until they land with the sound.">
+          <Slider label="Beat timing" value={p.beatOffsetMs} min={BEAT_OFFSET_RANGE.min} max={BEAT_OFFSET_RANGE.max} step={10} onChange={(value) => prefs.getState().setBeatOffsetMs(value)} format={(v) => `${v > 0 ? '+' : ''}${v} ms`} />
+        </Setting>
+        <Setting title="How the beat is followed" hint="Nova Player studies each song once, in the background, to know exactly when the hits land. Until then it listens live. Nothing leaves your computer.">
+          <BeatStatusText />
         </Setting>
         <Setting title="Performance" hint="Auto lowers effects by itself on slower computers. Low is the lightest.">
           <Chips<PerformanceMode> label="Performance" value={p.performance} options={[{ id: 'auto', label: 'Auto' }, { id: 'high', label: 'High' }, { id: 'balanced', label: 'Balanced' }, { id: 'low', label: 'Low' }]} onChange={(value) => prefs.getState().setPerformance(value)} />

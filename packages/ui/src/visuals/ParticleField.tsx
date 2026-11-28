@@ -28,7 +28,7 @@ const POOL = 160;
  * hidden. With reduced motion it draws nothing.
  */
 export function ParticleField({ reduceMotion = false }: { reduceMotion?: boolean }) {
-  const { visuals } = useServices();
+  const { visuals, prefs } = useServices();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const size = useCanvasSize(canvasRef);
 
@@ -48,8 +48,10 @@ export function ParticleField({ reduceMotion = false }: { reduceMotion?: boolean
       if (frames++ % 90 === 0) sprites = readAccents().map(makeSprite); // the accents follow the cover
       const dt = last === undefined ? 0.016 : (frame.nowMs - last) / 1000;
       last = frame.nowMs;
-      if (reduceMotion) return;
-      stepParticles(system, { dt, beat: frame.levels.beat, strength: frame.levels.pulse, detail: frame.budget.detail, width, height });
+      const style = prefs.getState().beatIntensity;
+      if (reduceMotion || style === 'off') return;
+      const styleGain = (): number => ({ subtle: 0.6, normal: 1, strong: 1.45 })[style];
+      stepParticles(system, { dt, beat: frame.levels.beat, strength: frame.levels.strength, hits: frame.levels.hits, impact: frame.levels.impact, gain: styleGain(), detail: frame.budget.detail, width, height });
 
       const drawing = aliveCount(system) > 0;
       if (!drawing && !wasDrawing) return; // an empty field costs nothing
@@ -69,7 +71,7 @@ export function ParticleField({ reduceMotion = false }: { reduceMotion?: boolean
       context.globalAlpha = 1;
       context.globalCompositeOperation = 'source-over';
     });
-  }, [visuals, size, reduceMotion]);
+  }, [visuals, prefs, size, reduceMotion]);
 
   return <canvas ref={canvasRef} className="nx-np-canvas" aria-hidden="true" data-testid="particle-field" />;
 }

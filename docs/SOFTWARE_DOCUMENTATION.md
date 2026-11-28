@@ -1,6 +1,6 @@
 # Nova Player 2 — Software Documentation
 
-Version 0.17.0 · for the owner / future contributors · written so we can sit down and decide **what to build next**.
+Version 0.18.0 · for the owner / future contributors · written so we can sit down and decide **what to build next**.
 
 > Honesty box: the app has been built and tested on **Linux (automated tests, a virtual display, synthetic audio)**. It has **not been run on a real Windows machine by a person**, the installer is **unsigned**, and **timing/beat quality on real music has never been measured** — only on synthetic signals. Sections marked ⚠ say where that matters.
 
@@ -126,6 +126,8 @@ Local only. Network: (1) lyrics search to `lrclib.net` (host-pinned, HTTPS, no r
 | Last.fm scrobbling | social | S–M | needs account/keys |
 
 ## 11. Version history (short)
+
+0.18.0 Beat engine v2: `audio/beat-map.ts` (STFT 1024 / 10 ms hop at 16 kHz mono -> per-band super-flux -> tempo by autocorrelation with prior -> beat grid by dynamic programming -> per-band hits, energy curve, drops), `audio/beat-timeline.ts` (plays the map against the heard clock, dt-based kick/snare/hat/pulse/impact envelopes, seek-safe), `audio/beat-service.ts` (background analysis of the playing song in 6 ms slices, in-memory LRU of 12 maps, cancel on track change), live detector now dt-based, tempo-aware and per-voice; visual bus merges map over live; particles per voice (kick burst, snare ring, hat sparkle, drop ring); Now Playing cover scale + snare ring + drop flash; subtle player-bar pulse; Settings: Beat effect (Off/Subtle/Balanced/Punchy), Beat timing (-150..+300 ms), status line.
 
 0.17.0 Smoother app (sliding sidebar indicator, staggered entrances, press states, Settings pane fade), sidebar without duplicate playlist list/Add/Scan (moved to Songs header + Settings → Library), Songs header (count + total time, Play, Shuffle, Add folder, Scan), Settings redesigned as two panes (Appearance · Playback · Lyrics · Performance · Library · Shortcuts · Updates; tabs when narrow), responsive down to ~640 px, beat-born particles (Aurora removed), custom smooth lyric scroll + steady Jump to now, stronger Tidy up rules, update size + retry + restart overlay.
 

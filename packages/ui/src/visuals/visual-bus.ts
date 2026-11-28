@@ -2,6 +2,7 @@ import { createBeatAnalyzer, SILENT_LEVELS, type AudioLevels } from '../audio/be
 import type { AudioEngine } from '../audio/audio-engine.js';
 import { createFrameGovernor, type FrameBudget } from './frame-governor.js';
 import type { PerformanceMode } from '../prefs/prefs-store.js';
+import type { BeatService } from '../audio/beat-service.js';
 
 /**
  * ONE animation loop for every visual. Spectrum canvases, the particle field and the beat pulse subscribe here;
@@ -35,6 +36,8 @@ export interface VisualBusOptions {
   readonly caf?: (handle: number) => void;
   readonly now?: () => number;
   readonly visible?: () => boolean;
+  /** The analysed beat map of the playing song. While it answers, beats come from it (exact); otherwise from the live detector. */
+  readonly beats?: Pick<BeatService, 'frame'>;
 }
 
 export function createVisualBus(options: VisualBusOptions): VisualBus {
@@ -59,7 +62,13 @@ export function createVisualBus(options: VisualBusOptions): VisualBus {
     const started = now();
     if (bins.length !== options.engine.binCount) bins = new Uint8Array(options.engine.binCount);
     const real = options.engine.readFrequencies(bins);
-    const levels = real ? analyzer.analyze(bins, options.engine.binHz, timestamp) : { ...SILENT_LEVELS, level: 0.2 };
+    const live = real ? analyzer.analyze(bins, options.engine.binHz, timestamp) : { ...SILENT_LEVELS, level: 0.2 };
+    // The beat map knows when each hit lands, so it replaces the live guess for everything rhythmic; the live detector still
+    // runs (it is cheap) so the very next frame can fall back to it if the map goes away, and bass / mid / treble stay real.
+    const mapped = options.beats?.frame(timestamp);
+    const levels: AudioLevels = mapped === undefined
+      ? live
+      : { ...live, beat: mapped.beat, strength: mapped.strength, pulse: mapped.pulse, kick: mapped.kick, snare: mapped.snare, hat: mapped.hat, impact: mapped.impact, intensity: mapped.intensity, hits: mapped.hits, bpm: mapped.bpm, source: 'map' };
     const snapshot: VisualFrame = { levels, bins, binHz: options.engine.binHz, nowMs: timestamp, budget: governor.budget, synthetic: !real };
     for (const listener of [...listeners]) listener(snapshot);
     governor.recordCost(now() - started);

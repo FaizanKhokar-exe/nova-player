@@ -81,3 +81,51 @@ describe('beat-born particles', () => {
     expect(particleAlpha(0.1)).toBeLessThan(particleAlpha(0.5));
   });
 });
+
+describe('particles driven by individual hits', () => {
+  const input = { dt: 0.016, beat: true, strength: 0.8, width: 800, height: 450 } as const;
+  const rng = (() => { let n = 1; return () => { n = (n * 16807) % 2147483647; return n / 2147483647; }; })();
+
+  it('a kick releases an outward burst, a snare a ring, a hat a few short sparkles', () => {
+    const kick = createParticles(160);
+    stepParticles(kick, { ...input, hits: [{ band: 0, strength: 0.9 }] }, rng);
+    const snare = createParticles(160);
+    stepParticles(snare, { ...input, hits: [{ band: 1, strength: 0.9 }] }, rng);
+    const hat = createParticles(160);
+    stepParticles(hat, { ...input, hits: [{ band: 2, strength: 0.9 }] }, rng);
+    expect(aliveCount(kick)).toBeGreaterThanOrEqual(12);
+    expect(aliveCount(snare)).toBeGreaterThanOrEqual(8);
+    expect(aliveCount(hat)).toBeGreaterThanOrEqual(1);
+    expect(aliveCount(hat)).toBeLessThanOrEqual(4);
+    // snare particles start close to the middle (a ring), kick particles anywhere
+    for (let i = 0; i < snare.count; i += 1) if ((snare.life[i] as number) > 0) expect(Math.hypot((snare.x[i] as number) - 400, (snare.y[i] as number) - 225)).toBeLessThan(120);
+  });
+
+  it('hits take over from the plain beat flag, so a beat with its kick is not released twice', () => {
+    const both = createParticles(160);
+    stepParticles(both, { ...input, hits: [{ band: 0, strength: 0.5 }] }, rng);
+    const plain = createParticles(160);
+    stepParticles(plain, { ...input, strength: 0.5 }, rng);
+    expect(aliveCount(both)).toBe(aliveCount(plain));
+  });
+
+  it('a drop releases one big ring on the rising edge only', () => {
+    const system = createParticles(160);
+    stepParticles(system, { ...input, beat: false, impact: 1 }, rng);
+    const first = aliveCount(system);
+    expect(first).toBeGreaterThanOrEqual(10);
+    stepParticles(system, { ...input, beat: false, impact: 0.95 }, rng);
+    expect(aliveCount(system)).toBe(first);
+  });
+
+  it('the style gain scales the bursts, and silence still releases nothing', () => {
+    const soft = createParticles(160);
+    stepParticles(soft, { ...input, hits: [{ band: 0, strength: 1 }], gain: 0.6 }, rng);
+    const punchy = createParticles(160);
+    stepParticles(punchy, { ...input, hits: [{ band: 0, strength: 1 }], gain: 1.45 }, rng);
+    expect(aliveCount(punchy)).toBeGreaterThan(aliveCount(soft));
+    const quiet = createParticles(160);
+    stepParticles(quiet, { ...input, beat: false, strength: 0, hits: [] }, rng);
+    expect(aliveCount(quiet)).toBe(0);
+  });
+});

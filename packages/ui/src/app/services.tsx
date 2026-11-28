@@ -14,6 +14,7 @@ import type { PlaybackStoreApi } from '../playback/playback-store.js';
 import type { PrefsStoreApi, PrefsState } from '../prefs/prefs-store.js';
 import type { ThemeStoreApi } from '../theme/theme-store.js';
 import type { VisualBus } from '../visuals/visual-bus.js';
+import type { BeatService } from '../audio/beat-service.js';
 import type { UiState, UiStoreApi } from './ui-store.js';
 import type { UpdateState, UpdateActions, UpdateStoreApi } from './update-store.js';
 
@@ -33,6 +34,8 @@ export interface AppServices {
   readonly audioControls: AudioControlsApi;
   readonly engine: AudioEngine;
   readonly visuals: VisualBus;
+  /** The analysed beat map of the playing song; also tells Settings how the beat is being followed. */
+  readonly beats: BeatService;
   readonly thumbnails: ThumbnailCache;
   readonly ui: UiStoreApi;
   readonly studio: StudioStoreApi;

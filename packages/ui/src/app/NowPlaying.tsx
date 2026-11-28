@@ -71,24 +71,38 @@ function NowPlayingLayer({ closing }: { closing: boolean }) {
   useEffect(() => {
     const element = root.current;
     if (element === null || reduceMotion || beatIntensity === 'off') return;
-    const gain = { off: 0, subtle: 0.2, normal: 0.4, strong: 0.7 }[beatIntensity];
-    const targets = Array.from(element.querySelectorAll<HTMLElement>('.nx-np-cover'));
+    const gain = { off: 0, subtle: 0.35, normal: 0.7, strong: 1 }[beatIntensity];
+    const targets = Array.from(element.querySelectorAll<HTMLElement>('.nx-np-cover, .nx-np-flash'));
     // What is drawn follows the raw pulse through a soft envelope: it swells over a few frames instead of snapping on, and lets go
     // more slowly, so quick successions of hits read as a gentle breathing rather than flashing.
     let shown = 0;
+    let ring = 0;
+    let flash = 0;
     let lastMs = performance.now();
     const off = visuals.subscribe((frame) => {
       const now = performance.now();
       const dt = Math.min(64, now - lastMs);
       lastMs = now;
+      // With the analysed beat map the hit time is known exactly, so the swell can be quicker (35 ms) than for a live guess (55 ms).
+      const attack = frame.levels.source === 'map' ? 35 : 55;
       const target = Math.min(1, frame.levels.pulse * gain);
-      shown += (target - shown) * (1 - Math.exp(-dt / (target > shown ? 55 : 170)));
+      shown += (target - shown) * (1 - Math.exp(-dt / (target > shown ? attack : 170)));
+      ring += (Math.min(1, frame.levels.snare * gain * 1.4) - ring) * (1 - Math.exp(-dt / 40));
+      flash += (Math.min(1, frame.levels.impact * Math.min(1, gain * 1.3)) - flash) * (1 - Math.exp(-dt / 70));
       const value = shown < 0.004 ? '0' : shown.toFixed(3);
-      for (const node of targets) node.style.setProperty('--beat', value);
+      for (const node of targets) {
+        node.style.setProperty('--beat', value);
+        node.style.setProperty('--snare', ring < 0.01 ? '0' : ring.toFixed(3));
+        node.style.setProperty('--impact', flash < 0.01 ? '0' : flash.toFixed(3));
+      }
     });
     return () => {
       off();
-      for (const target of targets) target.style.setProperty('--beat', '0');
+      for (const target of targets) {
+        target.style.setProperty('--beat', '0');
+        target.style.setProperty('--snare', '0');
+        target.style.setProperty('--impact', '0');
+      }
     };
   }, [visuals, reduceMotion, layout, backdrop, beatIntensity]);
 
@@ -98,6 +112,7 @@ function NowPlayingLayer({ closing }: { closing: boolean }) {
   return (
     <div ref={root} className="nx-np" data-layout={layout} data-closing={closing ? 'true' : undefined} inert={closing || undefined} data-testid="now-playing" role="dialog" aria-modal="true" aria-label="Now Playing">
       <div className="nx-np-bg" aria-hidden="true">
+        <div className="nx-np-flash" />
         {artwork.status === 'found' && artwork.dataUrl !== undefined ? (
           <div key={artwork.dataUrl} className="nx-np-art" data-testid="np-backdrop" style={{ backgroundImage: `url("${artwork.dataUrl}")`, animation: 'nx-fade 700ms var(--ease-out)' }} />
         ) : (

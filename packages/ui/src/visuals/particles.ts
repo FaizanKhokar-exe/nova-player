@@ -26,6 +26,8 @@ export interface ParticleSystem {
   readonly tint: Uint8Array;
   /** Next slot to reuse (ring). */
   cursor: number;
+  /** The impact value of the previous step, to release the drop ring only on the rising edge. */
+  lastImpact: number;
 }
 
 /** A small seeded generator for visual jitter only (no queue or shuffle logic lives here). */
@@ -51,6 +53,7 @@ export function createParticles(count: number): ParticleSystem {
     depth: new Float32Array(count),
     tint: new Uint8Array(count),
     cursor: 0,
+    lastImpact: 0,
   };
 }
 
@@ -68,8 +71,50 @@ export interface ParticleInput {
   readonly strength: number;
   /** Scales the burst size with the performance mode (0.3..1). */
   readonly detail?: number;
+  /** The individual hits of this frame (from the beat map or the live detector). When present they release the particles, voice by voice. */
+  readonly hits?: ReadonlyArray<{ readonly band: 0 | 1 | 2; readonly strength: number }>;
+  /** 1 at a drop, then falls: a sudden jump releases one big ring. */
+  readonly impact?: number;
+  /** Scales every burst (the listener's Subtle / Balanced / Punchy choice): 0.5..1.6. */
+  readonly gain?: number;
   readonly width: number;
   readonly height: number;
+}
+
+
+/** One particle of a ring: evenly spaced around the middle, flying straight out (snare, drop). */
+function releaseRing(s: ParticleSystem, index: number, of: number, strength: number, width: number, height: number, random: () => number, big: boolean): void {
+  const i = s.cursor;
+  s.cursor = (i + 1) % s.count;
+  const angle = ((index + random() * 0.4) / of) * Math.PI * 2;
+  const reach = Math.min(width, height) * (big ? 0.12 : 0.08);
+  const speed = (big ? 70 : 52) + strength * (big ? 50 : 40);
+  s.x[i] = width / 2 + Math.cos(angle) * reach;
+  s.y[i] = height / 2 + Math.sin(angle) * reach;
+  s.vx[i] = Math.cos(angle) * speed;
+  s.vy[i] = Math.sin(angle) * speed;
+  s.size[i] = (big ? 3.4 : 1.8) + random() * (big ? 2.4 : 1.2);
+  s.span[i] = big ? 1.4 + random() * 0.5 : 0.7 + random() * 0.4;
+  s.life[i] = 1;
+  s.strength[i] = strength;
+  s.depth[i] = 0.55 + random() * 0.45;
+  s.tint[i] = big ? 0 : 1;
+}
+
+/** A tiny, short sparkle (hi-hat): anywhere, barely drifting. */
+function releaseSpark(s: ParticleSystem, strength: number, width: number, height: number, random: () => number): void {
+  const i = s.cursor;
+  s.cursor = (i + 1) % s.count;
+  s.x[i] = random() * width;
+  s.y[i] = height * (0.1 + random() * 0.8);
+  s.vx[i] = (random() - 0.5) * 12;
+  s.vy[i] = -4 - random() * 14;
+  s.size[i] = 0.9 + random() * 0.9;
+  s.span[i] = 0.45 + random() * 0.35;
+  s.life[i] = 1;
+  s.strength[i] = Math.min(1, strength * 0.9 + 0.1);
+  s.depth[i] = 0.3 + random() * 0.7;
+  s.tint[i] = 2;
 }
 
 function release(s: ParticleSystem, strength: number, width: number, height: number, random: () => number): void {
@@ -99,11 +144,37 @@ function release(s: ParticleSystem, strength: number, width: number, height: num
 export function stepParticles(s: ParticleSystem, input: ParticleInput, random: () => number = visualRandom): void {
   if (s.count === 0) return;
   const dt = Math.min(0.05, Math.max(0, input.dt));
-  if (input.beat) {
-    const strength = Math.min(1, Math.max(0, input.strength));
-    const wanted = (BURST_MIN + (BURST_MAX - BURST_MIN) * strength) * Math.min(1, Math.max(0.3, input.detail ?? 1));
+  const detail = Math.min(1, Math.max(0.3, input.detail ?? 1));
+  const gain = Math.min(1.6, Math.max(0.5, input.gain ?? 1));
+  const hits = input.hits ?? [];
+  const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
+  if (hits.length > 0) {
+    // One burst per real hit, shaped by the drum that made it: kicks swell outward, snares ring, hats sparkle.
+    for (const hit of hits) {
+      const strength = clamp01(hit.strength);
+      if (hit.band === 0) {
+        const wanted = (BURST_MIN + (BURST_MAX - BURST_MIN) * strength) * detail * gain;
+        for (let n = 0; n < Math.round(wanted); n += 1) release(s, strength, input.width, input.height, random);
+      } else if (hit.band === 1) {
+        const count = Math.max(4, Math.round((6 + 8 * strength) * detail * gain));
+        for (let n = 0; n < count; n += 1) releaseRing(s, n, count, strength, input.width, input.height, random, false);
+      } else if (detail >= 0.5) {
+        const count = Math.round((1 + strength * 2) * gain);
+        for (let n = 0; n < count; n += 1) releaseSpark(s, strength, input.width, input.height, random);
+      }
+    }
+  } else if (input.beat) {
+    const strength = clamp01(input.strength);
+    const wanted = (BURST_MIN + (BURST_MAX - BURST_MIN) * strength) * detail * gain;
     for (let n = 0; n < Math.round(wanted); n += 1) release(s, strength, input.width, input.height, random);
   }
+  // A drop: one big ring, once (the edge where the impact envelope jumps up).
+  const impact = clamp01(input.impact ?? 0);
+  if (impact > 0.9 && s.lastImpact < 0.5) {
+    const count = Math.max(10, Math.round(24 * detail));
+    for (let n = 0; n < count; n += 1) releaseRing(s, n, count, 1, input.width, input.height, random, true);
+  }
+  s.lastImpact = impact;
   const drag = Math.exp(-dt * 1.7);
   for (let i = 0; i < s.count; i += 1) {
     const life = s.life[i] as number;

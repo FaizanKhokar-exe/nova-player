@@ -797,3 +797,12 @@ input, textarea, [contenteditable='true'], [data-selectable] { user-select: text
 .nx-restart-spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(var(--accent-primary-rgb), 0.25); border-top-color: var(--accent-primary); animation: nx-spin 0.9s linear infinite; }
 @keyframes nx-spin { to { transform: rotate(360deg); } }
 @keyframes nx-fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* Beat v2: everything below moves with transform and opacity only, driven by custom properties set on just these elements. */
+.nx-np-cover { transform: scale(calc(1 + var(--beat, 0) * 0.03)); position: relative; }
+.nx-np-cover::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 2px solid rgba(255, 255, 255, 0.9); opacity: calc(var(--snare, 0) * 0.55); pointer-events: none; }
+.nx-np-flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, rgba(var(--accent-primary-rgb), 0.55), transparent 62%); opacity: calc(var(--impact, 0) * 0.85); pointer-events: none; will-change: opacity; }
+.nx-dock-glow { position: absolute; left: 0; right: 0; top: -1px; height: 2px; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(var(--accent-primary-rgb), 0.95), rgb(var(--accent-secondary-rgb)), rgba(var(--accent-primary-rgb), 0.95), transparent); opacity: calc(var(--dock-beat, 0) * 0.9); transform: scaleX(calc(0.35 + var(--dock-beat, 0) * 0.65)); transform-origin: 50% 50%; will-change: transform, opacity; }
+.nx-dock-cover { transform: scale(calc(1 + var(--dock-beat, 0) * 0.045)); }
+:root[data-reduce-motion='true'] .nx-dock-glow, :root[data-reduce-motion='true'] .nx-np-flash { display: none; }
+:root[data-perf='low'] .nx-dock-glow, :root[data-perf='low'] .nx-np-flash { display: none; }

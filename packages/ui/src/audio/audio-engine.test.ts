@@ -47,6 +47,30 @@ describe('beat analyzer', () => {
     expect(first - after.pulse).toBeLessThan(0.45); // it fades at about 1 / 480 ms, not instantly
     expect(after.pulse).toBeLessThan(first);
   });
+  it('reports each hit with its voice (kick) and a kick envelope that falls by time', () => {
+    const analyzer = createBeatAnalyzer();
+    let now = 0;
+    for (let i = 0; i < 60; i += 1) analyzer.analyze(frame(70), 43, (now += 16));
+    const kick = analyzer.analyze(frame(220), 43, (now += 16));
+    expect(kick.hits.some((hit) => hit.band === 0)).toBe(true);
+    expect(kick.kick).toBeGreaterThan(0.35);
+    expect(kick.source).toBe('live');
+    let later = analyzer.analyze(frame(70), 43, (now += 16));
+    for (let i = 0; i < 45; i += 1) later = analyzer.analyze(frame(70), 43, (now += 16)); // about 0.75 s
+    expect(later.kick).toBeLessThan(0.05);
+    expect(later.hits).toHaveLength(0);
+  });
+  it('eases by time, not by frame: the same half second of music looks the same at 30 and 120 fps', () => {
+    const level = (fps: number): number => {
+      const analyzer = createBeatAnalyzer();
+      let now = 0;
+      for (let i = 0; i < fps; i += 1) analyzer.analyze(frame(0), 43, (now += 1000 / fps));
+      let out = analyzer.analyze(frame(200), 43, (now += 1000 / fps));
+      for (let i = 0; i < fps / 20; i += 1) out = analyzer.analyze(frame(200), 43, (now += 1000 / fps)); // 50 ms of a held bass note
+      return out.bass;
+    };
+    expect(Math.abs(level(30) - level(120))).toBeLessThan(0.12);
+  });
   it('never fires on silence or a constant tone', () => {
     const analyzer = createBeatAnalyzer();
     let now = 0;

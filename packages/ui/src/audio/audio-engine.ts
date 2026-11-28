@@ -28,12 +28,16 @@ export interface AudioEngine {
   /** Width of one frequency bin in Hz. */
   readonly binHz: number;
   readonly connected: boolean;
+  /** Seconds between the audio element's clock and the sound leaving the speakers (the browser's own estimate; 0 when unknown). */
+  readonly outputLatencySeconds: number;
   dispose(): void;
 }
 
 /** The slice of the Web Audio API the engine uses - so tests can supply a fake. */
 export interface AudioContextLike {
   readonly sampleRate: number;
+  readonly outputLatency?: number;
+  readonly baseLatency?: number;
   readonly state: string;
   readonly destination: unknown;
   resume(): Promise<void>;
@@ -177,6 +181,10 @@ export function createAudioEngine(options: AudioEngineOptions): AudioEngine {
     },
     get connected() {
       return context !== undefined;
+    },
+    get outputLatencySeconds() {
+      const reported = (context?.outputLatency ?? 0) > 0 ? (context?.outputLatency as number) : (context?.baseLatency ?? 0);
+      return Number.isFinite(reported) ? Math.max(0, Math.min(0.5, reported)) : 0;
     },
     dispose() {
       try {

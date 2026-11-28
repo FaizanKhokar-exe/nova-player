@@ -18,6 +18,7 @@ export type SungLines = 'dim' | 'fade' | 'hide';
 export type LyricsAlign = 'left' | 'center';
 export type LyricsCase = 'normal' | 'upper' | 'lower' | 'small-caps' | 'capitalize';
 export type LyricsFont = 'default' | 'serif' | 'rounded' | 'mono';
+export const BEAT_OFFSET_RANGE = { min: -150, max: 300 } as const;
 export type BeatIntensity = 'off' | 'subtle' | 'normal' | 'strong';
 export const TRACK_FADE_SECONDS = [0, 2, 4, 6] as const;
 /** Action id -> key name (as in KeyboardEvent.key) the listener assigned to it; absent = the built-in key. */
@@ -53,6 +54,8 @@ export interface Prefs {
   readonly lyricsFont: LyricsFont;
   /** How strongly the beat moves the visuals (cover pulse, backdrop glow, particles). */
   readonly beatIntensity: BeatIntensity;
+  /** Milliseconds the beat visuals are moved later (+) or earlier (-) to match the speakers: Bluetooth sound arrives late. */
+  readonly beatOffsetMs: number;
   /** Seconds of fade-out at the end of each song and fade-in at the start of the next (0 = off). */
   readonly trackFadeSec: number;
   /** The sleep timer lowers the volume over its last 20 seconds instead of stopping abruptly. */
@@ -83,6 +86,7 @@ export interface PrefsActions {
   setLyricsCase(value: LyricsCase): void;
   setLyricsFont(value: LyricsFont): void;
   setBeatIntensity(value: BeatIntensity): void;
+  setBeatOffsetMs(value: number): void;
   setTrackFadeSec(value: number): void;
   setSleepFade(value: boolean): void;
   setAutoUpdateCheck(value: boolean): void;
@@ -114,6 +118,7 @@ export const DEFAULT_PREFS: Prefs = {
   lyricsCase: 'normal',
   lyricsFont: 'default',
   beatIntensity: 'normal',
+  beatOffsetMs: 0,
   trackFadeSec: 0,
   sleepFade: true,
   autoUpdateCheck: true,
@@ -173,6 +178,7 @@ function sanitize(raw: unknown): Prefs {
     lyricsCase: oneOf(p.lyricsCase, ['normal', 'upper', 'lower', 'small-caps', 'capitalize'], DEFAULT_PREFS.lyricsCase),
     lyricsFont: oneOf(p.lyricsFont, ['default', 'serif', 'rounded', 'mono'], DEFAULT_PREFS.lyricsFont),
     beatIntensity: oneOf(p.beatIntensity, ['off', 'subtle', 'normal', 'strong'], DEFAULT_PREFS.beatIntensity),
+    beatOffsetMs: num(p.beatOffsetMs, 0, BEAT_OFFSET_RANGE.min, BEAT_OFFSET_RANGE.max),
     trackFadeSec: typeof p.trackFadeSec === 'number' && (TRACK_FADE_SECONDS as readonly number[]).includes(p.trackFadeSec) ? p.trackFadeSec : 0,
     sleepFade: typeof p.sleepFade === 'boolean' ? p.sleepFade : DEFAULT_PREFS.sleepFade,
     autoUpdateCheck: typeof p.autoUpdateCheck === 'boolean' ? p.autoUpdateCheck : DEFAULT_PREFS.autoUpdateCheck,
@@ -217,6 +223,7 @@ export function createPrefsStore(storage: StorageLike | undefined = defaultStora
     setLyricsCase: (lyricsCase) => set({ lyricsCase }),
     setLyricsFont: (lyricsFont) => set({ lyricsFont }),
     setBeatIntensity: (beatIntensity) => set({ beatIntensity }),
+    setBeatOffsetMs: (value) => set({ beatOffsetMs: Math.round(Math.min(BEAT_OFFSET_RANGE.max, Math.max(BEAT_OFFSET_RANGE.min, Number.isFinite(value) ? value : 0))) }),
     setTrackFadeSec: (value) => set({ trackFadeSec: (TRACK_FADE_SECONDS as readonly number[]).includes(value) ? value : 0 }),
     setSleepFade: (sleepFade) => set({ sleepFade }),
     setAutoUpdateCheck: (autoUpdateCheck) => set({ autoUpdateCheck }),
@@ -250,6 +257,7 @@ export function createPrefsStore(storage: StorageLike | undefined = defaultStora
         lyricsCase: s.lyricsCase,
         lyricsFont: s.lyricsFont,
         beatIntensity: s.beatIntensity,
+        beatOffsetMs: s.beatOffsetMs,
         trackFadeSec: s.trackFadeSec,
         sleepFade: s.sleepFade,
         autoUpdateCheck: s.autoUpdateCheck,
