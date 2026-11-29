@@ -303,7 +303,7 @@ export function SettingsView() {
         <Setting title="How the beat is followed" hint="Nova Player studies each song once, in the background, to know exactly when the hits land. Until then it listens live. Nothing leaves your computer.">
           <BeatStatusText />
         </Setting>
-        <Setting title="Lyrics Mode particles" hint="Glowing particles behind the lyrics that drift all the time and tremble and flare on the beat. Only in Lyrics Mode: nothing else in the app reacts to the beat. Changes show at once. Off keeps Lyrics Mode plain and stops the music analysis it needed.">
+        <Setting title="Lyrics Mode particles" hint="Glowing particles behind the lyrics that drift with the music and burst outward on every beat, with a soft glow that swells behind the lyrics. They always stay on screen. Only in Lyrics Mode: nothing else in the app reacts to the beat. Changes show at once. Off keeps Lyrics Mode plain and stops the music analysis it needed.">
           <Switch label="Lyrics Particle Effects" checked={p.lyricsParticles} onChange={(value) => prefs.getState().setLyricsParticles(value)} />
         </Setting>
         {p.lyricsParticles && (

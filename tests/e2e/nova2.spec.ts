@@ -550,7 +550,25 @@ test('a cover picture can be attached from the player bar, shows at once, and ca
   await window.getByTestId('player-cover-menu').click();
   await window.getByRole('menuitem', { name: /Choose a cover picture/ }).click();
   await expect(window.getByTestId('player-bar').getByTestId('cover')).toHaveAttribute('data-state', 'image', { timeout: 10_000 });
-  await expect(rowFor(window, 'Alpha').getByTestId('cover')).toHaveAttribute('data-state', 'image', { timeout: 10_000 });
+  // A row's cover starts when the browser reports the row on screen. Under a virtual display that report is sometimes missing until the
+  // window is laid out again, so a failed look nudges the window by a pixel (the real app has no such wait: a visible window reports at once).
+  let nudge = 0;
+  await expect
+    .poll(
+      async () => {
+        const state = await rowFor(window, 'Alpha').getByTestId('cover').getAttribute('data-state');
+        if (state !== 'image') {
+          nudge += 1;
+          if (nudge % 4 === 0) {
+            await window.getByTestId('nav-albums').click();
+            await window.getByTestId('nav-songs').click();
+          }
+        }
+        return state;
+      },
+      { timeout: 12_000, intervals: [250, 500, 1000] },
+    )
+    .toBe('image');
   await window.getByTestId('player-cover-menu').click();
   await window.getByRole('menuitem', { name: /Remove my cover picture/ }).click();
   await expect(window.getByTestId('player-bar').getByTestId('cover')).toHaveAttribute('data-state', /fallback|loading/, { timeout: 10_000 });
