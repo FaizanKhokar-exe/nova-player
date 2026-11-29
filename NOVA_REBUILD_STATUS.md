@@ -1132,3 +1132,11 @@ Entry points: the sparkle button in the player bar (only when the playing song h
 - **Contained:** sideways soft bounce off the edges, top/bottom fade (`edgeFade`) so particles are invisible when they leave/re-enter, a hard speed cap scaled by intensity. Tested over thousands of frames and hundreds of beats at every intensity.
 - Settings map: Intensity = motion x 0.65 / 1 / 1.4; Beat Reaction Strength = kick + flash + glow swell (0 = none); Density = 60 / 110 / 170 particles (x performance budget); Glow Strength = baseline brightness + flash size. Cover zoom was NOT restored (Now Playing carries no beat effects by request).
 - Verified: automated Linux tests only. Not verified: Windows / real music / how it feels.
+
+## Phase 25 - v0.20.2 (beat timing measured on real songs)
+
+- **Measured, not guessed:** six real songs (pop, Punjabi trap, Jersey club, slowed + reverb) were decoded to the app's 16 kHz mono and run through the real beat engine, then compared with an independent kick detector (zero-phase 35-140 Hz band-pass, envelope attack times; an approximation, not hand-labelled ground truth).
+- **Clock is right:** engine kick hits sit within about +-6 ms of the measured kick attacks (median), with ~8-22 ms spread. No systematic early/late shift (the earlier 50 ms analysis-delay correction holds). librosa's beat times came out ~35-50 ms later than the kicks (a known bias), so it is not used as truth.
+- **What was weak:** the steady beat GRID (a metronome) sat on a real kick only ~65 % of the time and caught ~49 % of strong kicks; real kick hits ~72 % / ~55 %; kick + strong snare hits ~70 % / ~63 %. Off-beat drum songs were worst for the grid. Tempo can come out half or double (e.g. 80 vs ~156 BPM).
+- **Change:** Lyrics Mode particles now burst on real kicks (strength >= 0.3) and strong snares (>= 0.45) from the analysed song (`burstOf`), and the glow behind the lyrics follows the kick/snare envelopes (`glowPulseOf`), instead of the grid. The live detector path is unchanged. Slowed + reverb music stays the weakest case (soft, smeared hits: ~40 % of its kick hits land on a measured kick attack).
+- **Not verified:** the real playback delay of the owner's speakers/Bluetooth (Beat timing slider), Windows, and how it feels.

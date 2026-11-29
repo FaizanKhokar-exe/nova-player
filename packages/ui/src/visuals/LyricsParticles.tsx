@@ -5,7 +5,7 @@ import type { Rgb } from '../theme/palette.js';
 import { useArtworkAccents } from './artwork-colours.js';
 import { useCanvasSize } from './canvas-utils.js';
 import { createColourEase } from './colour-ease.js';
-import { createParticles, edgeFade, stepParticles, type ParticleSystem } from './lyrics-particles.js';
+import { burstOf, createParticles, edgeFade, glowPulseOf, stepParticles, type ParticleSystem } from './lyrics-particles.js';
 
 /** Particles at density Low / Medium / High (Medium is the original look). */
 export const DENSITY_COUNT: Record<ParticleLevel, number> = { low: 60, medium: 110, high: 170 };
@@ -136,13 +136,13 @@ export function LyricsParticles({ reduceMotion }: { reduceMotion: boolean }) {
       stepParticles(s, {
         dt: dtMs / 1000,
         level: real ? frame.levels.level : 0.15,
-        onBeat: real && frame.levels.beat,
+        onBeat: real && burstOf(frame.levels),
         beat: sliderScale(settings.lyricsBeatStrength),
         intensity: INTENSITY_GAIN[settings.lyricsParticleIntensity],
         width,
         height,
       });
-      const pulse = real ? frame.levels.pulse : 0;
+      const pulse = real ? glowPulseOf(frame.levels) : 0;
       paint(s, pulse * sliderScale(settings.lyricsBeatStrength), frame.budget.glow, false);
       if (aurora !== null) {
         // The glow behind the lyrics follows the pulse through a soft envelope (quick up, slower down); only opacity changes.

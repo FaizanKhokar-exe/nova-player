@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createParticles, edgeFade, MAX_PARTICLE_SPEED, SIDE_MARGIN, stepParticles, type ParticleInput } from './lyrics-particles.js';
+import { burstOf, createParticles, edgeFade, glowPulseOf, MAX_PARTICLE_SPEED, SIDE_MARGIN, stepParticles, type ParticleInput } from './lyrics-particles.js';
 
 const seeded = () => {
   let s = 1;
@@ -103,5 +103,25 @@ describe('lyrics particles', () => {
     expect(() => stepParticles(p, { ...input, dt: -1, width: 100, height: 100 })).not.toThrow();
     expect(() => stepParticles(p, { ...input, width: 4, height: 4 })).not.toThrow();
     expect([...p.x].every(Number.isFinite)).toBe(true);
+  });
+});
+
+describe('what the particles burst on', () => {
+  const base = { beat: false, hits: [] as ReadonlyArray<{ band: 0 | 1 | 2; strength: number }> };
+  it('analysed song: real kicks and strong snares burst; weak hits, hats and the grid beat do not', () => {
+    expect(burstOf({ source: 'map', ...base, hits: [{ band: 0, strength: 0.8 }] })).toBe(true);
+    expect(burstOf({ source: 'map', ...base, hits: [{ band: 1, strength: 0.6 }] })).toBe(true);
+    expect(burstOf({ source: 'map', ...base, hits: [{ band: 0, strength: 0.1 }] })).toBe(false);
+    expect(burstOf({ source: 'map', ...base, hits: [{ band: 1, strength: 0.2 }] })).toBe(false);
+    expect(burstOf({ source: 'map', ...base, hits: [{ band: 2, strength: 1 }] })).toBe(false);
+    expect(burstOf({ source: 'map', ...base, beat: true })).toBe(false); // the metronome alone is not a drum hit
+  });
+  it('live detector: its own beat decides', () => {
+    expect(burstOf({ source: 'live', ...base, beat: true })).toBe(true);
+    expect(burstOf({ source: 'live', ...base, hits: [{ band: 0, strength: 1 }] })).toBe(false);
+  });
+  it('the glow follows the drums for an analysed song and the pulse for live sound', () => {
+    expect(glowPulseOf({ source: 'map', pulse: 1, kick: 0.2, snare: 0.5 })).toBeCloseTo(0.4);
+    expect(glowPulseOf({ source: 'live', pulse: 0.7, kick: 0, snare: 0 })).toBe(0.7);
   });
 });

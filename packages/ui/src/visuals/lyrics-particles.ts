@@ -5,6 +5,7 @@
  * top and fades in from the bottom, so nothing is ever seen flying out of view. Pure maths over typed arrays (no canvas, no DOM).
  */
 
+import type { AudioLevels } from '../audio/beat-detector.js';
 import { visualRandom } from './random.js';
 
 export interface ParticleSystem {
@@ -136,4 +137,24 @@ export function edgeFade(y: number, height: number): number {
   const top = Math.min(1, Math.max(0, y / band));
   const bottom = Math.min(1, Math.max(0, (height - y) / band));
   return top * top * (3 - 2 * top) * (bottom * bottom * (3 - 2 * bottom));
+}
+
+/** A kick at least this strong, or a snare at least this strong, makes the particles burst. */
+export const KICK_BURST_MIN = 0.3;
+export const SNARE_BURST_MIN = 0.45;
+
+/**
+ * What the particles burst on. From the analysed song it is the song's REAL drum hits (kick, strong snare), not the steady beat
+ * grid: measured on six real songs, the grid (a metronome) sat on a real kick only ~65 % of the time and missed about half of the
+ * strong kicks, while the real hits sat on a kick ~72 % of the time and caught more of them; songs with off-beat drums (trap,
+ * Punjabi, Jersey club) were the worst for the grid. From the live detector `beat` already comes from the sound itself.
+ */
+export function burstOf(levels: Pick<AudioLevels, 'source' | 'beat' | 'hits'>): boolean {
+  if (levels.source === 'live') return levels.beat;
+  return levels.hits.some((hit) => (hit.band === 0 && hit.strength >= KICK_BURST_MIN) || (hit.band === 1 && hit.strength >= SNARE_BURST_MIN));
+}
+
+/** The glow behind the lyrics follows the drum envelopes (not the metronome pulse) when the song is analysed. */
+export function glowPulseOf(levels: Pick<AudioLevels, 'source' | 'pulse' | 'kick' | 'snare'>): number {
+  return levels.source === 'live' ? levels.pulse : Math.max(levels.kick, levels.snare * 0.8);
 }
