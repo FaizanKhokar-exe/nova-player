@@ -392,8 +392,9 @@ input[type='range'].nx-range:disabled { opacity: 0.4; cursor: default; }
 .nx-np[data-layout='lyrics'] .nx-np-stage { grid-template-columns: minmax(260px, 0.62fr) minmax(0, 1.5fr); }
 .nx-np[data-layout='art'] .nx-np-stage { grid-template-columns: minmax(0, 1fr); justify-items: center; }
 .nx-np-left { display: flex; flex-direction: column; gap: 16px; align-items: stretch; max-width: 460px; width: 100%; justify-self: center; }
-.nx-np-cover { width: min(100%, max(180px, calc(100vh - 470px))); align-self: center; aspect-ratio: 1; border-radius: 18px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.55); transform: scale(calc(1 + var(--beat) * 0.012)); background: rgba(255,255,255,.08); }
+.nx-np-cover { position: relative; width: min(100%, max(180px, calc(100vh - 470px))); align-self: center; aspect-ratio: 1; }
 .nx-np[data-layout='lyrics'] .nx-np-cover { width: min(100%, 300px); }
+.nx-np-cover-art { position: absolute; inset: 0; border-radius: 18px; overflow: hidden; background: rgba(255,255,255,.08); box-shadow: 0 14px 34px -12px rgba(0,0,0,.5); z-index: 1; }
 .nx-np-cover .nx-cover { width: 100%; height: 100%; border-radius: 0; }
 .nx-np-title { font-family: var(--font-display); font-weight: 800; font-size: clamp(22px, 2.4vw, 32px); letter-spacing: -0.5px; line-height: 1.2; }
 .nx-np-artist { color: var(--np-muted); font-size: clamp(15px, 1.4vw, 18px); }
@@ -523,7 +524,6 @@ input[type='range'].nx-range.nx-volume { width: 92px; flex: none; }
 html, body { user-select: none; -webkit-user-select: none; }
 input, textarea, [contenteditable='true'], [data-selectable] { user-select: text; -webkit-user-select: text; }
 /* The Now Playing cover's shadow must never darken the title and controls under it. */
-.nx-np-cover { box-shadow: 0 14px 34px -12px rgba(0,0,0,.5); }
 .nx-np-left > :not(.nx-np-cover) { position: relative; z-index: 1; }
 .nx-tile-cover { box-shadow: none; }
 
@@ -697,7 +697,7 @@ input, textarea, [contenteditable='true'], [data-selectable] { user-select: text
 
 /* Art / Lyrics / Visual: the columns glide to their new widths, the cover resizes smoothly, and the lyrics or the spectrum fade in. */
 .nx-np-stage { transition: grid-template-columns var(--dur-slow) var(--ease-out); }
-.nx-np-cover { transition: transform 90ms linear, width var(--dur-slow) var(--ease-out); }
+.nx-np-cover { transition: width var(--dur-slow) var(--ease-out); }
 [data-testid='lyrics-panel'], .nx-np-spectrum { animation: nx-swap 420ms var(--ease-out) backwards; }
 @keyframes nx-swap { from { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.985); } to { opacity: 1; transform: none; } }
 .nx-np-art { transition: opacity 700ms var(--ease-out), filter var(--dur-slow) var(--ease-out); }
@@ -799,10 +799,10 @@ input, textarea, [contenteditable='true'], [data-selectable] { user-select: text
 @keyframes nx-fade-in { from { opacity: 0; } to { opacity: 1; } }
 
 /* Beat v2: everything below moves with transform and opacity only, driven by custom properties set on just these elements. */
-.nx-np-cover { transform: scale(calc(1 + var(--beat, 0) * 0.03)); position: relative; }
-.nx-np-cover::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 2px solid rgba(255, 255, 255, 0.9); opacity: calc(var(--snare, 0) * 0.55); pointer-events: none; }
-.nx-np-flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, rgba(var(--accent-primary-rgb), 0.55), transparent 62%); opacity: calc(var(--impact, 0) * 0.85); pointer-events: none; will-change: opacity; }
-.nx-dock-glow { position: absolute; left: 0; right: 0; top: -1px; height: 2px; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(var(--accent-primary-rgb), 0.95), rgb(var(--accent-secondary-rgb)), rgba(var(--accent-primary-rgb), 0.95), transparent); opacity: calc(var(--dock-beat, 0) * 0.9); transform: scaleX(calc(0.35 + var(--dock-beat, 0) * 0.65)); transform-origin: 50% 50%; will-change: transform, opacity; }
-.nx-dock-cover { transform: scale(calc(1 + var(--dock-beat, 0) * 0.045)); }
-:root[data-reduce-motion='true'] .nx-dock-glow, :root[data-reduce-motion='true'] .nx-np-flash { display: none; }
-:root[data-perf='low'] .nx-dock-glow, :root[data-perf='low'] .nx-np-flash { display: none; }
+
+
+/* Nova Signature Visualizer: three quiet layers. All are decorative canvases (no pointer events); only the canvas pixels change. */
+.nx-ambient { position: absolute; inset: 0; width: 100%; height: 100%; filter: blur(18px) saturate(1.15); transform: scale(1.12); opacity: .9; pointer-events: none; }
+.nx-floaters { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; mix-blend-mode: screen; }
+.nx-orbit { position: absolute; left: -40%; top: -40%; width: 180%; height: 180%; pointer-events: none; z-index: 0; }
+:root[data-perf='low'] .nx-floaters { opacity: .6; }

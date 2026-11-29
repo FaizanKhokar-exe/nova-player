@@ -1,5 +1,5 @@
 import { HeartButton } from './parts.js';
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { useStore } from 'zustand';
 import { usePlaybackStore } from '../playback/PlaybackStoreProvider.js';
 import { Icon } from '../theme/Icon.js';
@@ -13,42 +13,11 @@ import { useAudioControls, usePrefs, useServices, useUi } from './services.js';
 
 /** The player bar. Opaque (never see-through over the content), always the same height, every control a real button. */
 export function Dock() {
-  const { playback, collections, ui, audioControls, thumbnails, visuals, theme } = useServices();
+  const { playback, collections, ui, audioControls, thumbnails } = useServices();
   const actions = useActions();
   const nowPlayingStore = useNowPlayingStoreApi();
   const customCover = useNowPlaying((s) => s.artwork.custom === true);
   const coverButton = useRef<HTMLButtonElement | null>(null);
-  const artButton = useRef<HTMLButtonElement | null>(null);
-  const glow = useRef<HTMLSpanElement | null>(null);
-  const reduceMotion = useStore(theme, (s) => s.reduceMotion);
-  const beatStyle = usePrefs((s) => s.beatIntensity);
-  const dockPlaying = useStore(playback, (s) => s.engine.playing);
-
-  // A quiet pulse in the player bar: the cover breathes a little and a thin glow runs along the top edge. Only these two elements are
-  // touched (transform + opacity), and nothing runs while paused, hidden, or with Beat effect off / reduced motion.
-  useEffect(() => {
-    const cover = artButton.current;
-    const line = glow.current;
-    if (reduceMotion || beatStyle === 'off' || !dockPlaying || (cover === null && line === null)) return;
-    const gain = { subtle: 0.55, normal: 0.8, strong: 1 }[beatStyle];
-    let shown = 0;
-    let lastMs = performance.now();
-    const off = visuals.subscribe((frame) => {
-      const now = performance.now();
-      const dt = Math.min(64, now - lastMs);
-      lastMs = now;
-      const target = Math.min(1, frame.levels.pulse * gain);
-      shown += (target - shown) * (1 - Math.exp(-dt / (target > shown ? 40 : 220)));
-      const value = shown < 0.004 ? '0' : shown.toFixed(3);
-      cover?.style.setProperty('--dock-beat', value);
-      line?.style.setProperty('--dock-beat', value);
-    });
-    return () => {
-      off();
-      cover?.style.setProperty('--dock-beat', '0');
-      line?.style.setProperty('--dock-beat', '0');
-    };
-  }, [visuals, reduceMotion, beatStyle, dockPlaying, playback]);
   const current = usePlaybackStore((s) => s.session?.current);
   const repeat = usePlaybackStore((s) => s.session?.repeatMode ?? 'off');
   const shuffle = usePlaybackStore((s) => s.session?.shuffle ?? false);
@@ -83,7 +52,6 @@ export function Dock() {
       audioControls.getState().activateEngine();
       ui.getState().openNowPlaying('full');
     }}>
-      <span ref={glow} className="nx-dock-glow" aria-hidden="true" />
       {error !== undefined && (
         <div className="nx-dock-error" role="alert" data-testid="player-error">
           <Icon name="close" size={16} />
@@ -97,7 +65,7 @@ export function Dock() {
           <div className="nx-dock-meta"><span className="nx-dock-title nx-muted" data-testid="player-title">Nothing playing</span><span className="nx-dock-artist nx-faint">Pick a song to start</span></div>
         ) : (
           <>
-            <button type="button" ref={artButton} className="nx-icon-btn nx-dock-cover" style={{ width: 58, height: 58, borderRadius: 12, padding: 0 }} aria-label="Open Now Playing" onClick={() => ui.getState().openNowPlaying('full')}>
+            <button type="button" className="nx-icon-btn" style={{ width: 58, height: 58, borderRadius: 12, padding: 0 }} aria-label="Open Now Playing" onClick={() => ui.getState().openNowPlaying('full')}>
               <Cover trackId={track.id} seed={track.album ?? track.title} size="sm" label="" className="" />
             </button>
             <div className="nx-dock-meta">

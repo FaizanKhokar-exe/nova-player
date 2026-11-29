@@ -15,6 +15,7 @@ describe('prefs store', () => {
     expect(s.performance).toBe('auto');
     expect(s.wallpaperDim).toBeGreaterThan(0); // text stays readable on a wallpaper by default
     expect(s.lyricsBackdrop).toBe('particles');
+    expect(s.nowPlayingVisual).toBe('signature');
   });
   it('lyrics: Apple by default, sung lines dim, and a saved Magnet becomes Apple', () => {
     const fresh = createPrefsStore(memory()).getState();
@@ -29,6 +30,7 @@ describe('prefs store', () => {
   });
   it('the removed Aurora glow backdrop falls back to particles; plain is kept', () => {
     expect(createPrefsStore(memory(JSON.stringify({ lyricsBackdrop: 'aurora' }))).getState().lyricsBackdrop).toBe('particles');
+    expect(createPrefsStore(memory(JSON.stringify({ nowPlayingVisual: 'neon' }))).getState().nowPlayingVisual).toBe('signature');
     expect(createPrefsStore(memory(JSON.stringify({ lyricsBackdrop: 'plain' }))).getState().lyricsBackdrop).toBe('plain');
   });
   it('persists and reloads', () => {

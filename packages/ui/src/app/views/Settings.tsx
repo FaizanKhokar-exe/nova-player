@@ -5,7 +5,7 @@ import { useStore } from 'zustand';
 import { EqualizerPanel } from '../EqualizerPanel.js';
 import { baseName, formatBytes, plural } from '../../library/format.js';
 import { useLibraryStore } from '../../library/LibraryStoreProvider.js';
-import { BEAT_OFFSET_RANGE, SPEEDS, WALLPAPER_BLUR_RANGE, WALLPAPER_DIM_RANGE, type PerformanceMode, type VisualizerStyle, type LyricsBackdrop, type LyricsAnimation, type SungLines, type LyricsAlign, type LyricsCase, type LyricsFont, type BeatIntensity } from '../../prefs/prefs-store.js';
+import { BEAT_OFFSET_RANGE, SPEEDS, WALLPAPER_BLUR_RANGE, WALLPAPER_DIM_RANGE, type PerformanceMode, type VisualizerStyle, type LyricsBackdrop, type LyricsAnimation, type SungLines, type LyricsAlign, type LyricsCase, type LyricsFont, type BeatIntensity, type NowPlayingVisual } from '../../prefs/prefs-store.js';
 import { Icon, type IconName } from '../../theme/Icon.js';
 import { LYRICS_SIZE_RANGE, SWATCHES } from '../../theme/theme-store.js';
 import type { MoodMode } from '../../theme/mood.js';
@@ -294,11 +294,12 @@ export function SettingsView() {
       <section className="nx-card" aria-labelledby="set-perf">
         <h2 className="nx-h2" id="set-perf">Visuals &amp; performance</h2>
         <Setting title="Spectrum style">
+          <Chips<NowPlayingVisual> label="Now Playing visual" value={p.nowPlayingVisual} options={[{ id: 'signature', label: 'Signature' }, { id: 'classic', label: 'Classic spectrum' }]} onChange={(value) => prefs.getState().setNowPlayingVisual(value)} />
           <Chips<VisualizerStyle> label="Spectrum style" value={p.visualizer} options={[{ id: 'bars', label: 'Bars' }, { id: 'wave', label: 'Wave' }, { id: 'ring', label: 'Ring' }]} onChange={(value) => prefs.getState().setVisualizer(value)} />
         </Setting>
         <Setting title="Spectrum in the player bar"><Switch label="Spectrum in the player bar" checked={p.dockSpectrum} onChange={(value) => prefs.getState().setDockSpectrum(value)} /></Setting>
         <Setting title="Beat effect" hint="Off, Subtle (calm), Balanced, or Punchy (club-like). Moves the cover, player bar, glow and particles.">
-          <Chips<BeatIntensity> label="Beat effect" value={p.beatIntensity} onChange={(v) => prefs.getState().setBeatIntensity(v)} options={[{ id: 'off', label: 'Off' }, { id: 'subtle', label: 'Subtle' }, { id: 'normal', label: 'Balanced' }, { id: 'strong', label: 'Punchy' }]} />
+          <Chips<BeatIntensity> label="Visualizer intensity" value={p.beatIntensity} onChange={(v) => prefs.getState().setBeatIntensity(v)} options={[{ id: 'off', label: 'Off' }, { id: 'subtle', label: 'Subtle' }, { id: 'normal', label: 'Balanced' }, { id: 'strong', label: 'Punchy' }]} />
         </Setting>
         <Setting title="Beat timing" hint="Wireless speakers and Bluetooth headphones play the sound a little late. If the visuals seem early, raise this until they land with the sound.">
           <Slider label="Beat timing" value={p.beatOffsetMs} min={BEAT_OFFSET_RANGE.min} max={BEAT_OFFSET_RANGE.max} step={10} onChange={(value) => prefs.getState().setBeatOffsetMs(value)} format={(v) => `${v > 0 ? '+' : ''}${v} ms`} />

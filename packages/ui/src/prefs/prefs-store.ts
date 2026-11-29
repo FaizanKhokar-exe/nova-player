@@ -9,6 +9,7 @@ import { EQ_BANDS, EQ_PRESETS, clampDb } from '../audio/eq-presets.js';
  */
 
 export type VisualizerStyle = 'bars' | 'wave' | 'ring';
+export type NowPlayingVisual = 'signature' | 'classic';
 export type PerformanceMode = 'auto' | 'high' | 'balanced' | 'low';
 export type LyricsBackdrop = 'particles' | 'plain';
 /** How the next line arrives: Apple glides the whole list; Karaoke lifts the line and wipes colour across it. (The v0.13 "Magnet" style was removed; a saved "magnet" becomes Apple.) */
@@ -34,6 +35,7 @@ export interface Prefs {
   readonly eqGains: readonly number[];
   readonly speed: number;
   readonly visualizer: VisualizerStyle;
+  readonly nowPlayingVisual: NowPlayingVisual;
   /** Show the live spectrum in the player bar. */
   readonly dockSpectrum: boolean;
   readonly performance: PerformanceMode;
@@ -72,6 +74,7 @@ export interface PrefsActions {
   setEqBand(index: number, db: number): void;
   setSpeed(speed: number): void;
   setVisualizer(style: VisualizerStyle): void;
+  setNowPlayingVisual(value: NowPlayingVisual): void;
   setDockSpectrum(value: boolean): void;
   setPerformance(mode: PerformanceMode): void;
   setWallpaperEnabled(value: boolean): void;
@@ -104,6 +107,7 @@ export const DEFAULT_PREFS: Prefs = {
   eqGains: EQ_PRESETS[0]!.gains,
   speed: 1,
   visualizer: 'bars',
+  nowPlayingVisual: 'signature',
   dockSpectrum: true,
   performance: 'auto',
   wallpaperEnabled: true,
@@ -164,6 +168,7 @@ function sanitize(raw: unknown): Prefs {
     eqGains: gains,
     speed: typeof p.speed === 'number' ? snapSpeed(p.speed) : DEFAULT_PREFS.speed,
     visualizer: oneOf(p.visualizer, ['bars', 'wave', 'ring'], DEFAULT_PREFS.visualizer),
+    nowPlayingVisual: oneOf(p.nowPlayingVisual, ['signature', 'classic'], DEFAULT_PREFS.nowPlayingVisual),
     dockSpectrum: typeof p.dockSpectrum === 'boolean' ? p.dockSpectrum : DEFAULT_PREFS.dockSpectrum,
     performance: oneOf(p.performance, ['auto', 'high', 'balanced', 'low'], DEFAULT_PREFS.performance),
     wallpaperEnabled: typeof p.wallpaperEnabled === 'boolean' ? p.wallpaperEnabled : DEFAULT_PREFS.wallpaperEnabled,
@@ -209,6 +214,7 @@ export function createPrefsStore(storage: StorageLike | undefined = defaultStora
     },
     setSpeed: (speed) => set({ speed: snapSpeed(speed) }),
     setVisualizer: (visualizer) => set({ visualizer }),
+    setNowPlayingVisual: (nowPlayingVisual) => set({ nowPlayingVisual }),
     setDockSpectrum: (dockSpectrum) => set({ dockSpectrum }),
     setPerformance: (performance) => set({ performance }),
     setWallpaperEnabled: (wallpaperEnabled) => set({ wallpaperEnabled }),
@@ -243,6 +249,7 @@ export function createPrefsStore(storage: StorageLike | undefined = defaultStora
         eqGains: s.eqGains,
         speed: s.speed,
         visualizer: s.visualizer,
+        nowPlayingVisual: s.nowPlayingVisual,
         dockSpectrum: s.dockSpectrum,
         performance: s.performance,
         wallpaperEnabled: s.wallpaperEnabled,

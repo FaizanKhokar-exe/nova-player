@@ -14,6 +14,7 @@ import { artworkWavBytes } from './media-fixtures.js';
  */
 
 const SHOTS = process.env['NOVA_SHOTS'];
+
 const shot = async (page: Page, name: string): Promise<void> => {
   if (SHOTS === undefined) return;
   fs.mkdirSync(SHOTS, { recursive: true });
@@ -934,7 +935,7 @@ function drumLoopWav(bpm: number, seconds = 20, rate = 22_050): Buffer {
   return Buffer.concat([header, data]);
 }
 
-test('beat engine: a song with a steady beat is studied in the background, its tempo is found, and the player bar pulses with it', async () => {
+test('beat engine: a song with a steady beat is studied in the background, its tempo is found, and Now Playing draws the Signature Visualizer', async () => {
   fs.writeFileSync(path.join(box.music, 'Drum Loop.wav'), drumLoopWav(120));
   const { app, window } = await openApp(1);
   await playRow(window, 'Drum Loop');
@@ -946,22 +947,30 @@ test('beat engine: a song with a steady beat is studied in the background, its t
   const bpm = Number(/(\d+) BPM/.exec((await status.textContent()) ?? '')?.[1] ?? 0);
   expect(bpm).toBeGreaterThanOrEqual(117);
   expect(bpm).toBeLessThanOrEqual(123);
-  // The bar's glow variable really moves with the beat (it is 0 between hits and rises on them).
-  const peak = await window.evaluate(async () => {
-    const glow = document.querySelector<HTMLElement>('.nx-dock-glow');
-    let top = 0;
-    const end = performance.now() + 3000;
-    while (performance.now() < end) {
-      top = Math.max(top, Number(glow?.style.getPropertyValue('--dock-beat') || 0));
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-    }
-    return top;
-  });
-  expect(peak).toBeGreaterThan(0.2);
+  // Now Playing shows the Signature Visualizer: the orbital rings really draw (something non-transparent is on the canvas) around the cover.
+  await window.getByRole('button', { name: 'Open Now Playing' }).first().click();
+  await expect(window.getByTestId('orbital-rings')).toBeVisible();
+  await expect(window.getByTestId('ambient-glow')).toBeAttached();
+  await expect(window.getByTestId('floating-particles')).toBeAttached();
+  const painted = async (id: string): Promise<number> =>
+    window.evaluate((testId) => {
+      const canvas = document.querySelector<HTMLCanvasElement>(`[data-testid="${testId}"]`);
+      const context = canvas?.getContext('2d');
+      if (canvas === null || canvas === undefined || context === null || context === undefined) return 0;
+      const data = context.getImageData(0, 0, canvas.width, canvas.height).data;
+      let count = 0;
+      for (let i = 3; i < data.length; i += 4) if ((data[i] as number) > 8) count += 1;
+      return count;
+    }, id);
+  await expect.poll(() => painted('orbital-rings'), { timeout: 10_000 }).toBeGreaterThan(200);
+  await expect.poll(() => painted('ambient-glow'), { timeout: 10_000 }).toBeGreaterThan(50);
+  await expect.poll(() => painted('floating-particles'), { timeout: 10_000 }).toBeGreaterThan(20);
+  // The old beat effects are gone.
+  expect(await window.locator('.nx-np-flash, .nx-dock-glow').count()).toBe(0);
   await app.close();
 });
 
-test('beat engine: Beat effect "Off" keeps the player bar still, and the timing offset is a slider that is remembered', async () => {
+test('beat engine: Visualizer intensity "Off" removes the animated layers, and the timing offset is a slider that is remembered', async () => {
   fs.writeFileSync(path.join(box.music, 'Drum Loop.wav'), drumLoopWav(120));
   const { app, window } = await openApp(1);
   await window.getByTestId('nav-settings').click();
@@ -970,17 +979,13 @@ test('beat engine: Beat effect "Off" keeps the player bar still, and the timing 
   await window.getByTestId('nav-songs').click();
   await playRow(window, 'Drum Loop');
   await waitPlaying(window);
-  const peak = await window.evaluate(async () => {
-    const glow = document.querySelector<HTMLElement>('.nx-dock-glow');
-    let top = 0;
-    const end = performance.now() + 2500;
-    while (performance.now() < end) {
-      top = Math.max(top, Number(glow?.style.getPropertyValue('--dock-beat') || 0));
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-    }
-    return top;
-  });
-  expect(peak).toBe(0);
+  await window.getByRole('button', { name: 'Open Now Playing' }).first().click();
+  await expect(window.getByTestId('now-playing')).toBeVisible();
+  // Off: no animated layers (no rings, no particles), the cover and controls stay as they are.
+  await expect(window.getByTestId('orbital-rings')).toHaveCount(0);
+  await expect(window.getByTestId('floating-particles')).toHaveCount(0);
+  await expect(window.getByTestId('np-cover')).toBeVisible();
+  await window.getByTestId('np-close').click();
   await window.getByTestId('nav-settings').click();
   await window.getByTestId('settings-tab-performance').click();
   await expect(window.getByRole('slider', { name: 'Beat timing' })).toBeVisible();
