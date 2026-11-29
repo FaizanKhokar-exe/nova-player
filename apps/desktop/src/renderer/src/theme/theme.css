@@ -801,8 +801,6 @@ input, textarea, [contenteditable='true'], [data-selectable] { user-select: text
 /* Beat v2: everything below moves with transform and opacity only, driven by custom properties set on just these elements. */
 
 
-/* Nova Signature Visualizer: three quiet layers. All are decorative canvases (no pointer events); only the canvas pixels change. */
-.nx-ambient { position: absolute; inset: 0; width: 100%; height: 100%; filter: blur(18px) saturate(1.15); transform: scale(1.12); opacity: .9; pointer-events: none; }
+/* Lyrics Mode particles: one decorative canvas (no pointer events). The only beat-reactive visual in the app. */
 .nx-floaters { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; mix-blend-mode: screen; }
-.nx-orbit { position: absolute; left: -40%; top: -40%; width: 180%; height: 180%; pointer-events: none; z-index: 0; }
-:root[data-perf='low'] .nx-floaters { opacity: .6; }
+:root[data-perf='low'] .nx-floaters { opacity: .8; }

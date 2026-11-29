@@ -935,59 +935,76 @@ function drumLoopWav(bpm: number, seconds = 20, rate = 22_050): Buffer {
   return Buffer.concat([header, data]);
 }
 
-test('beat engine: a song with a steady beat is studied in the background, its tempo is found, and Now Playing draws the Signature Visualizer', async () => {
+const paintedPixels = (window: Page, id: string): Promise<number> =>
+  window.evaluate((testId) => {
+    const canvas = document.querySelector<HTMLCanvasElement>(`[data-testid="${testId}"]`);
+    const context = canvas?.getContext('2d');
+    if (canvas === null || canvas === undefined || context === null || context === undefined) return 0;
+    const data = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    let count = 0;
+    for (let i = 3; i < data.length; i += 4) if ((data[i] as number) > 8) count += 1;
+    return count;
+  }, id);
+
+test('Lyrics Mode particles: drawn only in Lyrics Mode, driven by the studied beat map, and no other screen has a beat effect', async () => {
   fs.writeFileSync(path.join(box.music, 'Drum Loop.wav'), drumLoopWav(120));
   const { app, window } = await openApp(1);
   await playRow(window, 'Drum Loop');
   await waitPlaying(window);
-  await window.getByTestId('nav-settings').click();
-  await window.getByTestId('settings-tab-performance').click();
-  const status = window.getByTestId('beat-status');
-  await expect(status).toHaveAttribute('data-state', 'ready', { timeout: 40_000 });
-  const bpm = Number(/(\d+) BPM/.exec((await status.textContent()) ?? '')?.[1] ?? 0);
-  expect(bpm).toBeGreaterThanOrEqual(117);
-  expect(bpm).toBeLessThanOrEqual(123);
-  // Now Playing shows the Signature Visualizer: the orbital rings really draw (something non-transparent is on the canvas) around the cover.
+  // The normal Now Playing, the Visualizer layout and the player bar carry no beat-reactive layers at all.
   await window.getByRole('button', { name: 'Open Now Playing' }).first().click();
-  await expect(window.getByTestId('orbital-rings')).toBeVisible();
-  await expect(window.getByTestId('ambient-glow')).toBeAttached();
-  await expect(window.getByTestId('floating-particles')).toBeAttached();
-  const painted = async (id: string): Promise<number> =>
-    window.evaluate((testId) => {
-      const canvas = document.querySelector<HTMLCanvasElement>(`[data-testid="${testId}"]`);
-      const context = canvas?.getContext('2d');
-      if (canvas === null || canvas === undefined || context === null || context === undefined) return 0;
-      const data = context.getImageData(0, 0, canvas.width, canvas.height).data;
-      let count = 0;
-      for (let i = 3; i < data.length; i += 4) if ((data[i] as number) > 8) count += 1;
-      return count;
-    }, id);
-  await expect.poll(() => painted('orbital-rings'), { timeout: 10_000 }).toBeGreaterThan(200);
-  await expect.poll(() => painted('ambient-glow'), { timeout: 10_000 }).toBeGreaterThan(50);
-  await expect.poll(() => painted('floating-particles'), { timeout: 10_000 }).toBeGreaterThan(20);
-  // The old beat effects are gone.
-  expect(await window.locator('.nx-np-flash, .nx-dock-glow').count()).toBe(0);
+  await expect(window.getByTestId('now-playing')).toBeVisible();
+  await expect(window.getByTestId('lyrics-particles')).toHaveCount(0);
+  await expect(window.getByTestId('np-spectrum')).toBeVisible();
+  expect(await window.locator('.nx-np-flash, .nx-dock-glow, [data-testid="orbital-rings"], [data-testid="ambient-glow"]').count()).toBe(0);
+  // Lyrics Mode: the particle canvas appears, really draws, and the song is studied (source "map" = the exact beat map).
+  await window.getByTestId('np-mode-lyrics').click();
+  await expect(window.getByTestId('lyrics-particles')).toBeVisible();
+  await expect.poll(() => paintedPixels(window, 'lyrics-particles'), { timeout: 10_000 }).toBeGreaterThan(100);
+  await expect(window.getByTestId('lyrics-particles')).toHaveAttribute('data-source', 'map', { timeout: 40_000 });
+  // Leaving Lyrics Mode removes them again.
+  await window.getByTestId('np-mode-full').click();
+  await expect(window.getByTestId('lyrics-particles')).toHaveCount(0);
   await app.close();
 });
 
-test('beat engine: Visualizer intensity "Off" removes the animated layers, and the timing offset is a slider that is remembered', async () => {
+test('Lyrics Mode particles: the five settings apply at once, are remembered after a restart, and Off leaves Lyrics Mode plain', async () => {
   fs.writeFileSync(path.join(box.music, 'Drum Loop.wav'), drumLoopWav(120));
-  const { app, window } = await openApp(1);
+  const first = await openApp(1);
+  let window = first.window;
   await window.getByTestId('nav-settings').click();
   await window.getByTestId('settings-tab-performance').click();
-  await window.getByRole('button', { name: 'Off', exact: true }).first().click();
+  await expect(window.getByRole('switch', { name: 'Lyrics Particle Effects' })).toBeChecked();
+  await window.getByRole('group', { name: 'Particle Intensity' }).getByRole('button', { name: 'High' }).click();
+  await window.getByRole('group', { name: 'Particle Density' }).getByRole('button', { name: 'Low' }).click();
+  await window.getByRole('slider', { name: 'Beat Reaction Strength' }).fill('85');
+  await window.getByRole('slider', { name: 'Glow Strength' }).fill('30');
+  await first.app.close();
+
+  // A real restart: same data folder, the library is already there.
+  const second = await launchApp({ userDataDir: box.userData });
+  window = second.window;
+  await window.setViewportSize({ width: 1360, height: 820 });
+  await expect(window.getByTestId('nav-songs')).toBeVisible({ timeout: 30_000 });
+  await window.getByTestId('nav-settings').click();
+  await window.getByTestId('settings-tab-performance').click();
+  await expect(window.getByRole('slider', { name: 'Beat Reaction Strength' })).toHaveValue('85');
+  await expect(window.getByRole('slider', { name: 'Glow Strength' })).toHaveValue('30');
+  await expect(window.getByRole('group', { name: 'Particle Intensity' }).getByRole('button', { name: 'High' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(window.getByRole('group', { name: 'Particle Density' }).getByRole('button', { name: 'Low' })).toHaveAttribute('aria-pressed', 'true');
+  // Switching the particles off while Lyrics Mode is open (Settings is a page, so use the stored preference from here).
+  await window.getByRole('switch', { name: 'Lyrics Particle Effects' }).click();
+  await expect(window.getByRole('group', { name: 'Particle Intensity' })).toHaveCount(0);
   await window.getByTestId('nav-songs').click();
   await playRow(window, 'Drum Loop');
   await waitPlaying(window);
   await window.getByRole('button', { name: 'Open Now Playing' }).first().click();
-  await expect(window.getByTestId('now-playing')).toBeVisible();
-  // Off: no animated layers (no rings, no particles), the cover and controls stay as they are.
-  await expect(window.getByTestId('orbital-rings')).toHaveCount(0);
-  await expect(window.getByTestId('floating-particles')).toHaveCount(0);
-  await expect(window.getByTestId('np-cover')).toBeVisible();
+  await window.getByTestId('np-mode-lyrics').click();
+  await expect(window.getByTestId('np-backdrop')).toBeVisible();
+  await expect(window.getByTestId('lyrics-particles')).toHaveCount(0);
   await window.getByTestId('np-close').click();
   await window.getByTestId('nav-settings').click();
   await window.getByTestId('settings-tab-performance').click();
   await expect(window.getByRole('slider', { name: 'Beat timing' })).toBeVisible();
-  await app.close();
+  await second.app.close();
 });

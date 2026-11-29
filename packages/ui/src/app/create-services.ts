@@ -39,12 +39,19 @@ export function createAppServices(bridge: NovaBridge, audio: AudioLike & AudioEl
     // shown a vsync after it is computed) and the listener's own correction for Bluetooth and the like.
     heardSeconds: () => playback.getState().livePositionMs() / 1000 - engine.outputLatencySeconds + DISPLAY_LEAD_SECONDS + prefs.getState().beatOffsetMs / 1000,
   });
-  playback.subscribe((state) => {
+  const ui = createUiStore();
+  // The beat map is only for the Lyrics Mode particles, so a song is studied only while that is on screen: Lyrics Mode open,
+  // the particles switched on, something playing. Anywhere else (or with the setting off) no analysis runs at all.
+  const syncBeats = (): void => {
+    const state = playback.getState();
     const id = state.session?.current?.track.id;
-    // Only while something plays: a restored, paused queue does no analysis at start-up.
-    if (id === undefined) beats.load(undefined, () => Promise.resolve(undefined));
+    const shown = ui.getState().nowPlayingOpen && ui.getState().nowPlayingLayout === 'lyrics' && prefs.getState().lyricsParticles;
+    if (id === undefined || !shown) beats.load(undefined, () => Promise.resolve(undefined));
     else if (state.engine.playing) beats.load(id, () => state.monoSignal());
-  });
+  };
+  playback.subscribe(syncBeats);
+  ui.subscribe(syncBeats);
+  prefs.subscribe(syncBeats);
   const visuals = createVisualBus({ engine, beats });
   return {
     bridge,
@@ -60,7 +67,7 @@ export function createAppServices(bridge: NovaBridge, audio: AudioLike & AudioEl
     visuals,
     beats,
     thumbnails: createThumbnailCache(bridge),
-    ui: createUiStore(),
+    ui,
     studio,
     updates: createUpdateStore(bridge),
   };

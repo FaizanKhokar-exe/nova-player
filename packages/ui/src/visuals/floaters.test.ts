@@ -56,4 +56,35 @@ describe('floating particles', () => {
     };
     expect(Math.abs(run(30) - run(120))).toBeLessThan(0.6);
   });
+
+  it('shakes and flares only while a beat pulse is present, scaled by the strength setting, and is still in silence', () => {
+    const quiet = createFloaters(60, rng());
+    for (let i = 0; i < 30; i += 1) stepFloaters(quiet, input);
+    expect(Math.hypot(floaterLook(quiet, 5, { beatStrength: 1 }).dx, floaterLook(quiet, 5, { beatStrength: 1 }).dy)).toBe(0);
+    const hit = createFloaters(60, rng());
+    for (let i = 0; i < 12; i += 1) stepFloaters(hit, { ...input, beat: 1, burst: 1 });
+    const shaken = Array.from({ length: 60 }, (_, i) => Math.hypot(floaterLook(hit, i, { beatStrength: 1 }).dx, floaterLook(hit, i, { beatStrength: 1 }).dy));
+    expect(Math.max(...shaken)).toBeGreaterThan(1.5);
+    expect(Math.max(...shaken)).toBeLessThan(8); // restrained: a tremble, not a jump
+    const off = Array.from({ length: 60 }, (_, i) => Math.hypot(floaterLook(hit, i, { beatStrength: 0 }).dx, floaterLook(hit, i, { beatStrength: 0 }).dy));
+    expect(Math.max(...off)).toBe(0);
+    const calm = floaterLook(quiet, 5, { beatStrength: 1, glow: 0.6 }).alpha;
+    expect(floaterLook(hit, 5, { beatStrength: 1, glow: 0.6 }).alpha).toBeGreaterThan(calm * 1.5);
+    expect(floaterLook(hit, 5, { beatStrength: 0, glow: 0.6 }).alpha).toBeLessThan(calm * 1.3);
+  });
+
+  it('the beat pulse lets go within about half a second', () => {
+    const f = createFloaters(10, rng());
+    for (let i = 0; i < 12; i += 1) stepFloaters(f, { ...input, beat: 1, burst: 1 });
+    for (let i = 0; i < 40; i += 1) stepFloaters(f, input);
+    expect(f.beat).toBeLessThan(0.02);
+    expect(f.burst).toBeLessThan(0.25);
+  });
+
+  it('glow strength sets the baseline brightness and the halo; zero glow has no halo', () => {
+    const f = createFloaters(30, rng());
+    expect(floaterLook(f, 3, { glow: 0 }).halo).toBe(0);
+    expect(floaterLook(f, 3, { glow: 1 }).alpha).toBeGreaterThan(floaterLook(f, 3, { glow: 0.2 }).alpha);
+    expect(floaterLook(f, 3, { glow: 1 }).halo).toBeGreaterThan(floaterLook(f, 3, { glow: 0.3 }).halo);
+  });
 });

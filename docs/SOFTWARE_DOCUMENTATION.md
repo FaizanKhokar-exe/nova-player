@@ -1,6 +1,6 @@
 # Nova Player 2 — Software Documentation
 
-Version 0.19.0 · for the owner / future contributors · written so we can sit down and decide **what to build next**.
+Version 0.20.0 · for the owner / future contributors · written so we can sit down and decide **what to build next**.
 
 > Honesty box: the app has been built and tested on **Linux (automated tests, a virtual display, synthetic audio)**. It has **not been run on a real Windows machine by a person**, the installer is **unsigned**, and **timing/beat quality on real music has never been measured** — only on synthetic signals. Sections marked ⚠ say where that matters.
 
@@ -22,7 +22,7 @@ Design goals: premium look (Spotify layout + Apple-Music lyrics + Lark-style lyr
 | Playback | Play/pause, next/prev, seek, volume, repeat (off/all/one), shuffle, speed 0.5–2× (pitch kept), sleep timer (minutes / end of track) with optional gentle fade, track-to-track fade |
 | Audio | 10-band EQ + 10 presets, automatic headroom (preamp), master fade node |
 | Queue | Drawer: played / now / next, drag + arrows, remove, clear |
-| Lyrics | `.lrc` beside the song or attached; Now Playing panel; full-screen **Lyrics Mode** with floating particles and artwork-coloured ambient background; smooth glide scroll + steady *Jump to now*; click a line to seek |
+| Lyrics | `.lrc` beside the song or attached; Now Playing panel; full-screen **Lyrics Mode** with beat-reactive glowing particles (Settings -> Performance); smooth glide scroll + steady *Jump to now*; click a line to seek |
 | Lyric styles | Animation Apple / Karaoke · sung lines Dim / Fade away / Hide · align left/center · case normal/UPPER/lower/Small-caps/Capitalize · font default/serif/rounded/mono · beat intensity Off/Subtle/Normal/Strong · depth blur |
 | Lyric Studio | Find lyrics online (LRCLIB, consent) or paste; offline timing estimate; live editor (stamp with Enter, nudge, lock, audition, undo, shift all); "singing starts/ends here" markers; add / replace / remove lines; save `.lrc` next to the song (backup `.lrc.bak`) |
 | Visuals | Spectrum bars/wave/ring from real audio, Visualizer layout, particles, performance modes Auto/High/Balanced/Low |
@@ -127,7 +127,7 @@ Local only. Network: (1) lyrics search to `lrclib.net` (host-pinned, HTTPS, no r
 
 ## 11. Version history (short)
 
-0.19.0 Nova Signature Visualizer (`visuals/signature-model.ts`, `floaters.ts`, `ambient.ts`, `OrbitalRings` / `FloatingParticles` / `AmbientGlow`, `artwork-colours.ts`); beat-triggered effects (particle bursts, cover pulse, snare ring, drop flash, player-bar glow) removed; pref `nowPlayingVisual`; `beatIntensity` is now the visualizer intensity. The beat engine remains the data source.
+0.20.0 Lyrics Mode particles are the only beat-reactive visual: `visuals/LyricsParticles.tsx` (canvas, sprite-stamped glow, shake + flare on beat), `floaters.ts` (model), `colour-ease.ts`, `artwork-colours.ts`; prefs `lyricsParticles`, `lyricsParticleIntensity`, `lyricsBeatStrength`, `lyricsParticleDensity`, `lyricsGlowStrength` (old `lyricsBackdrop`, `beatIntensity`, `nowPlayingVisual` removed; "Still" backdrop migrates to particles off). The beat map is analysed only while Lyrics Mode is open with particles on.
 
 0.18.0 Beat engine v2: `audio/beat-map.ts` (STFT 1024 / 10 ms hop at 16 kHz mono -> per-band super-flux -> tempo by autocorrelation with prior -> beat grid by dynamic programming -> per-band hits, energy curve, drops), `audio/beat-timeline.ts` (plays the map against the heard clock, dt-based kick/snare/hat/pulse/impact envelopes, seek-safe), `audio/beat-service.ts` (background analysis of the playing song in 6 ms slices, in-memory LRU of 12 maps, cancel on track change), live detector now dt-based, tempo-aware and per-voice; visual bus merges map over live; particles per voice (kick burst, snare ring, hat sparkle, drop ring); Now Playing cover scale + snare ring + drop flash; subtle player-bar pulse; Settings: Beat effect (Off/Subtle/Balanced/Punchy), Beat timing (-150..+300 ms), status line.
 

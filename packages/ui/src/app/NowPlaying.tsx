@@ -5,9 +5,7 @@ import { useNowPlaying } from '../nowplaying/NowPlayingStoreProvider.js';
 import { Artwork } from '../nowplaying/Artwork.js';
 import { usePlaybackStore } from '../playback/PlaybackStoreProvider.js';
 import { Icon, type IconName } from '../theme/Icon.js';
-import { AmbientGlow } from '../visuals/AmbientGlow.js';
-import { FloatingParticles } from '../visuals/FloatingParticles.js';
-import { OrbitalRings } from '../visuals/OrbitalRings.js';
+import { LyricsParticles } from '../visuals/LyricsParticles.js';
 import { Spectrum } from '../visuals/Spectrum.js';
 import { Lyrics } from './Lyrics.js';
 import { SeekBar } from './SeekBar.js';
@@ -60,29 +58,27 @@ function NowPlayingLayer({ closing }: { closing: boolean }) {
   const artwork = useNowPlaying((s) => s.artwork);
   const favorite = useStore(collections, (s) => (track === undefined ? false : s.favoriteIds.has(track.id)));
   const reduceMotion = useStore(theme, (s) => s.reduceMotion);
-  const backdrop = usePrefs((s) => s.lyricsBackdrop);
   const visualizer = usePrefs((s) => s.visualizer);
-  const nowPlayingVisual = usePrefs((s) => s.nowPlayingVisual);
+  const lyricsParticles = usePrefs((s) => s.lyricsParticles);
   const act = playback.getState();
 
   // Make sure the audio graph exists while a visual is on screen.
   useEffect(() => audioControls.getState().activateEngine(), [audioControls]);
 
   const showLyrics = layout !== 'art';
-  const signature = nowPlayingVisual === 'signature';
-  const particles = signature || (layout === 'lyrics' && backdrop === 'particles');
+  // The particles belong to Lyrics Mode alone: nowhere else is anything driven by the beat.
+  const particles = layout === 'lyrics' && lyricsParticles;
 
   return (
     <div ref={root} className="nx-np" data-layout={layout} data-closing={closing ? 'true' : undefined} inert={closing || undefined} data-testid="now-playing" role="dialog" aria-modal="true" aria-label="Now Playing">
       <div className="nx-np-bg" aria-hidden="true">
-        {signature && <AmbientGlow reduceMotion={reduceMotion} />}
         {artwork.status === 'found' && artwork.dataUrl !== undefined ? (
           <div key={artwork.dataUrl} className="nx-np-art" data-testid="np-backdrop" style={{ backgroundImage: `url("${artwork.dataUrl}")`, animation: 'nx-fade 700ms var(--ease-out)' }} />
         ) : (
           <div className="nx-np-art nx-np-art--fallback" data-testid="np-backdrop" />
         )}
         <div className="nx-np-vignette" />
-        {particles && <FloatingParticles reduceMotion={reduceMotion} />}
+        {particles && <LyricsParticles reduceMotion={reduceMotion} />}
       </div>
 
       <div className="nx-np-top">
@@ -97,7 +93,7 @@ function NowPlayingLayer({ closing }: { closing: boolean }) {
           ))}
         </div>
         <div style={{ display: 'flex', gap: 4 }}>
-          {layout !== 'lyrics' && !signature && (
+          {layout !== 'lyrics' && (
             <button type="button" className="nx-icon-btn" aria-label={`Spectrum style: ${visualizer}`} data-testid="np-spectrum-style" onClick={() => prefs.getState().setVisualizer(visualizer === 'bars' ? 'wave' : visualizer === 'wave' ? 'ring' : 'bars')}>
               <Icon name="bars" size={20} />
             </button>
@@ -111,7 +107,6 @@ function NowPlayingLayer({ closing }: { closing: boolean }) {
       <div className="nx-np-stage">
         <div className="nx-np-left">
           <div className="nx-np-cover" data-testid="np-cover">
-            {signature && layout !== 'lyrics' && <OrbitalRings reduceMotion={reduceMotion} />}
             <div className="nx-np-cover-art"><Artwork size="100%" title={track?.title} seed={track?.album ?? track?.title} /></div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minWidth: 0 }}>
@@ -134,7 +129,7 @@ function NowPlayingLayer({ closing }: { closing: boolean }) {
             <button type="button" className="nx-icon-btn" aria-label="Next" disabled={track === undefined || !canNext} onClick={() => void act.next()}><Icon name="next" size={26} /></button>
             <button type="button" className="nx-icon-btn" aria-label={`Repeat: ${repeat}`} aria-pressed={repeat !== 'off'} disabled={track === undefined} onClick={() => void act.cycleRepeatMode()}><Icon name={repeat === 'one' ? 'repeatOne' : 'repeat'} size={21} /></button>
           </div>
-          {layout !== 'lyrics' && !signature && (
+          {layout !== 'lyrics' && (
             <div className="nx-np-spectrum" data-testid="np-spectrum">
               <Spectrum style={visualizer} bars={layout === 'art' ? 72 : 44} mirror={visualizer === 'bars' && layout === 'art'} />
             </div>

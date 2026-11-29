@@ -2,10 +2,6 @@ import { useEffect, useRef, type RefObject } from 'react';
 import { useNowPlaying } from '../nowplaying/NowPlayingStoreProvider.js';
 import { accentsFromDataUrl, DEFAULT_ACCENTS, type Accents, type Rgb } from '../theme/palette.js';
 import { readAccents } from './canvas-utils.js';
-import type { BeatIntensity } from '../prefs/prefs-store.js';
-
-/** How strongly the listener wants the visuals to move: Off / Subtle / Balanced / Punchy. */
-export const INTENSITY_GAIN: Record<BeatIntensity, number> = { off: 0, subtle: 0.55, normal: 0.85, strong: 1.2 };
 
 const cache = new Map<string, Accents>();
 

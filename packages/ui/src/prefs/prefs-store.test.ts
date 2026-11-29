@@ -14,8 +14,11 @@ describe('prefs store', () => {
     expect(s.speed).toBe(1);
     expect(s.performance).toBe('auto');
     expect(s.wallpaperDim).toBeGreaterThan(0); // text stays readable on a wallpaper by default
-    expect(s.lyricsBackdrop).toBe('particles');
-    expect(s.nowPlayingVisual).toBe('signature');
+    expect(s.lyricsParticles).toBe(true);
+    expect(s.lyricsParticleIntensity).toBe('medium');
+    expect(s.lyricsParticleDensity).toBe('medium');
+    expect(s.lyricsBeatStrength).toBe(60);
+    expect(s.lyricsGlowStrength).toBe(60);
   });
   it('lyrics: Apple by default, sung lines dim, and a saved Magnet becomes Apple', () => {
     const fresh = createPrefsStore(memory()).getState();
@@ -28,10 +31,28 @@ describe('prefs store', () => {
     createPrefsStore(storage).getState().setSungLines('hide');
     expect(createPrefsStore(storage).getState().sungLines).toBe('hide');
   });
-  it('the removed Aurora glow backdrop falls back to particles; plain is kept', () => {
-    expect(createPrefsStore(memory(JSON.stringify({ lyricsBackdrop: 'aurora' }))).getState().lyricsBackdrop).toBe('particles');
-    expect(createPrefsStore(memory(JSON.stringify({ nowPlayingVisual: 'neon' }))).getState().nowPlayingVisual).toBe('signature');
-    expect(createPrefsStore(memory(JSON.stringify({ lyricsBackdrop: 'plain' }))).getState().lyricsBackdrop).toBe('plain');
+  it('Lyrics Mode particle settings: validated, clamped, persisted, and independent of the other visual settings', () => {
+    const bad = createPrefsStore(memory(JSON.stringify({ lyricsParticles: 'yes', lyricsParticleIntensity: 'ultra', lyricsBeatStrength: 900, lyricsParticleDensity: 3, lyricsGlowStrength: -4 }))).getState();
+    expect(bad.lyricsParticles).toBe(true);
+    expect(bad.lyricsParticleIntensity).toBe('medium');
+    expect(bad.lyricsBeatStrength).toBe(100);
+    expect(bad.lyricsParticleDensity).toBe('medium');
+    expect(bad.lyricsGlowStrength).toBe(0);
+    const storage = memory();
+    const a = createPrefsStore(storage);
+    const before = { visualizer: a.getState().visualizer, dockSpectrum: a.getState().dockSpectrum, performance: a.getState().performance, beatOffsetMs: a.getState().beatOffsetMs, speed: a.getState().speed };
+    a.getState().setLyricsParticles(false);
+    a.getState().setLyricsParticleIntensity('high');
+    a.getState().setLyricsBeatStrength(33.4);
+    a.getState().setLyricsParticleDensity('low');
+    a.getState().setLyricsGlowStrength(Number.NaN);
+    const b = createPrefsStore(storage).getState();
+    expect([b.lyricsParticles, b.lyricsParticleIntensity, b.lyricsBeatStrength, b.lyricsParticleDensity, b.lyricsGlowStrength]).toEqual([false, 'high', 33, 'low', 0]);
+    expect({ visualizer: b.visualizer, dockSpectrum: b.dockSpectrum, performance: b.performance, beatOffsetMs: b.beatOffsetMs, speed: b.speed }).toEqual(before);
+  });
+  it('a saved v0.18 "Still" Lyrics Mode backdrop becomes particles off; the old beat effect and Now Playing visual settings are ignored', () => {
+    expect(createPrefsStore(memory(JSON.stringify({ lyricsBackdrop: 'plain' }))).getState().lyricsParticles).toBe(false);
+    expect(createPrefsStore(memory(JSON.stringify({ lyricsBackdrop: 'particles', beatIntensity: 'off', nowPlayingVisual: 'signature' }))).getState().lyricsParticles).toBe(true);
   });
   it('persists and reloads', () => {
     const storage = memory();

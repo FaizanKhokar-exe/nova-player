@@ -5,7 +5,7 @@ import { useStore } from 'zustand';
 import { EqualizerPanel } from '../EqualizerPanel.js';
 import { baseName, formatBytes, plural } from '../../library/format.js';
 import { useLibraryStore } from '../../library/LibraryStoreProvider.js';
-import { BEAT_OFFSET_RANGE, SPEEDS, WALLPAPER_BLUR_RANGE, WALLPAPER_DIM_RANGE, type PerformanceMode, type VisualizerStyle, type LyricsBackdrop, type LyricsAnimation, type SungLines, type LyricsAlign, type LyricsCase, type LyricsFont, type BeatIntensity, type NowPlayingVisual } from '../../prefs/prefs-store.js';
+import { BEAT_OFFSET_RANGE, SPEEDS, WALLPAPER_BLUR_RANGE, WALLPAPER_DIM_RANGE, type PerformanceMode, type VisualizerStyle, type LyricsAnimation, type SungLines, type LyricsAlign, type LyricsCase, type LyricsFont, type ParticleLevel } from '../../prefs/prefs-store.js';
 import { Icon, type IconName } from '../../theme/Icon.js';
 import { LYRICS_SIZE_RANGE, SWATCHES } from '../../theme/theme-store.js';
 import type { MoodMode } from '../../theme/mood.js';
@@ -127,6 +127,8 @@ function Chips<T extends string>({ value, options, onChange, label }: { value: T
 }
 
 /** One line saying how the beat of the playing song is being followed. */
+const LEVELS: ReadonlyArray<{ id: ParticleLevel; label: string }> = [{ id: 'low', label: 'Low' }, { id: 'medium', label: 'Medium' }, { id: 'high', label: 'High' }];
+
 function BeatStatusText() {
   const { beats } = useServices();
   const status = useSyncExternalStore(beats.subscribe, () => JSON.stringify(beats.status()));
@@ -136,7 +138,7 @@ function BeatStatusText() {
       case 'analysing': return 'Studying this song…';
       case 'ready': return info.grid ? `Exact beat map · ${Math.round(info.bpm ?? 0)} BPM` : 'Exact hit map (free tempo)';
       case 'unavailable': return 'Listening live (this song could not be studied)';
-      default: return 'Plays a song to see';
+      default: return 'Studied while Lyrics Mode shows particles';
     }
   })();
   return <span className="nx-muted" data-testid="beat-status" data-state={info.state}>{text}</span>;
@@ -271,9 +273,7 @@ export function SettingsView() {
       <>
       <section className="nx-card" data-testid="visual-settings" aria-labelledby="set-lyrics">
         <h2 className="nx-h2" id="set-lyrics">Lyrics</h2>
-        <Setting title="Lyrics Mode backdrop" hint="What moves behind the lyrics in Lyrics Mode.">
-          <Chips<LyricsBackdrop> label="Lyrics Mode backdrop" value={p.lyricsBackdrop} options={[{ id: 'particles', label: 'Particles' }, { id: 'plain', label: 'Still' }]} onChange={(value) => prefs.getState().setLyricsBackdrop(value)} />
-        </Setting>
+        
         <Setting title="Blur lines not being sung" hint="Soft depth effect on the surrounding lyrics."><Switch label="Blur lines not being sung" checked={p.lyricsDepthBlur} onChange={(value) => prefs.getState().setLyricsDepthBlur(value)} /></Setting>
         <Setting title="Line animation" hint="How the next line arrives. Apple glides; Karaoke lifts and wipes colour.">
           <Chips<LyricsAnimation> label="Line animation" value={p.lyricsAnimation} onChange={(v) => prefs.getState().setLyricsAnimation(v)} options={[{ id: 'apple', label: 'Apple' }, { id: 'karaoke', label: 'Karaoke' }]} />
@@ -294,19 +294,34 @@ export function SettingsView() {
       <section className="nx-card" aria-labelledby="set-perf">
         <h2 className="nx-h2" id="set-perf">Visuals &amp; performance</h2>
         <Setting title="Spectrum style">
-          <Chips<NowPlayingVisual> label="Now Playing visual" value={p.nowPlayingVisual} options={[{ id: 'signature', label: 'Signature' }, { id: 'classic', label: 'Classic spectrum' }]} onChange={(value) => prefs.getState().setNowPlayingVisual(value)} />
           <Chips<VisualizerStyle> label="Spectrum style" value={p.visualizer} options={[{ id: 'bars', label: 'Bars' }, { id: 'wave', label: 'Wave' }, { id: 'ring', label: 'Ring' }]} onChange={(value) => prefs.getState().setVisualizer(value)} />
         </Setting>
         <Setting title="Spectrum in the player bar"><Switch label="Spectrum in the player bar" checked={p.dockSpectrum} onChange={(value) => prefs.getState().setDockSpectrum(value)} /></Setting>
-        <Setting title="Beat effect" hint="Off, Subtle (calm), Balanced, or Punchy (club-like). Moves the cover, player bar, glow and particles.">
-          <Chips<BeatIntensity> label="Visualizer intensity" value={p.beatIntensity} onChange={(v) => prefs.getState().setBeatIntensity(v)} options={[{ id: 'off', label: 'Off' }, { id: 'subtle', label: 'Subtle' }, { id: 'normal', label: 'Balanced' }, { id: 'strong', label: 'Punchy' }]} />
-        </Setting>
-        <Setting title="Beat timing" hint="Wireless speakers and Bluetooth headphones play the sound a little late. If the visuals seem early, raise this until they land with the sound.">
+        <Setting title="Beat timing" hint="Wireless speakers and Bluetooth headphones play the sound a little late. If the Lyrics Mode particles seem early, raise this until they land with the sound.">
           <Slider label="Beat timing" value={p.beatOffsetMs} min={BEAT_OFFSET_RANGE.min} max={BEAT_OFFSET_RANGE.max} step={10} onChange={(value) => prefs.getState().setBeatOffsetMs(value)} format={(v) => `${v > 0 ? '+' : ''}${v} ms`} />
         </Setting>
         <Setting title="How the beat is followed" hint="Nova Player studies each song once, in the background, to know exactly when the hits land. Until then it listens live. Nothing leaves your computer.">
           <BeatStatusText />
         </Setting>
+        <Setting title="Lyrics Mode particles" hint="Glowing particles behind the lyrics that drift all the time and tremble and flare on the beat. Only in Lyrics Mode: nothing else in the app reacts to the beat. Changes show at once. Off keeps Lyrics Mode plain and stops the music analysis it needed.">
+          <Switch label="Lyrics Particle Effects" checked={p.lyricsParticles} onChange={(value) => prefs.getState().setLyricsParticles(value)} />
+        </Setting>
+        {p.lyricsParticles && (
+          <>
+            <Setting title="Particle intensity" hint="How lively the particles move.">
+              <Chips<ParticleLevel> label="Particle Intensity" value={p.lyricsParticleIntensity} onChange={(v) => prefs.getState().setLyricsParticleIntensity(v)} options={LEVELS} />
+            </Setting>
+            <Setting title="Beat reaction strength" hint="How strongly the particles shake and glow on beats. 0 keeps them drifting calmly.">
+              <Slider label="Beat Reaction Strength" value={p.lyricsBeatStrength} min={0} max={100} step={5} onChange={(v) => prefs.getState().setLyricsBeatStrength(v)} format={(v) => `${v}%`} />
+            </Setting>
+            <Setting title="Particle density" hint="How many particles there are. Low is lightest.">
+              <Chips<ParticleLevel> label="Particle Density" value={p.lyricsParticleDensity} onChange={(v) => prefs.getState().setLyricsParticleDensity(v)} options={LEVELS} />
+            </Setting>
+            <Setting title="Glow strength" hint="The everyday brightness of the particles and the glow that bursts on a beat.">
+              <Slider label="Glow Strength" value={p.lyricsGlowStrength} min={0} max={100} step={5} onChange={(v) => prefs.getState().setLyricsGlowStrength(v)} format={(v) => `${v}%`} />
+            </Setting>
+          </>
+        )}
         <Setting title="Performance" hint="Auto lowers effects by itself on slower computers. Low is the lightest.">
           <Chips<PerformanceMode> label="Performance" value={p.performance} options={[{ id: 'auto', label: 'Auto' }, { id: 'high', label: 'High' }, { id: 'balanced', label: 'Balanced' }, { id: 'low', label: 'Low' }]} onChange={(value) => prefs.getState().setPerformance(value)} />
         </Setting>

@@ -7,7 +7,7 @@ left off).
 
 Everything stays on your machine. See [Privacy and data](#privacy-and-data).
 
-> **Release status (read this first).** Version 0.19.0 (the "Nova Player 2" redesign) is a **release candidate**. It has been
+> **Release status (read this first).** Version 0.20.0 (the "Nova Player 2" redesign) is a **release candidate**. It has been
 > built into a Windows installer and exercised in a Linux test environment (see
 > [Release status in detail](#release-status-in-detail)), but it has **not yet been installed and run
 > on a real Windows machine**, and the installer is **unsigned**. Expect a Windows security warning
@@ -31,9 +31,10 @@ Everything stays on your machine. See [Privacy and data](#privacy-and-data).
 - **Queue drawer** - what played, what plays now, what is next; drag or use the arrows to reorder, remove, clear.
 - **Lyrics** - time-synced lyrics from a `.lrc` next to the song (same name) or one you attach. In **Now Playing**
   they sit beside the cover: the line being sung fills left to right, lines further away fade and blur. **Lyrics
-  Mode** is a separate full-screen layout with soft floating particles and the artwork-coloured ambient background behind big lyrics. Each song is studied once in the background (tempo, beat grid, drum hits) as data for the visuals; until then, or when a song cannot be studied, a live detector is used. The lyric list glides smoothly, and **Jump to now** brings you back to the current line after you scroll away.
+  Mode** is a separate full-screen layout with the beat-reactive glowing particles behind big lyrics. Each song is studied once in the background (tempo, beat grid, drum hits) as data for the visuals; until then, or when a song cannot be studied, a live detector is used. The lyric list glides smoothly, and **Jump to now** brings you back to the current line after you scroll away.
   Click a line to jump there.
-- **Beat engine (0.19.0)** - offline analysis of the playing song (kept in memory only, nothing stored or sent) drives particles, the Now Playing cover and glow, and a quiet pulse in the player bar. Styles: Off / Subtle / Balanced / Punchy; *Beat timing* corrects for Bluetooth delay.
+- **Lyrics Mode particles (0.20.0)** - the ONLY beat-reactive visual in the app: a persistent field of softly glowing, artwork-coloured particles behind the lyrics that drift all the time and tremble and flare on the beat. Settings -> Performance: *Lyrics Particle Effects* on/off, *Particle Intensity* Low/Medium/High, *Beat Reaction Strength* slider, *Particle Density* Low/Medium/High, *Glow Strength* slider - all apply immediately and are remembered. Off = plain Lyrics Mode and no beat analysis at all. Now Playing, the Visualizer layout and the player bar have no beat effects (the plain spectrum stays).
+- **Beat engine (0.18.0, now feeding Lyrics Mode only)** - offline analysis of the playing song (kept in memory only, nothing stored or sent) drives particles, the Now Playing cover and glow, and a quiet pulse in the player bar. Styles: Off / Subtle / Balanced / Punchy; *Beat timing* corrects for Bluetooth delay.
 - **Real audio spectrum** - bars / wave / ring in the player bar and Now Playing, and a **Visualizer** layout, all
   drawn from the live audio (not fake animation). A single shared animation loop keeps it light; **Performance**
   (Auto / High / Balanced / Low) lowers effects on slower computers.

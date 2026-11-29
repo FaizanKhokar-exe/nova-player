@@ -9,9 +9,9 @@ import { EQ_BANDS, EQ_PRESETS, clampDb } from '../audio/eq-presets.js';
  */
 
 export type VisualizerStyle = 'bars' | 'wave' | 'ring';
-export type NowPlayingVisual = 'signature' | 'classic';
+/** Low / Medium / High, used for the Lyrics Mode particle intensity and density. */
+export type ParticleLevel = 'low' | 'medium' | 'high';
 export type PerformanceMode = 'auto' | 'high' | 'balanced' | 'low';
-export type LyricsBackdrop = 'particles' | 'plain';
 /** How the next line arrives: Apple glides the whole list; Karaoke lifts the line and wipes colour across it. (The v0.13 "Magnet" style was removed; a saved "magnet" becomes Apple.) */
 export type LyricsAnimation = 'apple' | 'karaoke';
 /** What happens to lines already sung: dimmed (default), fading away over the next two lines, or gone at once. */
@@ -20,7 +20,6 @@ export type LyricsAlign = 'left' | 'center';
 export type LyricsCase = 'normal' | 'upper' | 'lower' | 'small-caps' | 'capitalize';
 export type LyricsFont = 'default' | 'serif' | 'rounded' | 'mono';
 export const BEAT_OFFSET_RANGE = { min: -150, max: 300 } as const;
-export type BeatIntensity = 'off' | 'subtle' | 'normal' | 'strong';
 export const TRACK_FADE_SECONDS = [0, 2, 4, 6] as const;
 /** Action id -> key name (as in KeyboardEvent.key) the listener assigned to it; absent = the built-in key. */
 export type ShortcutOverrides = Readonly<Record<string, string>>;
@@ -35,7 +34,6 @@ export interface Prefs {
   readonly eqGains: readonly number[];
   readonly speed: number;
   readonly visualizer: VisualizerStyle;
-  readonly nowPlayingVisual: NowPlayingVisual;
   /** Show the live spectrum in the player bar. */
   readonly dockSpectrum: boolean;
   readonly performance: PerformanceMode;
@@ -44,7 +42,6 @@ export interface Prefs {
   readonly wallpaperDim: number;
   /** Blur in px. */
   readonly wallpaperBlur: number;
-  readonly lyricsBackdrop: LyricsBackdrop;
   /** Blur the lines that are not being sung (Apple-style depth). */
   readonly lyricsDepthBlur: boolean;
   /** The listener agreed to let Lyric Studio send a song's title/artist to lrclib.net when they press Search. */
@@ -55,7 +52,12 @@ export interface Prefs {
   readonly lyricsCase: LyricsCase;
   readonly lyricsFont: LyricsFont;
   /** How strongly the beat moves the visuals (cover pulse, backdrop glow, particles). */
-  readonly beatIntensity: BeatIntensity;
+  /** Lyrics Mode particles (the only beat-reactive visual): on/off, intensity, beat reaction 0..100, density, glow 0..100. */
+  readonly lyricsParticles: boolean;
+  readonly lyricsParticleIntensity: ParticleLevel;
+  readonly lyricsBeatStrength: number;
+  readonly lyricsParticleDensity: ParticleLevel;
+  readonly lyricsGlowStrength: number;
   /** Milliseconds the beat visuals are moved later (+) or earlier (-) to match the speakers: Bluetooth sound arrives late. */
   readonly beatOffsetMs: number;
   /** Seconds of fade-out at the end of each song and fade-in at the start of the next (0 = off). */
@@ -74,13 +76,11 @@ export interface PrefsActions {
   setEqBand(index: number, db: number): void;
   setSpeed(speed: number): void;
   setVisualizer(style: VisualizerStyle): void;
-  setNowPlayingVisual(value: NowPlayingVisual): void;
   setDockSpectrum(value: boolean): void;
   setPerformance(mode: PerformanceMode): void;
   setWallpaperEnabled(value: boolean): void;
   setWallpaperDim(value: number): void;
   setWallpaperBlur(value: number): void;
-  setLyricsBackdrop(value: LyricsBackdrop): void;
   setLyricsDepthBlur(value: boolean): void;
   setLyricsSearchConsent(value: boolean): void;
   setLyricsAnimation(value: LyricsAnimation): void;
@@ -88,7 +88,11 @@ export interface PrefsActions {
   setLyricsAlign(value: LyricsAlign): void;
   setLyricsCase(value: LyricsCase): void;
   setLyricsFont(value: LyricsFont): void;
-  setBeatIntensity(value: BeatIntensity): void;
+  setLyricsParticles(value: boolean): void;
+  setLyricsParticleIntensity(value: ParticleLevel): void;
+  setLyricsBeatStrength(value: number): void;
+  setLyricsParticleDensity(value: ParticleLevel): void;
+  setLyricsGlowStrength(value: number): void;
   setBeatOffsetMs(value: number): void;
   setTrackFadeSec(value: number): void;
   setSleepFade(value: boolean): void;
@@ -107,13 +111,11 @@ export const DEFAULT_PREFS: Prefs = {
   eqGains: EQ_PRESETS[0]!.gains,
   speed: 1,
   visualizer: 'bars',
-  nowPlayingVisual: 'signature',
   dockSpectrum: true,
   performance: 'auto',
   wallpaperEnabled: true,
   wallpaperDim: 45,
   wallpaperBlur: 8,
-  lyricsBackdrop: 'particles',
   lyricsDepthBlur: true,
   lyricsSearchConsent: false,
   lyricsAnimation: 'apple',
@@ -121,7 +123,11 @@ export const DEFAULT_PREFS: Prefs = {
   lyricsAlign: 'left',
   lyricsCase: 'normal',
   lyricsFont: 'default',
-  beatIntensity: 'normal',
+  lyricsParticles: true,
+  lyricsParticleIntensity: 'medium',
+  lyricsBeatStrength: 60,
+  lyricsParticleDensity: 'medium',
+  lyricsGlowStrength: 60,
   beatOffsetMs: 0,
   trackFadeSec: 0,
   sleepFade: true,
@@ -168,13 +174,11 @@ function sanitize(raw: unknown): Prefs {
     eqGains: gains,
     speed: typeof p.speed === 'number' ? snapSpeed(p.speed) : DEFAULT_PREFS.speed,
     visualizer: oneOf(p.visualizer, ['bars', 'wave', 'ring'], DEFAULT_PREFS.visualizer),
-    nowPlayingVisual: oneOf(p.nowPlayingVisual, ['signature', 'classic'], DEFAULT_PREFS.nowPlayingVisual),
     dockSpectrum: typeof p.dockSpectrum === 'boolean' ? p.dockSpectrum : DEFAULT_PREFS.dockSpectrum,
     performance: oneOf(p.performance, ['auto', 'high', 'balanced', 'low'], DEFAULT_PREFS.performance),
     wallpaperEnabled: typeof p.wallpaperEnabled === 'boolean' ? p.wallpaperEnabled : DEFAULT_PREFS.wallpaperEnabled,
     wallpaperDim: num(p.wallpaperDim, DEFAULT_PREFS.wallpaperDim, WALLPAPER_DIM_RANGE.min, WALLPAPER_DIM_RANGE.max),
     wallpaperBlur: num(p.wallpaperBlur, DEFAULT_PREFS.wallpaperBlur, WALLPAPER_BLUR_RANGE.min, WALLPAPER_BLUR_RANGE.max),
-    lyricsBackdrop: oneOf(p.lyricsBackdrop, ['particles', 'plain'], DEFAULT_PREFS.lyricsBackdrop),
     lyricsDepthBlur: typeof p.lyricsDepthBlur === 'boolean' ? p.lyricsDepthBlur : DEFAULT_PREFS.lyricsDepthBlur,
     lyricsSearchConsent: p.lyricsSearchConsent === true,
     lyricsAnimation: oneOf(p.lyricsAnimation, ['apple', 'karaoke'], DEFAULT_PREFS.lyricsAnimation),
@@ -182,7 +186,12 @@ function sanitize(raw: unknown): Prefs {
     lyricsAlign: oneOf(p.lyricsAlign, ['left', 'center'], DEFAULT_PREFS.lyricsAlign),
     lyricsCase: oneOf(p.lyricsCase, ['normal', 'upper', 'lower', 'small-caps', 'capitalize'], DEFAULT_PREFS.lyricsCase),
     lyricsFont: oneOf(p.lyricsFont, ['default', 'serif', 'rounded', 'mono'], DEFAULT_PREFS.lyricsFont),
-    beatIntensity: oneOf(p.beatIntensity, ['off', 'subtle', 'normal', 'strong'], DEFAULT_PREFS.beatIntensity),
+    // A saved v0.18 "Still" backdrop becomes particles off.
+    lyricsParticles: typeof p.lyricsParticles === 'boolean' ? p.lyricsParticles : p.lyricsBackdrop !== 'plain',
+    lyricsParticleIntensity: oneOf(p.lyricsParticleIntensity, ['low', 'medium', 'high'], DEFAULT_PREFS.lyricsParticleIntensity),
+    lyricsBeatStrength: num(p.lyricsBeatStrength, DEFAULT_PREFS.lyricsBeatStrength, 0, 100),
+    lyricsParticleDensity: oneOf(p.lyricsParticleDensity, ['low', 'medium', 'high'], DEFAULT_PREFS.lyricsParticleDensity),
+    lyricsGlowStrength: num(p.lyricsGlowStrength, DEFAULT_PREFS.lyricsGlowStrength, 0, 100),
     beatOffsetMs: num(p.beatOffsetMs, 0, BEAT_OFFSET_RANGE.min, BEAT_OFFSET_RANGE.max),
     trackFadeSec: typeof p.trackFadeSec === 'number' && (TRACK_FADE_SECONDS as readonly number[]).includes(p.trackFadeSec) ? p.trackFadeSec : 0,
     sleepFade: typeof p.sleepFade === 'boolean' ? p.sleepFade : DEFAULT_PREFS.sleepFade,
@@ -214,13 +223,11 @@ export function createPrefsStore(storage: StorageLike | undefined = defaultStora
     },
     setSpeed: (speed) => set({ speed: snapSpeed(speed) }),
     setVisualizer: (visualizer) => set({ visualizer }),
-    setNowPlayingVisual: (nowPlayingVisual) => set({ nowPlayingVisual }),
     setDockSpectrum: (dockSpectrum) => set({ dockSpectrum }),
     setPerformance: (performance) => set({ performance }),
     setWallpaperEnabled: (wallpaperEnabled) => set({ wallpaperEnabled }),
     setWallpaperDim: (value) => set({ wallpaperDim: clamp(Math.round(value), WALLPAPER_DIM_RANGE.min, WALLPAPER_DIM_RANGE.max) }),
     setWallpaperBlur: (value) => set({ wallpaperBlur: clamp(Math.round(value), WALLPAPER_BLUR_RANGE.min, WALLPAPER_BLUR_RANGE.max) }),
-    setLyricsBackdrop: (lyricsBackdrop) => set({ lyricsBackdrop }),
     setLyricsDepthBlur: (lyricsDepthBlur) => set({ lyricsDepthBlur }),
     setLyricsSearchConsent: (lyricsSearchConsent) => set({ lyricsSearchConsent }),
     setLyricsAnimation: (lyricsAnimation) => set({ lyricsAnimation }),
@@ -228,7 +235,11 @@ export function createPrefsStore(storage: StorageLike | undefined = defaultStora
     setLyricsAlign: (lyricsAlign) => set({ lyricsAlign }),
     setLyricsCase: (lyricsCase) => set({ lyricsCase }),
     setLyricsFont: (lyricsFont) => set({ lyricsFont }),
-    setBeatIntensity: (beatIntensity) => set({ beatIntensity }),
+    setLyricsParticles: (lyricsParticles) => set({ lyricsParticles }),
+    setLyricsParticleIntensity: (lyricsParticleIntensity) => set({ lyricsParticleIntensity }),
+    setLyricsBeatStrength: (value) => set({ lyricsBeatStrength: clamp(Math.round(Number.isFinite(value) ? value : 0), 0, 100) }),
+    setLyricsParticleDensity: (lyricsParticleDensity) => set({ lyricsParticleDensity }),
+    setLyricsGlowStrength: (value) => set({ lyricsGlowStrength: clamp(Math.round(Number.isFinite(value) ? value : 0), 0, 100) }),
     setBeatOffsetMs: (value) => set({ beatOffsetMs: Math.round(Math.min(BEAT_OFFSET_RANGE.max, Math.max(BEAT_OFFSET_RANGE.min, Number.isFinite(value) ? value : 0))) }),
     setTrackFadeSec: (value) => set({ trackFadeSec: (TRACK_FADE_SECONDS as readonly number[]).includes(value) ? value : 0 }),
     setSleepFade: (sleepFade) => set({ sleepFade }),
@@ -249,13 +260,11 @@ export function createPrefsStore(storage: StorageLike | undefined = defaultStora
         eqGains: s.eqGains,
         speed: s.speed,
         visualizer: s.visualizer,
-        nowPlayingVisual: s.nowPlayingVisual,
         dockSpectrum: s.dockSpectrum,
         performance: s.performance,
         wallpaperEnabled: s.wallpaperEnabled,
         wallpaperDim: s.wallpaperDim,
         wallpaperBlur: s.wallpaperBlur,
-        lyricsBackdrop: s.lyricsBackdrop,
         lyricsDepthBlur: s.lyricsDepthBlur,
         lyricsSearchConsent: s.lyricsSearchConsent,
         lyricsAnimation: s.lyricsAnimation,
@@ -263,7 +272,11 @@ export function createPrefsStore(storage: StorageLike | undefined = defaultStora
         lyricsAlign: s.lyricsAlign,
         lyricsCase: s.lyricsCase,
         lyricsFont: s.lyricsFont,
-        beatIntensity: s.beatIntensity,
+        lyricsParticles: s.lyricsParticles,
+        lyricsParticleIntensity: s.lyricsParticleIntensity,
+        lyricsBeatStrength: s.lyricsBeatStrength,
+        lyricsParticleDensity: s.lyricsParticleDensity,
+        lyricsGlowStrength: s.lyricsGlowStrength,
         beatOffsetMs: s.beatOffsetMs,
         trackFadeSec: s.trackFadeSec,
         sleepFade: s.sleepFade,
