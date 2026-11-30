@@ -170,6 +170,8 @@ export interface PlaybackIpcContract {
   'update:getStatus': { request: void; response: IpcResult<UpdateStatusDto> };
   'update:check': { request: void; response: IpcResult<UpdateStatusDto> };
   'update:download': { request: void; response: IpcResult<UpdateStatusDto> };
+  /** One click: check, and download when a newer version exists. Never installs. */
+  'update:checkAndDownload': { request: void; response: IpcResult<UpdateStatusDto> };
   'update:install': { request: void; response: IpcResult<UpdateStatusDto> };
 }
 
@@ -287,6 +289,7 @@ export const IPC_INVOKE_CHANNELS = [
   'update:getStatus',
   'update:check',
   'update:download',
+  'update:checkAndDownload',
   'update:install',
   'favorites:list',
   'favorites:ids',

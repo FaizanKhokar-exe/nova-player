@@ -24,7 +24,7 @@ export interface BeatService {
   frame(nowMs: number): TimelineFrame | undefined;
   status(): BeatStatus;
   /** Called when the playing song changes (or starts): begins the analysis if needed. */
-  load(trackId: string | undefined, signal: () => Promise<{ samples: Float32Array; sampleRate: number } | undefined>): void;
+  load(trackId: string | undefined, signal: () => Promise<{ samples: Float32Array; sampleRate: number } | undefined>, name?: string): void;
   subscribe(listener: () => void): () => void;
 }
 
@@ -73,7 +73,7 @@ export function createBeatService(options: BeatServiceOptions): BeatService {
       if (map === null) return { state: 'unavailable', trackId: currentId };
       return { state: 'ready', trackId: currentId, bpm: map.bpm, confidence: map.confidence, grid: map.confidence >= CONFIDENT };
     },
-    load(trackId, signal) {
+    load(trackId, signal, name) {
       if (trackId === currentId) return;
       currentId = trackId;
       timeline = undefined;
@@ -96,7 +96,7 @@ export function createBeatService(options: BeatServiceOptions): BeatService {
         try {
           const mono = await signal();
           if (mono !== undefined && currentId === trackId) {
-            map = (await analyse(mono, { yieldNow, cancelled: () => currentId !== trackId })) ?? null;
+            map = (await analyse(mono, { ...(name === undefined ? {} : { name }), yieldNow, cancelled: () => currentId !== trackId })) ?? null;
           } else if (currentId !== trackId) {
             return; // the song changed while it loaded: a newer call is in charge
           }

@@ -184,6 +184,7 @@ export function registerPlaybackIpc(dependencies: PlaybackIpcDependencies): void
   const noUpdates: UpdateStatusDto = { state: 'unsupported', currentVersion: '0.0.0' };
   register('update:getStatus', validateNoRequest, () => (updates?.getStatus() ?? noUpdates));
   register('update:check', validateNoRequest, () => (updates?.check() ?? noUpdates));
+  register('update:checkAndDownload', validateNoRequest, () => (updates?.checkAndDownload() ?? noUpdates));
   register('update:download', validateNoRequest, () => (updates?.download() ?? noUpdates));
   register('update:install', validateNoRequest, () => (updates?.install() ?? noUpdates));
 

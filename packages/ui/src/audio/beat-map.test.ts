@@ -143,3 +143,52 @@ describe('analyseBeats: tempo and beat grid on synthetic drum loops', () => {
     expect(yields).toBeGreaterThan(10);
   });
 });
+
+describe('the beat standard inside the analysis', () => {
+  it('a plain drum loop is a FULL song whose shown beats sit on the kicks', async () => {
+    const { signal, kicks } = drumLoop({ bpm: 120, seconds: 30 });
+    const map = await analyseBeats(signal);
+    expect(map?.tier).toBe('full');
+    expect(map?.percussiveDb ?? -99).toBeGreaterThan(-8.5);
+    const times = Array.from(map?.pulseTimes ?? []);
+    expect(times.length).toBeGreaterThan(kicks.length * 0.8);
+    expect(times.filter((time) => nearest(kicks, time) < 0.035).length / times.length).toBeGreaterThan(0.9);
+  });
+
+  it('a song named like phonk keeps only kick-locked beats (a fewer-beats class)', async () => {
+    const { signal } = drumLoop({ bpm: 120, seconds: 30 });
+    const full = await analyseBeats(signal);
+    const phonk = await analyseBeats(signal, { name: 'MONTAGEM PEGADORA Slowed' });
+    expect(phonk?.tier).toBe('phonk');
+    expect((phonk?.pulseTimes.length ?? 0) <= (full?.pulseTimes.length ?? 0)).toBe(true);
+    expect(phonk?.pulseTimes.length ?? 0).toBeGreaterThan(5);
+  });
+
+  it('a long break of near-silence in the middle shows no beats, and the beats come back after it', async () => {
+    const { signal } = drumLoop({ bpm: 120, seconds: 40 });
+    const from = 15 * RATE;
+    const to = 22 * RATE;
+    for (let i = from; i < to; i += 1) signal.samples[i] = (signal.samples[i] as number) * 0.001;
+    const map = await analyseBeats(signal);
+    const times = Array.from(map?.pulseTimes ?? []);
+    expect(times.filter((time) => time > 15.5 && time < 21.5)).toHaveLength(0);
+    expect(times.filter((time) => time < 14.5).length).toBeGreaterThan(10);
+    expect(times.filter((time) => time > 23).length).toBeGreaterThan(10);
+  });
+
+  it('a song with almost no percussion (a soft pad with a faint tick) is SPARSE: about one shown beat per bar', async () => {
+    const samples = new Float32Array(30 * RATE);
+    for (let i = 0; i < samples.length; i += 1) {
+      const t = i / RATE;
+      samples[i] = 0.4 * Math.sin(2 * Math.PI * 220 * t) + 0.3 * Math.sin(2 * Math.PI * 330 * t + Math.sin(t)) + 0.25 * Math.sin(2 * Math.PI * 440 * t);
+    }
+    for (let n = 0; n < 60; n += 1) {
+      const start = Math.floor((0.2 + n * 0.5) * RATE);
+      for (let i = 0; i < 0.03 * RATE; i += 1) samples[start + i] = (samples[start + i] as number) + 0.12 * Math.sin(2 * Math.PI * 80 * (i / RATE)) * Math.exp(-i / (0.01 * RATE));
+    }
+    const map = await analyseBeats({ samples, sampleRate: RATE });
+    expect(map?.percussiveDb ?? 0).toBeLessThan(-8.5);
+    expect(['soft', 'sparse']).toContain(map?.tier);
+    expect((map?.pulseTimes.length ?? 99)).toBeLessThan(30 / 0.5 / 1.5);
+  });
+});

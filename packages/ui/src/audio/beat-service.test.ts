@@ -4,6 +4,7 @@ import { createBeatService } from './beat-service.js';
 
 const MAP: BeatMap = {
   durationSeconds: 30, bpm: 120, confidence: 0.9, beatTimes: Float32Array.from([1, 1.5, 2]), beatStrengths: Float32Array.from([1, 1, 1]),
+  pulseTimes: Float32Array.from([1, 1.5, 2]), pulseStrengths: Float32Array.from([1, 1, 1]), tier: 'full', percussiveDb: -7,
   hitTimes: new Float32Array(0), hitBands: new Uint8Array(0), hitStrengths: new Float32Array(0), energy: new Float32Array(8).fill(0.5), drops: [],
 };
 const signal = async () => ({ samples: new Float32Array(100), sampleRate: 16_000 });

@@ -1,5 +1,7 @@
 # Next phase plan (proposal; section 1 is built, the rest is not)
 
+> v0.21.0: one-click "Check & download", only the update's own size is shown, and What's new (release notes) is built.
+
 > Updated for v0.17.0: online updates now show the update size, retry a failed download and restart with an on-screen overlay. Still unverified against a real published release.
 
 ## 1. Online updates (free) — BUILT in 0.16.0, improved in 0.17.0 (needs a real release to verify)

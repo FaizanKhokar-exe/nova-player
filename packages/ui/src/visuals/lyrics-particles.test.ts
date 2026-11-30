@@ -107,18 +107,10 @@ describe('lyrics particles', () => {
 });
 
 describe('what the particles burst on', () => {
-  const base = { beat: false, hits: [] as ReadonlyArray<{ band: 0 | 1 | 2; strength: number }> };
-  it('analysed song: real kicks and strong snares burst; weak hits, hats and the grid beat do not', () => {
-    expect(burstOf({ source: 'map', ...base, hits: [{ band: 0, strength: 0.8 }] })).toBe(true);
-    expect(burstOf({ source: 'map', ...base, hits: [{ band: 1, strength: 0.6 }] })).toBe(true);
-    expect(burstOf({ source: 'map', ...base, hits: [{ band: 0, strength: 0.1 }] })).toBe(false);
-    expect(burstOf({ source: 'map', ...base, hits: [{ band: 1, strength: 0.2 }] })).toBe(false);
-    expect(burstOf({ source: 'map', ...base, hits: [{ band: 2, strength: 1 }] })).toBe(false);
-    expect(burstOf({ source: 'map', ...base, beat: true })).toBe(false); // the metronome alone is not a drum hit
-  });
-  it('live detector: its own beat decides', () => {
-    expect(burstOf({ source: 'live', ...base, beat: true })).toBe(true);
-    expect(burstOf({ source: 'live', ...base, hits: [{ band: 0, strength: 1 }] })).toBe(false);
+  
+  it('both sources burst only on the meaningful beats the engine marks', () => {
+    expect(burstOf({ beat: true })).toBe(true);
+    expect(burstOf({ beat: false })).toBe(false);
   });
   it('the glow follows the drums for an analysed song and the pulse for live sound', () => {
     expect(glowPulseOf({ source: 'map', pulse: 1, kick: 0.2, snare: 0.5 })).toBeCloseTo(0.4);

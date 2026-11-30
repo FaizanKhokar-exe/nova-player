@@ -159,7 +159,7 @@ button { cursor: pointer; }
 @media (max-width: 920px) { .nx-nav-text, .nx-nav-count, .nx-nav-label, .nx-brand-name, .nx-side-extra { display: none; } .nx-nav-item { justify-content: center; padding: 11px 0; } .nx-brand { justify-content: center; padding: 2px 0 14px; } }
 .nx-side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 10px; }
 
-.nx-content { grid-row: 1; grid-column: 2; position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--pane-bg); overflow: hidden; }
+.nx-content { grid-row: 1; grid-column: 2; position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--pane-bg); overflow: hidden; overflow: clip; }
 .nx-topbar { flex: none; height: var(--topbar-h); display: flex; align-items: center; gap: 12px; padding: 0 28px; z-index: 4; }
 .nx-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 0 28px 32px; container-type: inline-size; container-name: nxmain; scroll-behavior: smooth; }
 .nx-search { position: relative; flex: 1; max-width: 460px; }
@@ -805,3 +805,13 @@ input, textarea, [contenteditable='true'], [data-selectable] { user-select: text
 .nx-np-pulse { position: absolute; inset: 0; background: radial-gradient(50% 50% at 28% 50%, rgba(var(--accent-highlight-rgb), 0.26), transparent 70%); mix-blend-mode: screen; opacity: 0; will-change: opacity; pointer-events: none; } /* the beat fades a fixed gradient (compositor-only) */
 .nx-floaters { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 :root[data-reduce-motion='true'] .nx-np-pulse { display: none; }
+
+/* The two empty-lyrics actions ("Create synced lyrics…", "Attach a .lrc file…") are one size and one style. */
+.nx-lyrics-action {
+  min-width: 232px;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  border-color: transparent;
+}
+.nx-lyrics-action:hover:not(:disabled) { background: rgba(255, 255, 255, 0.26); }

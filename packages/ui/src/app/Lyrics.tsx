@@ -199,12 +199,12 @@ export function Lyrics() {
 
   const onSeek = useCallback((line: LyricLineDto) => { rejoin(); seekMs(lyricSeekMs(line)); }, [seekMs, rejoin]);
   const create = (
-    <button type="button" className="nx-btn nx-btn--primary" disabled={action.busy} data-testid="create-lyrics" onClick={() => studio.getState().openStudio()}>
+    <button type="button" className="nx-btn nx-lyrics-action" disabled={action.busy} data-testid="create-lyrics" onClick={() => studio.getState().openStudio()}>
       <Icon name="sparkles" size={16} /> Create synced lyrics…
     </button>
   );
   const attach = (
-    <button type="button" className="nx-btn" style={{ background: 'rgba(255,255,255,.16)', color: '#fff', borderColor: 'transparent' }} disabled={action.busy} data-testid="attach-lyrics" onClick={() => void nowPlaying?.getState().attachLyrics()}>
+    <button type="button" className="nx-btn nx-lyrics-action" disabled={action.busy} data-testid="attach-lyrics" onClick={() => void nowPlaying?.getState().attachLyrics()}>
       <Icon name="upload" size={16} /> Attach a .lrc file…
     </button>
   );

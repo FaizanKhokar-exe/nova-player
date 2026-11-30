@@ -44,10 +44,11 @@ export function createAppServices(bridge: NovaBridge, audio: AudioLike & AudioEl
   // the particles switched on, something playing. Anywhere else (or with the setting off) no analysis runs at all.
   const syncBeats = (): void => {
     const state = playback.getState();
-    const id = state.session?.current?.track.id;
+    const track = state.session?.current?.track;
+    const id = track?.id;
     const shown = ui.getState().nowPlayingOpen && ui.getState().nowPlayingLayout === 'lyrics' && prefs.getState().lyricsParticles;
     if (id === undefined || !shown) beats.load(undefined, () => Promise.resolve(undefined));
-    else if (state.engine.playing) beats.load(id, () => state.monoSignal());
+    else if (state.engine.playing) beats.load(id, () => state.monoSignal(), track === undefined ? undefined : `${track.title} ${track.artist}`);
   };
   playback.subscribe(syncBeats);
   ui.subscribe(syncBeats);

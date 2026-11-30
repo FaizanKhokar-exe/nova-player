@@ -9,13 +9,11 @@ export interface UpdateStatusDto {
   readonly currentVersion: string;
   /** The newer version, once one is found. */
   readonly version?: string;
-  /**
-   * Bytes: before the download this is the size of the whole installer (an upper bound - Nova Player downloads only the changed
-   * parts when it can); once the download runs it is the real amount that will be fetched for this update.
-   */
+  /** The real size of THIS update's download (only the changed parts when Nova Player can do that). Known once the download starts; never the whole installer's size. */
   readonly totalBytes?: number;
-  /** `full`: the whole installer, an upper bound. `update`: just this update's real download. */
-  readonly sizeKind?: 'full' | 'update';
+  readonly sizeKind?: 'update';
+  /** "What's new": the release notes as plain text (no markup), when the release has any. */
+  readonly notes?: string;
   readonly downloadedBytes?: number;
   readonly bytesPerSecond?: number;
   /** 0..100 while downloading. */

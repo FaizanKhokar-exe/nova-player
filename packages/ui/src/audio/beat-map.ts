@@ -10,6 +10,8 @@
  * every few milliseconds (`yieldNow`), so the window keeps painting while a song is analysed.
  */
 
+import { createFft } from './fft.js';
+import { applyStandard, isPhonkName, percussiveDb, tierOf, type BeatTier } from './beat-standard.js';
 import { kthSmallest } from './select.js';
 
 export type HitBand = 0 | 1 | 2; // 0 low (kick / bass), 1 mid (snare / clap / voice attacks), 2 high (hi-hat / shimmer)
@@ -27,6 +29,15 @@ export interface BeatMap {
   readonly hitTimes: Float32Array;
   readonly hitBands: Uint8Array;
   readonly hitStrengths: Float32Array;
+  /**
+   * The beats worth showing (the beat standard): the grid's beats that pass the silence / break / strength gates and the song's
+   * class, each snapped onto the real drum hit beside it. This is what the visuals pulse on.
+   */
+  readonly pulseTimes: Float32Array;
+  readonly pulseStrengths: Float32Array;
+  /** The song's class (how many of its beats are shown) and how percussive it is, in dB against the whole mix. */
+  readonly tier: BeatTier;
+  readonly percussiveDb: number;
   /** Loudness 0..1 in `ENERGY_RATE` samples per second (slowly varying: intro, build-up, drop, break). */
   readonly energy: Float32Array;
   /** Times (seconds) where the music suddenly gets much louder after a calmer stretch. */
@@ -37,6 +48,8 @@ export interface BeatMap {
 export const CONFIDENT = 0.55;
 export const ENERGY_RATE = 4;
 
+/** A hit weaker than this does not count as a beat when the song has no steady pulse. */
+const FREE_BEAT_MIN = 0.3;
 const WINDOW = 1024;
 const HOP_SECONDS = 0.01;
 const MIN_BPM = 62;
@@ -62,53 +75,8 @@ export interface AnalyseOptions {
   readonly yieldNow?: () => Promise<void>;
   /** Return true to stop (the song changed). */
   readonly cancelled?: () => boolean;
-}
-
-/** In-place iterative radix-2 FFT of `size` points (power of two). */
-function createFft(size: number) {
-  const levels = Math.log2(size);
-  const reverse = new Uint16Array(size);
-  for (let i = 0; i < size; i += 1) {
-    let r = 0;
-    for (let b = 0; b < levels; b += 1) r |= ((i >> b) & 1) << (levels - 1 - b);
-    reverse[i] = r;
-  }
-  const cos = new Float32Array(size / 2);
-  const sin = new Float32Array(size / 2);
-  for (let i = 0; i < size / 2; i += 1) {
-    cos[i] = Math.cos((2 * Math.PI * i) / size);
-    sin[i] = -Math.sin((2 * Math.PI * i) / size);
-  }
-  return (re: Float32Array, im: Float32Array): void => {
-    for (let i = 0; i < size; i += 1) {
-      const j = reverse[i] as number;
-      if (j > i) {
-        const tr = re[i] as number;
-        re[i] = re[j] as number;
-        re[j] = tr;
-        const ti = im[i] as number;
-        im[i] = im[j] as number;
-        im[j] = ti;
-      }
-    }
-    for (let half = 1; half < size; half <<= 1) {
-      const step = size / (half * 2);
-      for (let start = 0; start < size; start += half * 2) {
-        for (let k = 0; k < half; k += 1) {
-          const wr = cos[k * step] as number;
-          const wi = sin[k * step] as number;
-          const a = start + k;
-          const b = a + half;
-          const xr = (re[b] as number) * wr - (im[b] as number) * wi;
-          const xi = (re[b] as number) * wi + (im[b] as number) * wr;
-          re[b] = (re[a] as number) - xr;
-          im[b] = (im[a] as number) - xi;
-          re[a] = (re[a] as number) + xr;
-          im[a] = (im[a] as number) + xi;
-        }
-      }
-    }
-  };
+  /** The song's title or file name: words like "phonk" or "funk" make it a phonk song (kick-locked beats only). */
+  readonly name?: string;
 }
 
 /** Moving average with a centred window of `radius` frames either side. */
@@ -323,6 +291,10 @@ const EMPTY: Omit<BeatMap, 'durationSeconds'> = {
   hitTimes: new Float32Array(0),
   hitBands: new Uint8Array(0),
   hitStrengths: new Float32Array(0),
+  pulseTimes: new Float32Array(0),
+  pulseStrengths: new Float32Array(0),
+  tier: 'full',
+  percussiveDb: 0,
   energy: new Float32Array(0),
   drops: [],
 };
@@ -424,6 +396,46 @@ export async function analyseBeats(signal: AnalysisSignal, options: AnalyseOptio
   }
 
   const toSeconds = (frame: number): number => frame / frameRate + ONSET_DELAY_SECONDS;
+  if (await pause()) return undefined;
+
+  // The beat standard: how percussive the song is, its class, and only the beats worth showing.
+  const percussive = await percussiveDb(signal.samples, signal.sampleRate, { ...(options.yieldNow !== undefined && { yieldNow: options.yieldNow }), ...(options.cancelled !== undefined && { cancelled: options.cancelled }) });
+  if (percussive === undefined && options.cancelled?.() === true) return undefined;
+  const percussiveLevel = percussive ?? -7;
+  const tier = tierOf(percussiveLevel, isPhonkName(options.name));
+  const grid = confidence >= CONFIDENT && beatFrames.length > 0;
+  let baseTimes: Float32Array;
+  let baseStrengths: Float32Array;
+  if (grid) {
+    baseTimes = Float32Array.from(beatFrames, toSeconds);
+    baseStrengths = beatStrengths;
+  } else {
+    // No steady pulse (free time, a voice with a drum): the strong kick / snare hits stand in for the beats.
+    const strong = hits.filter((hit) => hit.band < 2 && hit.value >= FREE_BEAT_MIN);
+    baseTimes = Float32Array.from(strong, (hit) => toSeconds(hit.frame));
+    baseStrengths = Float32Array.from(strong, (hit) => hit.value);
+  }
+  const standard = applyStandard({ loudness: spec.loudness, frameRate, beatTimes: baseTimes, beatStrengths: baseStrengths, lowOnset: bands[0] as Float32Array, timeShift: ONSET_DELAY_SECONDS, tier });
+  let pulseTimes = standard.times;
+  let pulseStrengths = standard.strengths;
+  if (grid) {
+    pulseTimes = snapToHits(pulseTimes, hits, toSeconds);
+  } else if (tier === 'sparse' || tier === 'soft') {
+    // Free-time songs have no bar to thin by, so the class sets a minimum gap between shown beats instead.
+    const gap = tier === 'sparse' ? 0.9 : 0.45;
+    const keep: number[] = [];
+    let lastTime = -Infinity;
+    for (let i = 0; i < pulseTimes.length; i += 1) {
+      if ((pulseTimes[i] as number) - lastTime >= gap) {
+        keep.push(i);
+        lastTime = pulseTimes[i] as number;
+      }
+    }
+    const times = pulseTimes;
+    const strengths = pulseStrengths;
+    pulseTimes = Float32Array.from(keep, (i) => times[i] as number);
+    pulseStrengths = Float32Array.from(keep, (i) => strengths[i] as number);
+  }
   return {
     ...EMPTY,
     durationSeconds,
@@ -434,7 +446,35 @@ export async function analyseBeats(signal: AnalysisSignal, options: AnalyseOptio
     hitTimes: Float32Array.from(hits, (hit) => toSeconds(hit.frame)),
     hitBands: Uint8Array.from(hits, (hit) => hit.band),
     hitStrengths: Float32Array.from(hits, (hit) => hit.value),
+    pulseTimes,
+    pulseStrengths,
+    tier,
+    percussiveDb: Math.round(percussiveLevel * 10) / 10,
     energy,
     drops,
   };
 }
+
+/** A beat from the grid sits where the tempo says; the drum that carries it can be a few milliseconds off. Move each beat onto the kick or snare within 70 ms of it. */
+function snapToHits(times: Float32Array, hits: ReadonlyArray<{ frame: number; band: HitBand; value: number }>, toSeconds: (frame: number) => number): Float32Array {
+  const out = new Float32Array(times.length);
+  let at = 0;
+  for (let i = 0; i < times.length; i += 1) {
+    const time = times[i] as number;
+    while (at < hits.length && toSeconds((hits[at] as { frame: number }).frame) < time - 0.07) at += 1;
+    let best = time;
+    let bestGap = 0.07;
+    for (let k = at; k < hits.length; k += 1) {
+      const hit = hits[k] as { frame: number; band: HitBand; value: number };
+      const hitTime = toSeconds(hit.frame);
+      if (hitTime > time + 0.07) break;
+      if (hit.band < 2 && Math.abs(hitTime - time) < bestGap) {
+        bestGap = Math.abs(hitTime - time);
+        best = hitTime;
+      }
+    }
+    out[i] = best;
+  }
+  return out;
+}
+

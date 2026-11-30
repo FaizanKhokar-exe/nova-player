@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createUpdateService, friendlyUpdateError, type UpdaterPort } from './update-service.js';
+import { createUpdateService, friendlyUpdateError, notesOf, type UpdaterPort } from './update-service.js';
 
 function fakeUpdater(script: { check?: () => Promise<void>; download?: () => Promise<void> } = {}) {
   const handlers = new Map<string, (arg?: never) => void>();
@@ -46,26 +46,64 @@ describe('update service', () => {
     expect(port.quitAndInstall).toHaveBeenCalledWith(true, true);
   });
 
-  it('shows the installer size before the download (an upper bound) and the real update size once it runs', async () => {
+  it('never shows the whole installer size: no size before the download, the real update size once it runs', async () => {
     const { port, emit } = fakeUpdater({
-      check: async () => emit('update-available', { version: '2.0.0', files: [{ size: 90_000_000 }, { size: 120_000_000 }] }),
+      check: async () => emit('update-available', { version: '2.0.0' }),
       download: async () => {
         emit('download-progress', { percent: 50, total: 6_000_000, transferred: 3_000_000, bytesPerSecond: 1_000_000 });
         emit('update-downloaded', { version: '2.0.0' });
       },
     });
     const service = createUpdateService({ updater: port, currentVersion: '1.0.0' });
-    expect(await service.check()).toMatchObject({ state: 'available', totalBytes: 120_000_000, sizeKind: 'full' });
+    expect((await service.check()).totalBytes).toBeUndefined();
     await service.download();
     expect(service.getStatus()).toMatchObject({ state: 'ready', totalBytes: 6_000_000, sizeKind: 'update' });
   });
 
   it('shows only the update size while downloading, not the whole app', async () => {
-    const { port, emit } = fakeUpdater({ check: async () => emit('update-available', { version: '2.0.0', files: [{ size: 120_000_000 }] }) });
+    const { port, emit } = fakeUpdater({ check: async () => emit('update-available', { version: '2.0.0' }) });
     const service = createUpdateService({ updater: port, currentVersion: '1.0.0' });
     await service.check();
     emit('download-progress', { percent: 10, total: 5_000_000, transferred: 500_000, bytesPerSecond: 250_000 });
     expect(service.getStatus()).toMatchObject({ state: 'downloading', totalBytes: 5_000_000, sizeKind: 'update', downloadedBytes: 500_000, bytesPerSecond: 250_000 });
+  });
+
+  it('checkAndDownload: one call checks and downloads, but never installs', async () => {
+    const { port, emit } = fakeUpdater({
+      check: async () => emit('update-available', { version: '2.0.0' }),
+      download: async () => emit('update-downloaded', { version: '2.0.0' }),
+    });
+    const service = createUpdateService({ updater: port, currentVersion: '1.0.0' });
+    expect((await service.checkAndDownload()).state).toBe('ready');
+    expect(port.downloadUpdate).toHaveBeenCalledTimes(1);
+    expect(port.quitAndInstall).not.toHaveBeenCalled();
+  });
+
+  it('checkAndDownload: when nothing is new it stops after the check', async () => {
+    const { port, emit } = fakeUpdater({ check: async () => emit('update-not-available') });
+    const service = createUpdateService({ updater: port, currentVersion: '1.0.0' });
+    expect((await service.checkAndDownload()).state).toBe('none');
+    expect(port.downloadUpdate).not.toHaveBeenCalled();
+  });
+
+  it('"What\'s new": the release notes become plain text (no markup), capped, and stay through the download', async () => {
+    const body = '<h2>Nova 2.0</h2><ul><li>Faster <b>search</b> &amp; scan</li><li><script>alert(1)</script>Calmer beats</li></ul>';
+    const { port, emit } = fakeUpdater({
+      check: async () => emit('update-available', { version: '2.0.0', releaseNotes: body }),
+      download: async () => emit('update-downloaded', { version: '2.0.0' }),
+    });
+    const service = createUpdateService({ updater: port, currentVersion: '1.0.0' });
+    const found = await service.check();
+    expect(found.notes).toContain('- Faster search & scan');
+    expect(found.notes).toContain('Calmer beats');
+    expect(found.notes).not.toMatch(/<|>/);
+    expect((await service.download()).notes).toBe(found.notes);
+  });
+
+  it('release notes can be a list of versions, and a huge body is cut', () => {
+    expect(notesOf({ version: '2', releaseNotes: [{ version: '1.9', note: 'Older' }, { version: '2', note: 'Newer' }] })).toBe('Older\n\nNewer');
+    expect(notesOf({ version: '2', releaseNotes: 'x'.repeat(5000) })?.length).toBeLessThanOrEqual(1501);
+    expect(notesOf({ version: '2', releaseNotes: null })).toBeUndefined();
   });
 
   it('retries a failed download with one click, without checking again', async () => {
