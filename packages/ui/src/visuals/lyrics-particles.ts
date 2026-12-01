@@ -140,8 +140,6 @@ export function edgeFade(y: number, height: number): number {
 }
 
 /** A kick at least this strong, or a snare at least this strong, makes the particles burst. */
-export const KICK_BURST_MIN = 0.3;
-export const SNARE_BURST_MIN = 0.45;
 
 /**
  * What the particles burst on. From the analysed song it is the song's REAL drum hits (kick, strong snare), not the steady beat
@@ -149,6 +147,10 @@ export const SNARE_BURST_MIN = 0.45;
  * strong kicks, while the real hits sat on a kick ~72 % of the time and caught more of them; songs with off-beat drums (trap,
  * Punjabi, Jersey club) were the worst for the grid. From the live detector `beat` already comes from the sound itself.
  */
+/** A kick or snare from the song's analysis bursts only when it is this strong. */
+const KICK_BURST_MIN = 0.3;
+const SNARE_BURST_MIN = 0.45;
+
 export function burstOf(levels: Pick<AudioLevels, 'source' | 'beat' | 'hits'>): boolean {
   if (levels.source === 'live') return levels.beat;
   return levels.hits.some((hit) => (hit.band === 0 && hit.strength >= KICK_BURST_MIN) || (hit.band === 1 && hit.strength >= SNARE_BURST_MIN));

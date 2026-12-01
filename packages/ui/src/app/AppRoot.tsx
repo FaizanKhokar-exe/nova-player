@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
 import { useStore } from 'zustand';
 import { LibraryStoreProvider } from '../library/LibraryStoreProvider.js';
 import { NowPlayingStoreProvider } from '../nowplaying/NowPlayingStoreProvider.js';
@@ -11,7 +11,6 @@ import { NowPlayingScreen } from './NowPlaying.js';
 import { QueueDrawer } from './QueueDrawer.js';
 import { Sidebar } from './Sidebar.js';
 import { Topbar } from './Topbar.js';
-import { LyricStudio } from '../lyricstudio/LyricStudio.js';
 import { ContextMenuLayer, ModalLayer, PopoverLayer, ToastLayer, UpdateRestartOverlay } from './overlays.js';
 import { ScrollContext } from './scroll.js';
 import { SPEEDS } from '../prefs/prefs-store.js';
@@ -20,7 +19,10 @@ import { Tooltips } from './Tooltips.js';
 import { ServicesProvider, usePrefs, useServices, useUi, type AppServices } from './services.js';
 import type { Route } from './ui-store.js';
 import { HomeView } from './views/Home.js';
-import { SettingsView } from './views/Settings.js';
+
+// Heavy screens that most sessions open late (or never) load on demand, so the window paints sooner.
+const SettingsView = lazy(() => import('./views/Settings.js').then((m) => ({ default: m.SettingsView })));
+const LyricStudio = lazy(() => import('../lyricstudio/LyricStudio.js').then((m) => ({ default: m.LyricStudio })));
 import { GroupDetailView, GroupsView, SearchView, SongsView } from './views/browse.js';
 import { FavoritesView, PlaylistsView, PlaylistView, RecentsView } from './views/collections.js';
 
@@ -54,7 +56,7 @@ function RouteView({ route }: { route: Route }) {
     case 'playlists': return <PlaylistsView />;
     case 'playlist': return <PlaylistView playlistId={route.id} />;
     case 'search': return <SearchView />;
-    case 'settings': return <SettingsView />;
+    case 'settings': return <Suspense fallback={null}><SettingsView /></Suspense>;
   }
 }
 
@@ -226,7 +228,8 @@ function AppEffects() {
 
 /** The whole application screen. */
 export function AppRoot() {
-  const { prefs, wallpaper: wallpaperStore, ui } = useServices();
+  const { prefs, wallpaper: wallpaperStore, ui, studio } = useServices();
+  const studioOpen = useStore(studio, (s) => s.open);
   const route = useUi((s) => s.route);
   const collapsed = useStore(prefs, (s) => s.sidebarCollapsed);
   const wallpaperEnabled = useStore(prefs, (s) => s.wallpaperEnabled);
@@ -267,7 +270,7 @@ export function AppRoot() {
       <PopoverLayer />
       <ContextMenuLayer />
       <ModalLayer />
-      <LyricStudio />
+      {studioOpen && <Suspense fallback={null}><LyricStudio /></Suspense>}
       <ToastLayer />
       <Hud />
       <UpdateRestartOverlay />

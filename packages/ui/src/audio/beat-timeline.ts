@@ -8,7 +8,7 @@ import { CONFIDENT, ENERGY_RATE, type BeatMap } from './beat-map.js';
  */
 
 export interface TimelineFrame {
-  /** True for exactly the frame a beat (grid beat, or a strong hit when the song has no steady pulse) passed. */
+  /** True for exactly the frame a meaningful beat (the beat standard: gated, thinned for the song's class) passed. */
   readonly beat: boolean;
   /** 0..1 strength of that beat (0 when `beat` is false). */
   readonly strength: number;
@@ -46,13 +46,12 @@ function firstAfter(times: Float32Array, seconds: number): number {
 }
 
 const DECAY_MS = { kick: 150, snare: 120, hat: 70, pulse: 260, impact: 520 };
-/** A hit weaker than this does not count as a beat when the song has no steady pulse. */
-const FREE_BEAT_MIN = 0.3;
 /** More than this many seconds between two frames is a seek or a stall, not playback. */
 const JUMP_SECONDS = 0.6;
 
 export function createTimeline(map: BeatMap): Timeline {
   const grid = map.confidence >= CONFIDENT && map.beatTimes.length > 0;
+  // What counts as a beat is decided when the song is analysed (the beat standard): only meaningful beats are in `pulseTimes`.
   let lastSeconds: number | undefined;
   let lastMs: number | undefined;
   let beatIndex = 0;
@@ -65,7 +64,7 @@ export function createTimeline(map: BeatMap): Timeline {
   let impact = 0;
 
   const seek = (seconds: number): void => {
-    beatIndex = firstAfter(map.beatTimes, seconds);
+    beatIndex = firstAfter(map.pulseTimes, seconds);
     hitIndex = firstAfter(map.hitTimes, seconds);
     dropIndex = map.drops.findIndex((time) => time > seconds);
     if (dropIndex < 0) dropIndex = map.drops.length;
@@ -92,11 +91,9 @@ export function createTimeline(map: BeatMap): Timeline {
       let strength = 0;
       const hits: Array<{ band: 0 | 1 | 2; strength: number }> = [];
       if (!wasSeek) {
-        while (beatIndex < map.beatTimes.length && (map.beatTimes[beatIndex] as number) <= seconds) {
-          if (grid) {
-            beat = true;
-            strength = Math.max(strength, map.beatStrengths[beatIndex] as number);
-          }
+        while (beatIndex < map.pulseTimes.length && (map.pulseTimes[beatIndex] as number) <= seconds) {
+          beat = true;
+          strength = Math.max(strength, map.pulseStrengths[beatIndex] as number);
           beatIndex += 1;
         }
         while (hitIndex < map.hitTimes.length && (map.hitTimes[hitIndex] as number) <= seconds) {
@@ -106,11 +103,6 @@ export function createTimeline(map: BeatMap): Timeline {
           if (band === 0) kick = Math.max(kick, value);
           else if (band === 1) snare = Math.max(snare, value);
           else hat = Math.max(hat, value);
-          // Without a steady pulse (free-time music, a voice with a drum) the real hits are the beat.
-          if (!grid && band < 2 && value >= FREE_BEAT_MIN) {
-            beat = true;
-            strength = Math.max(strength, value);
-          }
           hitIndex += 1;
         }
         while (dropIndex < map.drops.length && (map.drops[dropIndex] as number) <= seconds) {

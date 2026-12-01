@@ -1140,3 +1140,12 @@ Entry points: the sparkle button in the player bar (only when the playing song h
 - **What was weak:** the steady beat GRID (a metronome) sat on a real kick only ~65 % of the time and caught ~49 % of strong kicks; real kick hits ~72 % / ~55 %; kick + strong snare hits ~70 % / ~63 %. Off-beat drum songs were worst for the grid. Tempo can come out half or double (e.g. 80 vs ~156 BPM).
 - **Change:** Lyrics Mode particles now burst on real kicks (strength >= 0.3) and strong snares (>= 0.45) from the analysed song (`burstOf`), and the glow behind the lyrics follows the kick/snare envelopes (`glowPulseOf`), instead of the grid. The live detector path is unchanged. Slowed + reverb music stays the weakest case (soft, smeared hits: ~40 % of its kick hits land on a measured kick attack).
 - **Not verified:** the real playback delay of the owner's speakers/Bluetooth (Beat timing slider), Windows, and how it feels.
+
+## Phase 26 - v0.21.1 (one-click updates, What's new, tidy lyrics buttons, performance)
+
+- The beat engine is unchanged from 0.20.2. A beat-standard experiment (percussion-only classes, silence gates) was built for 0.21.0, judged worse by the owner and removed before release; 0.21.0 was never published (tag/release deleted), so this is 0.21.1.
+- **Updates:** `update:checkAndDownload` (one click; never installs), no whole-installer size anywhere ("Preparing..." until the real differential total arrives from the first download-progress), `notes` (release body to plain text, tags/entities stripped, 1500 chars) shown as *What's new*.
+- **Lyrics:** the Create / Attach buttons share `.nx-lyrics-action`.
+- **Performance:** Settings and Lyric Studio are lazy chunks (main renderer bundle 1,154 -> 1,085 kB); the studio mounts only when open.
+- **Bug fixed (found by e2e):** the content area could be scrolled sideways towards the hidden queue drawer, sliding the song rows out of view and stopping covers from loading; `.nx-content` is now `overflow: clip` (e2e asserts scrollLeft 0).
+- **Verified (automated only, Linux):** unit tests (updater incl. one-click and notes), lint, tsc -b, full e2e. **Not verified:** Windows, a real published update (delta size / notes), real speakers.

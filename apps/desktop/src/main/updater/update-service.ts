@@ -2,7 +2,8 @@ import type { UpdateStatusDto } from '@nova/shared';
 
 interface UpdateInfoLike {
   version: string;
-  files?: ReadonlyArray<{ size?: number | undefined }>;
+  /** electron-updater gives the GitHub release body as a string, or (several versions) a list of `{ version, note }`. */
+  releaseNotes?: string | ReadonlyArray<{ version?: string | undefined; note?: string | null | undefined }> | null | undefined;
 }
 
 /** The few things we use from `electron-updater`'s `autoUpdater`, so the logic can be tested without Electron or a network. */
@@ -20,6 +21,8 @@ export interface UpdateService {
   getStatus(): UpdateStatusDto;
   check(): Promise<UpdateStatusDto>;
   download(): Promise<UpdateStatusDto>;
+  /** One click: looks for a newer version and, when there is one, starts downloading it. Still never installs by itself. */
+  checkAndDownload(): Promise<UpdateStatusDto>;
   /**
    * Moves to `installing` straight away (so the window can say "Restarting…" and stay responsive), then quits and installs a
    * downloaded update (silent, then starts the app again). No-op unless one is ready.
@@ -44,10 +47,29 @@ export function friendlyUpdateError(error: unknown): string {
   return 'The update check failed. Try again later.';
 }
 
-/** The size of the installer file in the release info, if it says. Used only as an upper bound before the download starts. */
-function installerBytes(info: UpdateInfoLike): number | undefined {
-  const sizes = (info.files ?? []).map((file) => file.size).filter((size): size is number => typeof size === 'number' && Number.isFinite(size) && size > 0);
-  return sizes.length === 0 ? undefined : Math.max(...sizes);
+const MAX_NOTES_CHARS = 1500;
+
+/**
+ * "What's new" as plain text: HTML tags and entities removed, bullets kept, length capped. The window shows it as text only
+ * (never as markup), so nothing in a release body can run or load anything.
+ */
+export function notesOf(info: UpdateInfoLike): string | undefined {
+  const raw = info.releaseNotes;
+  const joined = typeof raw === 'string' ? raw : Array.isArray(raw) ? raw.map((entry) => entry.note ?? '').join('\n\n') : '';
+  const text = joined
+    .replace(/<\s*br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|li|h[1-6]|div|ul|ol)>/gi, '\n')
+    .replace(/<li[^>]*>/gi, '- ')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+    .replace(/^#{1,6}\s*/gm, '')
+    .replace(/\*\*|__|`/g, '')
+    .replace(/\r/g, '')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  if (text === '') return undefined;
+  return text.length > MAX_NOTES_CHARS ? `${text.slice(0, MAX_NOTES_CHARS).trimEnd()}…` : text;
 }
 
 function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
@@ -76,16 +98,18 @@ export function createUpdateService(deps: {
   const checkTimeoutMs = deps.checkTimeoutMs ?? CHECK_TIMEOUT_MS;
   let status: UpdateStatusDto = { state: updater === undefined ? 'unsupported' : 'idle', currentVersion };
   /** What the last check found, so a failed download can be retried with one click instead of a new check. */
-  let found: { version: string; bytes: number | undefined } | undefined;
+  let found: { version: string; notes: string | undefined } | undefined;
   const set = (next: Omit<UpdateStatusDto, 'currentVersion'>): void => {
-    status = { currentVersion, ...next };
+    const notes = found?.notes;
+    const withNotes = notes !== undefined && next.notes === undefined && found?.version === next.version && next.state !== 'none';
+    status = { currentVersion, ...next, ...(withNotes && { notes }) };
   };
-  const availableStatus = (): Omit<UpdateStatusDto, 'currentVersion'> => (found === undefined ? { state: 'available' } : { state: 'available', version: found.version, ...(found.bytes !== undefined && { totalBytes: found.bytes, sizeKind: 'full' as const }) });
+  const availableStatus = (): Omit<UpdateStatusDto, 'currentVersion'> => (found === undefined ? { state: 'available' } : { state: 'available', version: found.version });
   if (updater !== undefined) {
     updater.on('checking-for-update', () => set({ state: 'checking' }));
     updater.on('update-not-available', () => { found = undefined; set({ state: 'none' }); });
     updater.on('update-available', (info) => {
-      found = { version: info.version, bytes: installerBytes(info) };
+      found = { version: info.version, notes: notesOf(info) };
       set(availableStatus());
     });
     updater.on('download-progress', (p) => {
@@ -104,7 +128,7 @@ export function createUpdateService(deps: {
   }
   const busy = (): boolean => status.state === 'checking' || status.state === 'downloading' || status.state === 'installing';
 
-  return {
+  const service: UpdateService = {
     getStatus: () => status,
     async check() {
       if (updater === undefined || busy() || status.state === 'ready') return status;
@@ -121,13 +145,21 @@ export function createUpdateService(deps: {
       const retry = status.state === 'error' && found !== undefined;
       if (updater === undefined || (status.state !== 'available' && !retry)) return status;
       const version = found?.version ?? status.version;
-      set({ state: 'downloading', ...(version !== undefined && { version }), percent: 0, ...(found?.bytes !== undefined && { totalBytes: found.bytes, sizeKind: 'full' as const }) });
+      // No size yet: the whole installer is NOT what gets downloaded, and the real (differential) size is known only once it starts.
+      set({ state: 'downloading', ...(version !== undefined && { version }), percent: 0 });
       try {
         await updater.downloadUpdate();
       } catch (error) {
         set({ state: 'error', message: friendlyUpdateError(error), ...(version !== undefined && { version }) });
       }
       return status;
+    },
+    async checkAndDownload() {
+      if (updater === undefined) return status;
+      if (status.state === 'available' || (status.state === 'error' && found !== undefined)) return service.download();
+      if (busy() || status.state === 'ready') return status;
+      const checked = await service.check();
+      return checked.state === 'available' ? service.download() : checked;
     },
     install() {
       if (updater === undefined || status.state !== 'ready') return status;
@@ -143,4 +175,5 @@ export function createUpdateService(deps: {
       return status;
     },
   };
+  return service;
 }

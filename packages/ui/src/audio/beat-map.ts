@@ -10,6 +10,7 @@
  * every few milliseconds (`yieldNow`), so the window keeps painting while a song is analysed.
  */
 
+import { createFft } from './fft.js';
 import { kthSmallest } from './select.js';
 
 export type HitBand = 0 | 1 | 2; // 0 low (kick / bass), 1 mid (snare / clap / voice attacks), 2 high (hi-hat / shimmer)
@@ -27,6 +28,11 @@ export interface BeatMap {
   readonly hitTimes: Float32Array;
   readonly hitBands: Uint8Array;
   readonly hitStrengths: Float32Array;
+  /**
+   * The beats the visuals pulse on: the grid's beats when the song has a steady pulse, otherwise its strong kick / snare hits.
+   */
+  readonly pulseTimes: Float32Array;
+  readonly pulseStrengths: Float32Array;
   /** Loudness 0..1 in `ENERGY_RATE` samples per second (slowly varying: intro, build-up, drop, break). */
   readonly energy: Float32Array;
   /** Times (seconds) where the music suddenly gets much louder after a calmer stretch. */
@@ -37,6 +43,8 @@ export interface BeatMap {
 export const CONFIDENT = 0.55;
 export const ENERGY_RATE = 4;
 
+/** A hit weaker than this does not count as a beat when the song has no steady pulse. */
+const FREE_BEAT_MIN = 0.3;
 const WINDOW = 1024;
 const HOP_SECONDS = 0.01;
 const MIN_BPM = 62;
@@ -62,53 +70,6 @@ export interface AnalyseOptions {
   readonly yieldNow?: () => Promise<void>;
   /** Return true to stop (the song changed). */
   readonly cancelled?: () => boolean;
-}
-
-/** In-place iterative radix-2 FFT of `size` points (power of two). */
-function createFft(size: number) {
-  const levels = Math.log2(size);
-  const reverse = new Uint16Array(size);
-  for (let i = 0; i < size; i += 1) {
-    let r = 0;
-    for (let b = 0; b < levels; b += 1) r |= ((i >> b) & 1) << (levels - 1 - b);
-    reverse[i] = r;
-  }
-  const cos = new Float32Array(size / 2);
-  const sin = new Float32Array(size / 2);
-  for (let i = 0; i < size / 2; i += 1) {
-    cos[i] = Math.cos((2 * Math.PI * i) / size);
-    sin[i] = -Math.sin((2 * Math.PI * i) / size);
-  }
-  return (re: Float32Array, im: Float32Array): void => {
-    for (let i = 0; i < size; i += 1) {
-      const j = reverse[i] as number;
-      if (j > i) {
-        const tr = re[i] as number;
-        re[i] = re[j] as number;
-        re[j] = tr;
-        const ti = im[i] as number;
-        im[i] = im[j] as number;
-        im[j] = ti;
-      }
-    }
-    for (let half = 1; half < size; half <<= 1) {
-      const step = size / (half * 2);
-      for (let start = 0; start < size; start += half * 2) {
-        for (let k = 0; k < half; k += 1) {
-          const wr = cos[k * step] as number;
-          const wi = sin[k * step] as number;
-          const a = start + k;
-          const b = a + half;
-          const xr = (re[b] as number) * wr - (im[b] as number) * wi;
-          const xi = (re[b] as number) * wi + (im[b] as number) * wr;
-          re[b] = (re[a] as number) - xr;
-          im[b] = (im[a] as number) - xi;
-          re[a] = (re[a] as number) + xr;
-          im[a] = (im[a] as number) + xi;
-        }
-      }
-    }
-  };
 }
 
 /** Moving average with a centred window of `radius` frames either side. */
@@ -323,6 +284,8 @@ const EMPTY: Omit<BeatMap, 'durationSeconds'> = {
   hitTimes: new Float32Array(0),
   hitBands: new Uint8Array(0),
   hitStrengths: new Float32Array(0),
+  pulseTimes: new Float32Array(0),
+  pulseStrengths: new Float32Array(0),
   energy: new Float32Array(0),
   drops: [],
 };
@@ -424,6 +387,20 @@ export async function analyseBeats(signal: AnalysisSignal, options: AnalyseOptio
   }
 
   const toSeconds = (frame: number): number => frame / frameRate + ONSET_DELAY_SECONDS;
+  if (await pause()) return undefined;
+
+  // What the visuals call a beat: the steady grid when the song has one, otherwise the strong kick / snare hits.
+  const grid = confidence >= CONFIDENT && beatFrames.length > 0;
+  let pulseTimes: Float32Array;
+  let pulseStrengths: Float32Array;
+  if (grid) {
+    pulseTimes = Float32Array.from(beatFrames, toSeconds);
+    pulseStrengths = beatStrengths;
+  } else {
+    const strong = hits.filter((hit) => hit.band < 2 && hit.value >= FREE_BEAT_MIN);
+    pulseTimes = Float32Array.from(strong, (hit) => toSeconds(hit.frame));
+    pulseStrengths = Float32Array.from(strong, (hit) => hit.value);
+  }
   return {
     ...EMPTY,
     durationSeconds,
@@ -434,7 +411,10 @@ export async function analyseBeats(signal: AnalysisSignal, options: AnalyseOptio
     hitTimes: Float32Array.from(hits, (hit) => toSeconds(hit.frame)),
     hitBands: Uint8Array.from(hits, (hit) => hit.band),
     hitStrengths: Float32Array.from(hits, (hit) => hit.value),
+    pulseTimes,
+    pulseStrengths,
     energy,
     drops,
   };
 }
+

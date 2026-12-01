@@ -10,6 +10,8 @@ export interface UpdateActions {
   refresh(): Promise<void>;
   check(): Promise<void>;
   download(): Promise<void>;
+  /** The Settings button: one click looks for an update and starts downloading it. */
+  checkAndDownload(): Promise<void>;
   install(): Promise<void>;
   /** Startup check: silent when nothing is new. */
   checkQuietly(): Promise<void>;
@@ -20,7 +22,7 @@ const UNKNOWN: UpdateStatusDto = { state: 'unsupported', currentVersion: '' };
 
 export function createUpdateStore(bridge: NovaBridge): UpdateStoreApi {
   return createStore<UpdateState & UpdateActions>((set, get) => {
-    const call = async (channel: 'update:getStatus' | 'update:check' | 'update:download' | 'update:install'): Promise<void> => {
+    const call = async (channel: 'update:getStatus' | 'update:check' | 'update:download' | 'update:checkAndDownload' | 'update:install'): Promise<void> => {
       try {
         const result = (await bridge.invoke(channel, undefined)) as IpcResult<UpdateStatusDto>;
         if (result.ok) set({ status: result.value });
@@ -34,6 +36,7 @@ export function createUpdateStore(bridge: NovaBridge): UpdateStoreApi {
       refresh: () => call('update:getStatus'),
       check: () => call('update:check'),
       download: () => call('update:download'),
+      checkAndDownload: () => call('update:checkAndDownload'),
       install: async () => {
         // Show "Restarting…" at once; main confirms with the same state and then closes the app.
         const before = get().status;

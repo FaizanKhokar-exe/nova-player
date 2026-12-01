@@ -37,15 +37,15 @@ function UpdatesSection() {
     return () => clearInterval(timer);
   }, [status.state, updates]);
   const busy = status.state === 'checking' || status.state === 'downloading' || status.state === 'installing';
-  const size = formatBytes(status.totalBytes);
+  const size = status.sizeKind === 'update' ? formatBytes(status.totalBytes) : '';
   const speed = formatBytes(status.bytesPerSecond);
   const text = ((): string => {
     switch (status.state) {
       case 'unsupported': return 'Updates work in the installed app (not in a development run).';
       case 'checking': return 'Looking for a newer version…';
       case 'none': return 'You have the latest version.';
-      case 'available': return `Version ${status.version ?? ''} is available.${size === '' ? '' : ` Up to ${size} to download — usually much less, because only the changed parts are fetched.`}`;
-      case 'downloading': return `Downloading version ${status.version ?? ''}… ${Math.round(status.percent ?? 0)}%${size === '' ? '' : ` of ${size}`}${status.sizeKind === 'update' ? ' (this update only)' : ''}${speed === '' ? '' : ` · ${speed}/s`}`;
+      case 'available': return `Version ${status.version ?? ''} is available.`;
+      case 'downloading': return size === '' ? `Preparing version ${status.version ?? ''}…` : `Downloading version ${status.version ?? ''}… ${Math.round(status.percent ?? 0)}% of ${size} (this update only)${speed === '' ? '' : ` · ${speed}/s`}`;
       case 'ready': return `Version ${status.version ?? ''} is ready${status.sizeKind === 'update' && size !== '' ? ` (${size} downloaded)` : ''}. Restart to finish.`;
       case 'installing': return `Restarting to install version ${status.version ?? ''}…`;
       case 'error': return status.message ?? 'Could not check for updates right now.';
@@ -58,16 +58,22 @@ function UpdatesSection() {
       <h2 className="nx-h2" id="set-updates">Updates</h2>
       <Setting title={`Nova Player ${status.currentVersion}`} hint={text}>
         <span data-testid="update-status" data-state={status.state} data-size-kind={status.sizeKind} style={{ display: 'inline-flex', gap: 8, flexWrap: 'wrap' }}>
-          {status.state === 'available' && <button type="button" className="nx-btn nx-btn--small nx-btn--primary" data-testid="update-download" onClick={() => void updates.getState().download()}>Download{size === '' ? '' : ` (up to ${size})`}</button>}
+          {status.state === 'available' && <button type="button" className="nx-btn nx-btn--small nx-btn--primary" data-testid="update-download" onClick={() => void updates.getState().download()}>Download</button>}
           {status.state === 'ready' && <button type="button" className="nx-btn nx-btn--small nx-btn--primary" data-testid="update-install" onClick={() => void updates.getState().install()}>Restart &amp; update</button>}
           {retryable && <button type="button" className="nx-btn nx-btn--small nx-btn--primary" data-testid="update-retry" onClick={() => void updates.getState().download()}>Retry download</button>}
           {status.state !== 'available' && status.state !== 'ready' && (
-            <button type="button" className="nx-btn nx-btn--small" disabled={busy || status.state === 'unsupported'} onClick={() => void updates.getState().check()}>Check for updates</button>
+            <button type="button" className="nx-btn nx-btn--small" disabled={busy || status.state === 'unsupported'} data-testid="update-check" onClick={() => void updates.getState().checkAndDownload()}>Check &amp; download update</button>
           )}
         </span>
       </Setting>
       {status.state === 'downloading' && (
         <div className="nx-progress" role="progressbar" aria-label="Downloading the update" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(status.percent ?? 0)} data-testid="update-progress"><i style={{ width: `${status.percent ?? 0}%` }} /></div>
+      )}
+      {status.notes !== undefined && ['available', 'downloading', 'ready', 'installing'].includes(status.state) && (
+        <div data-testid="update-notes" style={{ margin: '4px 0 12px' }}>
+          <h3 className="nx-h3" style={{ margin: '0 0 4px' }}>What’s new in {status.version ?? 'this version'}</h3>
+          <p className="nx-muted" style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{status.notes}</p>
+        </div>
       )}
       <Setting title="Check automatically" hint="Once after launch, Nova Player asks GitHub if a newer version exists. Nothing else is sent. Updates are never installed without your click.">
         <Switch label="Check for updates automatically" checked={auto} onChange={(v) => prefs.getState().setAutoUpdateCheck(v)} />

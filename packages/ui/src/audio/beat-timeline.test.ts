@@ -6,6 +6,7 @@ function map(over: Partial<BeatMap> = {}): BeatMap {
   return {
     durationSeconds: 20, bpm: 120, confidence: 0.9,
     beatTimes: Float32Array.from([1, 1.5, 2, 2.5, 3]), beatStrengths: Float32Array.from([1, 0.5, 1, 0.5, 1]),
+    pulseTimes: Float32Array.from([1, 1.5, 2, 2.5, 3]), pulseStrengths: Float32Array.from([1, 0.5, 1, 0.5, 1]),
     hitTimes: Float32Array.from([1, 1.25, 1.5]), hitBands: Uint8Array.from([0, 1, 2]), hitStrengths: Float32Array.from([0.9, 0.6, 0.4]),
     energy: Float32Array.from({ length: 80 }, (_, i) => (i < 40 ? 0.2 : 0.9)), drops: [10],
     ...over,
@@ -71,10 +72,11 @@ describe('beat timeline', () => {
     expect(run(timeline, 0.2, 1.2, 5016).filter((f) => f.beat)).toHaveLength(1);
   });
 
-  it('without a steady pulse the real hits are the beats (weak ones are ignored)', () => {
-    const timeline = createTimeline(map({ confidence: 0.1, hitStrengths: Float32Array.from([0.9, 0.2, 0.4]) }));
-    const frames = run(timeline, 0, 2);
-    expect(frames.filter((f) => f.beat)).toHaveLength(1); // the 0.9 kick; the 0.2 snare is too weak, the hat never counts
+  it('only the map\'s beats (pulses) fire: a drum hit that is not one never does, and without a grid the tempo is 0', () => {
+    const timeline = createTimeline(map({ confidence: 0.1, pulseTimes: Float32Array.from([1]), pulseStrengths: Float32Array.from([0.9]) }));
+    const frames = run(timeline, 0, 3);
+    expect(frames.filter((f) => f.beat)).toHaveLength(1);
+    expect(frames.some((f) => f.snare > 0.5)).toBe(true); // the snare envelope still follows the real hit
     expect(frames.every((f) => f.bpm === 0)).toBe(true);
   });
 
@@ -88,7 +90,7 @@ describe('beat timeline', () => {
   });
 
   it('survives an empty map', () => {
-    const timeline = createTimeline(map({ beatTimes: new Float32Array(0), beatStrengths: new Float32Array(0), hitTimes: new Float32Array(0), hitBands: new Uint8Array(0), hitStrengths: new Float32Array(0), energy: new Float32Array(0), drops: [] }));
+    const timeline = createTimeline(map({ pulseTimes: new Float32Array(0), pulseStrengths: new Float32Array(0), beatTimes: new Float32Array(0), beatStrengths: new Float32Array(0), hitTimes: new Float32Array(0), hitBands: new Uint8Array(0), hitStrengths: new Float32Array(0), energy: new Float32Array(0), drops: [] }));
     expect(run(timeline, 0, 2).every((f) => !f.beat && f.intensity === 0.5)).toBe(true);
   });
 });
