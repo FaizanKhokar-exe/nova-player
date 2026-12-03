@@ -169,7 +169,7 @@ describe('fatal error handler', () => {
     expect(order).toEqual(['log:[nova] FATAL (uncaught-exception):', 'shutdown', 'showError', 'exit']);
     expect(exit).toHaveBeenCalledWith(1);
     const [title, detail] = showError.mock.calls[0]!;
-    expect(title).toBe('Nova Player');
+    expect(title).toBe('RAAG Player');
     expect(detail).toContain('kaboom');
     expect(detail).toContain('must close');
     expect(detail).toContain('music files are untouched');

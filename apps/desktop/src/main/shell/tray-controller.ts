@@ -39,13 +39,13 @@ export interface TrayController {
 export function buildTrayMenu(dependencies: Pick<TrayControllerDependencies, 'onShow' | 'onCommand' | 'onQuit'>): readonly TrayMenuItem[] {
   const { onShow, onCommand, onQuit } = dependencies;
   return [
-    { kind: 'item', id: 'show', label: 'Show Nova Player', click: onShow },
+    { kind: 'item', id: 'show', label: 'Show RAAG Player', click: onShow },
     { kind: 'separator' },
     { kind: 'item', id: 'toggle-play', label: 'Play / Pause', click: () => onCommand('toggle-play') },
     { kind: 'item', id: 'next', label: 'Next', click: () => onCommand('next') },
     { kind: 'item', id: 'previous', label: 'Previous', click: () => onCommand('previous') },
     { kind: 'separator' },
-    { kind: 'item', id: 'quit', label: 'Quit Nova Player', click: onQuit },
+    { kind: 'item', id: 'quit', label: 'Quit RAAG Player', click: onQuit },
   ];
 }
 

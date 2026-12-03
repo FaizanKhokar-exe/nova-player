@@ -1,3 +1,4 @@
+import { RaagEmblem } from '../brand/RaagEmblem.js';
 import { useLayoutEffect, useRef } from 'react';
 import { useStore } from 'zustand';
 import { plural } from '../library/format.js';
@@ -76,8 +77,8 @@ export function Sidebar() {
     <nav ref={navRef} className="nx-sidebar" aria-label="Main" data-testid="sidebar">
       <span ref={barRef} className="nx-nav-bar" data-on="false" aria-hidden="true" />
       <div className="nx-brand">
-        <div className="nx-brand-mark" aria-hidden="true">N</div>
-        <span className="nx-brand-name">Nova Player</span>
+        <div className="nx-brand-mark" aria-hidden="true"><RaagEmblem size={26} small tone="accent" /></div>
+        <span className="nx-brand-name">RAAG</span>
       </div>
 
       {browse.map(renderItem)}

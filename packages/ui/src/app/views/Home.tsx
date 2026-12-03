@@ -38,7 +38,7 @@ export function HomeView() {
   if (roots.length === 0 && !hasMusic) {
     return (
       <div className="nx-page" data-testid="view-home">
-        <Empty icon="folder" title="Welcome to Nova Player" body="Choose the folder where your music lives. Nova Player reads your files, your covers and your lyrics - nothing is uploaded anywhere.">
+        <Empty icon="folder" title="Welcome to RAAG Player" body="Choose the folder where your music lives. RAAG Player reads your files, your covers and your lyrics - nothing is uploaded anywhere.">
           <button type="button" className="nx-btn nx-btn--primary" data-testid="home-add-folder" onClick={() => void addFolderAndScan(library)}>Add music folder</button>
         </Empty>
       </div>

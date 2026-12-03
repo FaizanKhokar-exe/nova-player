@@ -197,7 +197,7 @@ describe('Lyric Studio store', () => {
     const call = h.calls.find(([channel]) => channel === 'lyrics:save');
     expect(call?.[1]).toMatchObject({ trackId: TRACK });
     const lrc = (call?.[1] as { lrc: string }).lrc;
-    expect(lrc).toMatch(/^\[ti:Moon\]\n\[ar:Someone\]\n\[by:Nova Player Lyric Studio\]\n\[00:0\d\.\d\d\]hello darling come to me\n/);
+    expect(lrc).toMatch(/^\[ti:Moon\]\n\[ar:Someone\]\n\[by:RAAG Player Lyric Studio\]\n\[00:0\d\.\d\d\]hello darling come to me\n/);
     expect(h.store.getState().save).toMatchObject({ status: 'saved', outcome: 'saved-beside' });
     expect(h.saved).toHaveBeenCalledTimes(1);
     expect(h.holds).toEqual([true]);

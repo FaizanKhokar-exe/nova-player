@@ -58,7 +58,7 @@ function SourceStep() {
   };
   const statusText: Record<string, string> = {
     offline: 'Couldn’t reach the lyrics service. Check your internet connection, or paste the words instead.',
-    error: 'The lyrics service gave an answer Nova Player couldn’t use. Try again, or paste the words instead.',
+    error: 'The lyrics service gave an answer RAAG Player couldn’t use. Try again, or paste the words instead.',
     unavailable: 'Online search isn’t available in this build. Paste the words instead.',
   };
 
@@ -66,7 +66,7 @@ function SourceStep() {
     <div className="nx-studio-source">
       <section className="nx-studio-card" aria-label="Find lyrics online">
         <h3>Find the words</h3>
-        <p className="nx-studio-hint">Search an open lyrics catalogue, or just paste them on the right. This is the only time Nova Player goes online.</p>
+        <p className="nx-studio-hint">Search an open lyrics catalogue, or just paste them on the right. This is the only time RAAG Player goes online.</p>
         {!consent && (
           <div className="nx-studio-consent" data-testid="studio-consent">
             Pressing Search sends this song’s <b>title, artist, album and length</b> to <b>lrclib.net</b> - nothing else, and nothing is sent unless you press it.

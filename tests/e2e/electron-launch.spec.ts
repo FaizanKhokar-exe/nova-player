@@ -11,7 +11,7 @@ test('launches the packaged Electron app and evaluates code in the main process'
   expect(typeof isPackaged).toBe('boolean');
 
   const title = await window.title();
-  expect(title).toBe('Nova Player');
+  expect(title).toBe('RAAG Player');
 
   await app.close();
 });

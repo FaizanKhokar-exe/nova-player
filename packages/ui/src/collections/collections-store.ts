@@ -43,7 +43,7 @@ export function createCollectionsStore(bridge: NovaBridge): CollectionsStoreApi 
     try {
       return await bridge.invoke(channel, request);
     } catch {
-      return { ok: false, error: { message: 'Could not reach the application. Try restarting Nova Player.' } };
+      return { ok: false, error: { message: 'Could not reach the application. Try restarting RAAG Player.' } };
     }
   }
 

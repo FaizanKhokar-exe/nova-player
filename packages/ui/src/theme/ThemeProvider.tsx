@@ -3,7 +3,7 @@ import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
 import { useNowPlayingStoreApi } from '../nowplaying/NowPlayingStoreProvider.js';
 import { MOOD_PROPERTY_NAMES, moodProperties, type MoodMode } from './mood.js';
-import { accentsFromDataUrl, DEFAULT_ACCENTS, type Accents, type Rgb } from './palette.js';
+import { accentsFromDataUrl, DEFAULT_ACCENTS, onAccentFor, type Accents, type Rgb } from './palette.js';
 import { fixedAccents, type ThemeState, type ThemeStoreApi } from './theme-store.js';
 
 const ThemeContext = createContext<ThemeStoreApi | undefined>(undefined);
@@ -39,6 +39,7 @@ const apply = (a: Accents) => {
   const deep = mix(a.primary, { r: 8, g: 10, b: 20 }, 0.78);
   const root = document.documentElement;
   root.style.setProperty('--accent-deep-rgb', `${deep.r}, ${deep.g}, ${deep.b}`);
+  root.style.setProperty('--on-accent', onAccentFor(a.primary));
   // Mood: surfaces take the cover's hue (or are released back to the stylesheet when off).
   const props = moodProperties(a, activeMood.mood, activeMood.theme);
   for (const name of MOOD_PROPERTY_NAMES) {

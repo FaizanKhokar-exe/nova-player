@@ -137,7 +137,12 @@ export function createElectronShell(options: ElectronShellOptions): AppShell {
     mainWindow.webContents.on('render-process-gone', (_event, details) => log(`[nova] the window's renderer process ended (${details.reason}, exit code ${details.exitCode}).`, undefined));
 
     // A load that fails (the window was closed while loading, the file is missing) is logged, never an unhandled rejection.
-    const loading = location.kind === 'dev-server' ? mainWindow.loadURL(location.url) : mainWindow.loadFile(location.filePath ?? '');
+    // Test hook (same switch as the other e2e hooks): the automated tests skip the once-per-version RAAG intro unless NOVA_INTRO=on.
+    const skipIntro = process.env.NOVA_E2E_SHELL_HOOKS === '1' && process.env.NOVA_INTRO !== 'on';
+    const loading =
+      location.kind === 'dev-server'
+        ? mainWindow.loadURL(skipIntro ? `${location.url}${location.url.includes('?') ? '&' : '?'}intro=off` : location.url)
+        : mainWindow.loadFile(location.filePath ?? '', skipIntro ? { query: { intro: 'off' } } : {});
     void loading.catch((error: unknown) => log('[nova] the application page could not be loaded:', error));
     return mainWindow;
   }
@@ -151,7 +156,7 @@ export function createElectronShell(options: ElectronShellOptions): AppShell {
   });
   const tray = createTrayController({
     createTray: () => createElectronTray(trayIconPath),
-    tooltip: 'Nova Player',
+    tooltip: 'RAAG Player',
     onShow: () => appShell.show(),
     onCommand: (command) => void appShell.dispatch(command),
     onQuit: () => app.quit(),

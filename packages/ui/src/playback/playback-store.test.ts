@@ -846,7 +846,7 @@ describe('playback errors', () => {
   it.each([
     ['file-missing', "This file can't be found. It may have been moved or deleted."],
     ['folder-unavailable', "The folder this track is in isn't available right now. Is the drive connected?"],
-    ['file-inaccessible', "Nova Player can't open this file."],
+    ['file-inaccessible', "RAAG Player can't open this file."],
     ['not-in-library', 'This track is no longer in your library.'],
     ['unsupported-format', "This type of file can't be played."],
     ['invalid-source', "This track can't be played."],

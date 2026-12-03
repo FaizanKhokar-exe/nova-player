@@ -1,3 +1,4 @@
+import type { IntroStoreApi } from '../brand/intro-store.js';
 import { createContext, useContext, type ReactNode } from 'react';
 import { useStore } from 'zustand';
 import type { StoreApi } from 'zustand/vanilla';
@@ -40,6 +41,8 @@ export interface AppServices {
   readonly ui: UiStoreApi;
   readonly studio: StudioStoreApi;
   readonly updates: UpdateStoreApi;
+  /** The once-per-version RAAG intro. */
+  readonly intro: IntroStoreApi;
 }
 
 export const ServicesContext = createContext<AppServices | undefined>(undefined);

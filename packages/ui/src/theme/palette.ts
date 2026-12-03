@@ -151,3 +151,17 @@ export function accentsFromDataUrl(dataUrl: string): Promise<Accents> {
     image.src = dataUrl;
   });
 }
+
+/** WCAG relative luminance, 0 (black) .. 1 (white). */
+export function relativeLuminance({ r, g, b }: Rgb): number {
+  const lin = (v: number): number => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+/** Text on an accent-coloured button: white on every colour the app already used, dark ink on light ones such as champagne gold. */
+export function onAccentFor(primary: Rgb): string {
+  return relativeLuminance(primary) > 0.46 ? '#101014' : '#ffffff';
+}

@@ -132,7 +132,7 @@ const PLAYBACK_CHANNELS = IPC_INVOKE_CHANNELS.filter((c) => (c.startsWith('playb
 describe('registration', () => {
   it('registers exactly the playback channels in the contract, once each', () => {
     expect([...h.handlers.keys()].sort()).toEqual([...PLAYBACK_CHANNELS].sort());
-    expect(PLAYBACK_CHANNELS).toHaveLength(31); // 18 until Phase 10 added track:attachLyrics / detachLyrics; v0.11.3 added track:attachArtwork / detachArtwork; v0.12.0 lyrics:search / lyrics:save; v0.15.0 track:editInfo / resetInfo; v0.15.2 update:getStatus / check / download / install; v0.21.1 update:checkAndDownload
+    expect(PLAYBACK_CHANNELS).toHaveLength(31); // 18 until Phase 10 added track:attachLyrics / detachLyrics; v0.11.3 added track:attachArtwork / detachArtwork; v0.12.0 lyrics:search / lyrics:save; v0.15.0 track:editInfo / resetInfo; v0.15.2 update:getStatus / check / download / install; v0.22.0 update:checkAndDownload
   });
 
   it('refuses every channel for an untrusted sender, before validating or running anything', async () => {

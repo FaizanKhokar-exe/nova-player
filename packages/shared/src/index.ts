@@ -22,6 +22,7 @@ export interface TrackSummary {
   readonly title: string;
 }
 
+export * from './brand.js';
 export * from './library-ipc.js';
 export * from './browse-ipc.js';
 export * from './track-detail-ipc.js';

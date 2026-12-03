@@ -1,6 +1,6 @@
-# Nova Player 2 — Software Documentation
+# RAAG Player 2 — Software Documentation
 
-Version 0.21.1 · for the owner / future contributors · written so we can sit down and decide **what to build next**.
+Version 0.22.0 · for the owner / future contributors · written so we can sit down and decide **what to build next**.
 
 > Honesty box: the app has been built and tested on **Linux (automated tests, a virtual display, synthetic audio)**. It has **not been run on a real Windows machine by a person**, the installer is **unsigned**, and **timing/beat quality on real music has never been measured** — only on synthetic signals. Sections marked ⚠ say where that matters.
 
@@ -31,7 +31,7 @@ Design goals: premium look (Spotify layout + Apple-Music lyrics + Lark-style lyr
 | Song info | Edit title/artist/album (stored beside the library, file untouched): Tidy up, Find the right name (online), Reset |
 | Equalizer | Also in the player bar (popover), same settings as Settings |
 | RTL lyrics | Urdu/Arabic/Persian/Hebrew lines align and wipe right-to-left automatically |
-| Updates | Settings → Updates: version, check (45 s timeout), update size (installer size as upper bound before, real delta size during download), progress + speed, retry download, restart & update with an on-screen *Restarting…* overlay; automatic check once after launch (switchable); free via GitHub Releases |
+| Updates | Settings → Updates: version, check (45 s timeout), update size (only the update's own real size, known once the download starts; never the whole installer), one-click Check & download, What's new (release notes as plain text), progress + speed, retry download, restart & update with an on-screen *Restarting…* overlay; automatic check once after launch (switchable); free via GitHub Releases |
 | Shortcuts | Customizable keys for 12 actions; fixed: arrows, digits, F11, `?`, Ctrl combos |
 | Desktop | Tray, media keys, notification on new track, remembered window, single instance, resume queue/position (paused) |
 
@@ -61,7 +61,7 @@ Rules enforced by tests (so they cannot rot):
 One shared animation loop; beat analyzer turns FFT bins into `bass/mid/treble/level/beat/pulse`. Beat rule (v0.15): auto-gain (quiet tracks lifted up to ≈+18 dB, loud ones untouched) + bass kick + mid snare + **spectral flux** (broadband jumps, so bass-less phone-speaker mixes still pulse).
 
 ### Data
-- SQLite `library/nova.db` in `%APPDATA%\Nova Player` (8 migrations: tracks, roots, scan state, playback session, collections, attached lyrics, custom media, track edits).
+- SQLite `library/nova.db` in `%APPDATA%\Nova Player` (kept from before the RAAG rename) (8 migrations: tracks, roots, scan state, playback session, collections, attached lyrics, custom media, track edits).
 - `shell-state.json` window bounds.
 - Preferences in the window's localStorage `nova.prefs.v1`; theme `nova.theme.v1`.
 - Lyrics: sidecar `<song>.lrc` (user-visible), or inside the DB when the folder is not writable.
@@ -126,6 +126,8 @@ Local only. Network: (1) lyrics search to `lrclib.net` (host-pinned, HTTPS, no r
 | Last.fm scrobbling | social | S–M | needs account/keys |
 
 ## 11. Version history (short)
+
+0.22.0 RAAG rebrand: new name, emblem, wordmark, icons, installer sidebar, About page, once-per-version intro animation (`brand/`, `packages/ui/src/brand/`, `@nova/shared` `brand.ts`); the profile folder `%APPDATA%\\Nova Player`, app id, `nova.db`, storage keys and the update channel are deliberately unchanged (`main/legacy-profile.ts`). Also: one-click Check & download, differential-size-only display, What's new, lazy Settings / Lyric Studio, sideways-scroll fix.
 
 0.21.1 Lyrics Mode particles are the only beat-reactive visual: `visuals/LyricsParticles.tsx` (canvas, sprite-stamped glow, shake + flare on beat), `floaters.ts` (model), `colour-ease.ts`, `artwork-colours.ts`; prefs `lyricsParticles`, `lyricsParticleIntensity`, `lyricsBeatStrength`, `lyricsParticleDensity`, `lyricsGlowStrength` (old `lyricsBackdrop`, `beatIntensity`, `nowPlayingVisual` removed; "Still" backdrop migrates to particles off). The beat map is analysed only while Lyrics Mode is open with particles on.
 

@@ -1,3 +1,4 @@
+import { pinLegacyProfile } from './legacy-profile.js';
 import { app, BrowserWindow, dialog, ipcMain, net, type IpcMainInvokeEvent, type OpenDialogOptions } from 'electron';
 import path from 'node:path';
 import fsPromises from 'node:fs/promises';
@@ -91,7 +92,14 @@ function libraryDatabasePath(): string {
  */
 registerNovaMediaSchemeAsPrivileged();
 
-// Phase 7: one running Nova Player per user-data folder. A second launch must not open a second
+// RAAG rebrand: keep the profile folder the app was always using (see legacy-profile.ts) BEFORE anything reads `userData`.
+pinLegacyProfile({
+  hasUserDataSwitch: () => app.commandLine.hasSwitch('user-data-dir'),
+  appData: () => app.getPath('appData'),
+  setUserData: (folder) => app.setPath('userData', folder),
+});
+
+// Phase 7: one running RAAG Player per user-data folder. A second launch must not open a second
 // window / database connection / tray icon / set of media keys: it hands over to the running one
 // (which shows its window) and exits. The lock is per `userData`, so it never couples separate profiles.
 const isPrimaryInstance = app.requestSingleInstanceLock();
@@ -164,7 +172,7 @@ function lyricsProvider() {
   if (!app.isPackaged && fixture !== undefined && fixture !== '') return createFixtureProvider(fsSync.readFileSync(fixture, 'utf8'));
   return createLrclibProvider(
     createPinnedFetchText((url, init) => net.fetch(url, init)),
-    `NovaPlayer/${app.getVersion()} (local desktop player)`,
+    `RAAGPlayer/${app.getVersion()} (local desktop player)`,
   );
 }
 
@@ -302,7 +310,7 @@ function startApplication(): void {
     // unwritable folder) must be reported, not silently ignored or half-run.
     const detail = error instanceof Error ? error.message : String(error);
     console.error('[nova] could not open the library database:', error);
-    dialog.showErrorBox('Nova Player cannot open its library', `${detail}\n\nThe database is at:\n${libraryDatabasePath()}`);
+    dialog.showErrorBox('RAAG Player cannot open its library', `${detail}\n\nThe database is at:\n${libraryDatabasePath()}`);
     app.exit(1);
     return;
   }

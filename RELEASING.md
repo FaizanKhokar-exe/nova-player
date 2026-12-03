@@ -1,4 +1,4 @@
-# Developing and releasing Nova Player
+# Developing and releasing RAAG Player
 
 User-facing documentation is in [README.md](README.md). Project history and exact validation
 evidence per phase is in [NOVA_REBUILD_STATUS.md](NOVA_REBUILD_STATUS.md). This file is for
@@ -43,19 +43,19 @@ These validate the **source tree** only. They say nothing about an installer.
 
 All packaging commands run from `apps/desktop` (or with `pnpm --filter @nova/desktop run ...`).
 Configuration is `apps/desktop/electron-builder.yml`; the app identity is `appId: com.novaplayer.desktop`,
-`productName: Nova Player`, version from `apps/desktop/package.json`.
+`productName: RAAG Player`, version from `apps/desktop/package.json`.
 
 | Goal | Command | Output |
 |---|---|---|
 | Unpacked build for the *current* OS (fast; no installer) | `pnpm --filter @nova/desktop run build:unpack` | `apps/desktop/dist-installer/<os>-unpacked/` |
-| **Windows NSIS installer** (x64) | `pnpm --filter @nova/desktop run dist:win` | `apps/desktop/dist-installer/Nova Player Setup <version>.exe` (+ `.blockmap`, `win-unpacked/`) |
+| **Windows NSIS installer** (x64) | `pnpm --filter @nova/desktop run dist:win` | `apps/desktop/dist-installer/RAAG-Player-Setup-<version>.exe` (+ `.blockmap`, `win-unpacked/`) |
 
 `dist-installer/` is a build output and is git-ignored / excluded from source archives.
 
 ### Building the installer in the cloud (GitHub Actions, one single .exe)
 
 `.github/workflows/windows-installer.yml` builds the installer on a real `windows-latest` runner and uploads **one file**,
-`Nova Player Setup <version>.exe`, as the workflow artifact `Nova-Player-Setup`. Push the repository to GitHub, open
+`RAAG-Player-Setup-<version>.exe`, as the workflow artifact `RAAG-Player-Setup`. Push the repository to GitHub, open
 **Actions -> Windows installer -> Run workflow**, and download the artifact when it finishes (about 5-10 minutes). Pushing a
 tag such as `v0.11.3` also attaches the installer to a GitHub Release. The workflow runs typecheck, lint and unit tests first.
 The result is **unsigned** (SmartScreen warns; choose *More info -> Run anyway*) - no signing secret is configured, and
@@ -100,7 +100,7 @@ it on Windows.
 - `publish` is the GitHub provider (owner FaizanKhokar-exe, repo nova-player) but builds run with `--publish never`: nothing is uploaded by electron-builder; it only writes `latest.yml` + `.blockmap` next to the installer.
 - NSIS: not one-click, user may choose the install directory, Desktop and Start Menu shortcuts,
   per-user by default, `deleteAppDataOnUninstall: false`.
-- App data lives in `%APPDATA%\Nova Player` (set by `productName` in `apps/desktop/package.json`).
+- App data lives in `%APPDATA%\Nova Player`. That is the folder the app used before the RAAG rename; `apps/desktop/src/main/legacy-profile.ts` pins it on purpose (Electron would otherwise derive `%APPDATA%\RAAG Player` from `productName` and the app would start with an empty library). Never change it.
 
 ## Publishing an update (free, GitHub Releases)
 
@@ -123,7 +123,7 @@ pnpm --filter @nova/desktop run dist:win
 ```
 
 An Azure Trusted Signing block is left commented out in `electron-builder.yml`. After the first
-signed build, verify it on Windows (`Get-AuthenticodeSignature "Nova Player Setup <version>.exe"`)
+signed build, verify it on Windows (`Get-AuthenticodeSignature "RAAG-Player-Setup-<version>.exe"`)
 before claiming the release is signed.
 
 ## Distinguishing validation levels
@@ -135,7 +135,7 @@ When reporting a release, say which of these was actually done:
    `pnpm --filter @nova/desktop run build:unpack` then
    `xvfb-run -a pnpm exec playwright test -c playwright.packaged.config.ts`
    (set `NOVA_PACKAGED_EXECUTABLE` to test a different unpacked build). This is Linux-only here.
-3. **Installer built** - `dist:win` produced `Nova Player Setup <version>.exe` (record its size and SHA-256).
+3. **Installer built** - `dist:win` produced `RAAG-Player-Setup-<version>.exe` (record its size and SHA-256).
 4. **Installed and run on real Windows** - the only level that verifies the installer itself.
    Not done for 0.11.3.
 
@@ -146,8 +146,8 @@ Only level 4 supports a statement like "the Windows installer works".
 On a clean Windows 10/11 x64 machine or VM:
 
 - [ ] Run the installer; SmartScreen warning appears (unsigned) and *Run anyway* proceeds.
-- [ ] Install-directory page works; Desktop and Start Menu **Nova Player** shortcuts appear.
-- [ ] App launches with the Nova Player icon, one window, tray icon present.
+- [ ] Install-directory page works; Desktop and Start Menu **RAAG Player** shortcuts appear (the installer shows the RAAG sidebar and icon).
+- [ ] App launches with the RAAG icon (taskbar, title bar, tray at 100 % and 200 % scaling), one window, tray icon present.
 - [ ] Add a music folder with real files; scan completes; tracks, albums, artists, genres appear.
 - [ ] Play a track; **sound is audible**; seek, volume, next/previous, shuffle, repeat work.
 - [ ] Media keys and tray menu control playback; a toast appears for a new track when unfocused.

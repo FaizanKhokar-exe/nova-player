@@ -26,7 +26,7 @@ export interface WallpaperState {
 export type WallpaperStoreApi = StoreApi<WallpaperState>;
 
 export function createWallpaperStore(bridge: NovaBridge): WallpaperStoreApi {
-  const unreachable = { text: 'Could not reach the application. Try restarting Nova Player.', tone: 'error' as const };
+  const unreachable = { text: 'Could not reach the application. Try restarting RAAG Player.', tone: 'error' as const };
   return createStore<WallpaperState>((set, get) => ({
     wallpaper: undefined,
     busy: false,

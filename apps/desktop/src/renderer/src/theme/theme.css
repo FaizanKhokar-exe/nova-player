@@ -9,6 +9,9 @@
 @font-face { font-family: 'Sora'; font-weight: 600; font-display: swap; src: url('./fonts/sora-latin-600-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Sora'; font-weight: 700; font-display: swap; src: url('./fonts/sora-latin-700-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Sora'; font-weight: 800; font-display: swap; src: url('./fonts/sora-latin-800-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-weight: 500; font-display: swap; src: url('./fonts/cormorant-garamond-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-weight: 600; font-display: swap; src: url('./fonts/cormorant-garamond-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-style: italic; font-weight: 400; font-display: swap; src: url('./fonts/cormorant-garamond-latin-400-italic.woff2') format('woff2'); }
 @font-face { font-family: 'JetBrains Mono'; font-weight: 500; font-display: swap; src: url('./fonts/jetbrains-mono-latin-500-normal.woff2') format('woff2'); }
 
 
@@ -22,6 +25,15 @@
    ========================================================================== */
 
 :root {
+  /* RAAG brand tokens (the artwork and the wordmark use these; they never change with the theme or the accent colour). */
+  --raag-gold: #DDB27D;
+  --raag-gold-deep: #B58650;
+  --raag-ivory: #F1E4D0;
+  --raag-charcoal: #202127;
+  --raag-midnight: #343747;
+  --raag-black: #101014;
+  --font-brand: 'Cormorant Garamond', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+
   --bg: #07080d;
   --bg-rgb: 7, 8, 13;
   --bg-elevated: #0d0f17;
@@ -144,8 +156,8 @@ button { cursor: pointer; }
 
 .nx-sidebar { position: relative; grid-row: 1; grid-column: 1; display: flex; flex-direction: column; gap: 6px; padding: 18px 12px 12px; background: var(--sidebar-bg); border-right: 1px solid var(--border); min-height: 0; overflow-y: auto; overflow-x: hidden; z-index: 3; }
 .nx-brand { display: flex; align-items: center; gap: 12px; padding: 2px 10px 14px; }
-.nx-brand-mark { width: 36px; height: 36px; border-radius: 12px; background: var(--gradient-brand); color: #fff; display: grid; place-items: center; font-family: var(--font-display); font-weight: 800; font-size: 18px; box-shadow: 0 8px 24px rgba(var(--accent-primary-rgb), 0.45); flex: none; }
-.nx-brand-name { font-family: var(--font-display); font-weight: 700; font-size: 18px; letter-spacing: -0.3px; }
+.nx-brand-mark { width: 38px; height: 38px; border-radius: 11px; background: linear-gradient(145deg, var(--raag-charcoal), var(--raag-black)); border: 1px solid rgba(var(--accent-primary-rgb), 0.4); display: grid; place-items: center; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); flex: none; }
+.nx-brand-name { font-family: var(--font-brand); font-weight: 600; font-size: 22px; letter-spacing: 0.24em; padding-left: 0.12em; }
 .nx-nav-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.9px; color: var(--text-faint); padding: 14px 12px 6px; }
 .nx-nav-item { display: flex; align-items: center; gap: 13px; width: 100%; padding: 10px 12px; border: 0; border-radius: var(--r-md); background: transparent; color: var(--text-muted); font-size: 14px; font-weight: 500; text-align: left; position: relative; transition: background 140ms var(--ease-out), color 140ms var(--ease-out); }
 .nx-nav-item:hover { background: var(--surface); color: var(--text); }
@@ -815,3 +827,46 @@ input, textarea, [contenteditable='true'], [data-selectable] { user-select: text
   border-color: transparent;
 }
 .nx-lyrics-action:hover:not(:disabled) { background: rgba(255, 255, 255, 0.26); }
+
+
+/* ==========================================================================
+   RAAG: the intro (once per version), the About page.
+   Pure CSS motion: strokes draw, the fill fades up, the name arrives letter by letter, the line follows.
+   ========================================================================== */
+.raag-intro { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; cursor: pointer; background: radial-gradient(900px 560px at 50% 42%, #2a2c3a 0%, var(--raag-charcoal) 38%, var(--raag-black) 100%); color: var(--raag-ivory); animation: raag-intro-out var(--intro-fade, 500ms) ease-in forwards; animation-delay: calc(var(--intro-total, 4200ms) - var(--intro-fade, 500ms)); }
+.raag-intro-stage { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.raag-intro-emblem { width: clamp(150px, 27vmin, 260px); height: auto; overflow: visible; }
+.raag-intro-lines * { stroke-dasharray: 1; stroke-dashoffset: 1; animation: raag-draw 1.5s cubic-bezier(0.45, 0, 0.2, 1) forwards; }
+.raag-intro-lines > :nth-child(1) { animation-delay: 0.15s; }
+.raag-intro-lines > :nth-child(2) { animation-delay: 0.45s; }
+.raag-intro-lines > :nth-child(3) { animation-delay: 0.7s; }
+.raag-intro-lines > :nth-child(4) { animation-delay: 0.95s; }
+.raag-intro-lines { animation: raag-fade-out 0.7s ease forwards; animation-delay: 1.9s; }
+.raag-intro-fill { opacity: 0; animation: raag-fade-in 0.9s ease forwards; animation-delay: 1.5s; }
+.raag-intro-word { display: flex; gap: 0.34em; margin-top: clamp(18px, 4vmin, 34px); padding-left: 0.34em; font-family: var(--font-brand); font-weight: 600; font-size: clamp(40px, 8vmin, 76px); line-height: 1; color: var(--raag-ivory); }
+.raag-intro-word span { opacity: 0; transform: translateY(10px); animation: raag-rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; animation-delay: calc(2.15s + var(--i) * 0.12s); }
+.raag-intro-tagline { margin: 16px 0 0; font-family: var(--font-brand); font-style: italic; font-size: clamp(18px, 3vmin, 26px); color: var(--raag-gold); opacity: 0; animation: raag-fade-in 0.9s ease forwards; animation-delay: 2.85s; }
+.raag-intro-product { margin: 22px 0 0; font-family: var(--font-brand); font-weight: 500; font-size: 13px; letter-spacing: 0.5em; padding-left: 0.5em; color: #a9a294; opacity: 0; animation: raag-fade-in 0.8s ease forwards; animation-delay: 3.2s; }
+.raag-intro-waves { position: absolute; inset: auto 0 0 0; width: 100%; height: 40%; opacity: 0.5; pointer-events: none; }
+.raag-intro-waves path { fill: none; stroke: var(--raag-gold); stroke-opacity: 0.45; stroke-width: 0.7; stroke-dasharray: 1; stroke-dashoffset: 1; animation: raag-draw 2.6s ease-out forwards; }
+.raag-intro-waves path:nth-child(2) { animation-delay: 0.3s; stroke-opacity: 0.3; }
+.raag-intro-waves path:nth-child(3) { animation-delay: 0.6s; stroke-opacity: 0.25; }
+.raag-intro-skip { position: absolute; bottom: 22px; left: 0; right: 0; margin: 0; text-align: center; font-size: 12px; letter-spacing: 0.08em; color: #8b8a85; opacity: 0; animation: raag-fade-in 0.6s ease forwards; animation-delay: 1.2s; }
+@keyframes raag-draw { to { stroke-dashoffset: 0; } }
+@keyframes raag-fade-in { to { opacity: 1; } }
+@keyframes raag-fade-out { to { opacity: 0; } }
+@keyframes raag-rise { to { opacity: 1; transform: none; } }
+@keyframes raag-intro-out { to { opacity: 0; visibility: hidden; } }
+/* Reduce motion: the finished picture is simply there (no drawing, no rising letters), and leaves by a plain fade. */
+:root[data-reduce-motion='true'] .raag-intro-lines { display: none; }
+:root[data-reduce-motion='true'] .raag-intro-fill, :root[data-reduce-motion='true'] .raag-intro-word span, :root[data-reduce-motion='true'] .raag-intro-tagline, :root[data-reduce-motion='true'] .raag-intro-product, :root[data-reduce-motion='true'] .raag-intro-skip { opacity: 1; transform: none; animation: none !important; }
+:root[data-reduce-motion='true'] .raag-intro-waves { display: none; }
+:root[data-reduce-motion='true'] .raag-intro { animation-duration: var(--intro-fade, 500ms) !important; }
+
+.raag-about { text-align: center; max-width: 560px; margin: 0 auto; padding: 36px 32px 30px; }
+.raag-about-mark { display: grid; place-items: center; width: 116px; height: 116px; margin: 0 auto 14px; border-radius: 30px; background: linear-gradient(145deg, var(--raag-charcoal), var(--raag-black)); border: 1px solid rgba(var(--accent-primary-rgb), 0.4); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
+.raag-about-name { margin: 0; font-family: var(--font-brand); font-weight: 600; font-size: 34px; letter-spacing: 0.14em; padding-left: 0.14em; }
+.raag-about-tagline { margin: 6px 0 16px; font-family: var(--font-brand); font-style: italic; font-size: 21px; color: rgb(var(--accent-deep-rgb)); }
+:root:not([data-theme='light']) .raag-about-tagline { color: rgb(var(--accent-primary-rgb)); }
+.raag-about-text { margin: 0 auto; max-width: 440px; line-height: 1.6; }
+.raag-about-actions { margin-top: 20px; display: flex; justify-content: center; }

@@ -20,7 +20,7 @@ function setup(createTray?: () => TrayPort) {
   const trays: ReturnType<typeof fakeTray>[] = [];
   const handlers = { onShow: vi.fn(), onCommand: vi.fn(), onQuit: vi.fn(), log: vi.fn() };
   const factory = vi.fn(createTray ?? (() => { const t = fakeTray(); trays.push(t); return t; }));
-  const controller = createTrayController({ createTray: factory, tooltip: 'Nova Player', ...handlers });
+  const controller = createTrayController({ createTray: factory, tooltip: 'RAAG Player', ...handlers });
   return { controller, trays, factory, ...handlers };
 }
 
@@ -56,7 +56,7 @@ describe('tray lifetime', () => {
     const { controller, trays, onShow } = setup();
     expect(controller.start()).toBe(true);
     expect(trays).toHaveLength(1);
-    expect(trays[0]!.tooltip).toBe('Nova Player');
+    expect(trays[0]!.tooltip).toBe('RAAG Player');
     expect(trays[0]!.menu.length).toBeGreaterThan(0);
     trays[0]!.activate[0]!();
     expect(onShow).toHaveBeenCalledTimes(1);

@@ -101,7 +101,7 @@ export function runMigrations(
     if (known === undefined || row.version !== known.version) {
       throw new MigrationError(
         'unknown-applied-migration',
-        `Database records migration ${row.version} ("${row.name}") which this app version does not know about. The database was probably written by a newer version of Nova Player.`,
+        `Database records migration ${row.version} ("${row.name}") which this app version does not know about. The database was probably written by a newer version of RAAG Player.`,
         { version: row.version },
       );
     }

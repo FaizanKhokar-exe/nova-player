@@ -1,3 +1,5 @@
+import { ABOUT_TEXT, BRAND_NAME, PRODUCT_NAME, TAGLINE } from '../../brand/brand.js';
+import { RaagEmblem } from '../../brand/RaagEmblem.js';
 import { CUSTOMIZABLE, SHORTCUT_HELP, conflictFor, isAssignableKey, keyLabel, type CustomizableId } from '../shortcuts.js';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
@@ -22,6 +24,24 @@ function Setting({ title, hint, children }: { title: string; hint?: string; chil
       </div>
       <div className="nx-setting-control">{children}</div>
     </div>
+  );
+}
+
+/** Who this is: the emblem, the name, the line and what the app believes in; and a way to watch the intro again. */
+function AboutSection() {
+  const { updates, intro } = useServices();
+  const version = useUpdates((u) => u.status.currentVersion);
+  useEffect(() => { void updates.getState().refresh(); }, [updates]);
+  return (
+    <section className="nx-card raag-about" aria-labelledby="set-about" data-testid="about">
+      <div className="raag-about-mark"><RaagEmblem size={84} tone="accent" title={BRAND_NAME} /></div>
+      <h2 className="raag-about-name" id="set-about">{PRODUCT_NAME}</h2>
+      <p className="raag-about-tagline">{TAGLINE}</p>
+      <p className="nx-muted raag-about-text">{ABOUT_TEXT}</p>
+      <p className="nx-muted" style={{ fontSize: 13, margin: '14px 0 0' }} data-testid="about-version">{version === '' ? 'Version unknown' : `Version ${version}`} · Your music stays on your computer.</p>
+      <div className="raag-about-actions"><button type="button" className="nx-btn" data-testid="replay-intro" onClick={() => intro.getState().replay()}>Watch the intro again</button></div>
+      <p className="nx-muted" style={{ fontSize: 12, margin: '18px 0 0' }}>Typeset in Cormorant Garamond (SIL Open Font License), Sora and Inter.</p>
+    </section>
   );
 }
 
@@ -56,7 +76,7 @@ function UpdatesSection() {
   return (
     <section className="nx-card" aria-labelledby="set-updates">
       <h2 className="nx-h2" id="set-updates">Updates</h2>
-      <Setting title={`Nova Player ${status.currentVersion}`} hint={text}>
+      <Setting title={`RAAG Player ${status.currentVersion}`} hint={text}>
         <span data-testid="update-status" data-state={status.state} data-size-kind={status.sizeKind} style={{ display: 'inline-flex', gap: 8, flexWrap: 'wrap' }}>
           {status.state === 'available' && <button type="button" className="nx-btn nx-btn--small nx-btn--primary" data-testid="update-download" onClick={() => void updates.getState().download()}>Download</button>}
           {status.state === 'ready' && <button type="button" className="nx-btn nx-btn--small nx-btn--primary" data-testid="update-install" onClick={() => void updates.getState().install()}>Restart &amp; update</button>}
@@ -75,7 +95,7 @@ function UpdatesSection() {
           <p className="nx-muted" style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{status.notes}</p>
         </div>
       )}
-      <Setting title="Check automatically" hint="Once after launch, Nova Player asks GitHub if a newer version exists. Nothing else is sent. Updates are never installed without your click.">
+      <Setting title="Check automatically" hint="Once after launch, RAAG Player asks GitHub if a newer version exists. Nothing else is sent. Updates are never installed without your click.">
         <Switch label="Check for updates automatically" checked={auto} onChange={(v) => prefs.getState().setAutoUpdateCheck(v)} />
       </Setting>
     </section>
@@ -160,9 +180,9 @@ function Slider({ value, min, max, step = 1, onChange, label, format }: { value:
 }
 
 interface SettingsSection { readonly id: SectionId; readonly label: string; readonly icon: IconName; readonly content: ReactNode }
-type SectionId = 'appearance' | 'playback' | 'lyrics' | 'performance' | 'library' | 'shortcuts' | 'updates';
+type SectionId = 'appearance' | 'playback' | 'lyrics' | 'performance' | 'library' | 'shortcuts' | 'updates' | 'about';
 /** Remembered while the app runs, so coming back to Settings lands on the section you were in. */
-const SECTION_IDS: readonly SectionId[] = ['appearance', 'playback', 'lyrics', 'performance', 'library', 'shortcuts', 'updates'];
+const SECTION_IDS: readonly SectionId[] = ['appearance', 'playback', 'lyrics', 'performance', 'library', 'shortcuts', 'updates', 'about'];
 /** Remembered while the app runs, so coming back to Settings lands on the section you were in. */
 const lastSection = new Map<'current', SectionId>();
 const rememberedSection = (): SectionId => SECTION_IDS.find((id) => id === lastSection.get('current')) ?? 'appearance';
@@ -253,7 +273,7 @@ export function SettingsView() {
           <Slider label="Wallpaper blur" value={p.wallpaperBlur} min={WALLPAPER_BLUR_RANGE.min} max={WALLPAPER_BLUR_RANGE.max} onChange={(value) => prefs.getState().setWallpaperBlur(value)} format={(v) => `${v}px`} />
         </Setting>
         <p className="nx-faint" style={{ margin: 0, fontSize: 12.5 }} data-testid="wallpaper-limits">
-          Limits: PNG or JPEG, up to 12 MB, at least 800 × 450 and at most 10,000 pixels on a side. The picture is copied into Nova Player at a reduced size; your original file is never changed.
+          Limits: PNG or JPEG, up to 12 MB, at least 800 × 450 and at most 10,000 pixels on a side. The picture is copied into RAAG Player at a reduced size; your original file is never changed.
         </p>
       </section>
       </>
@@ -306,7 +326,7 @@ export function SettingsView() {
         <Setting title="Beat timing" hint="Wireless speakers and Bluetooth headphones play the sound a little late. If the Lyrics Mode particles seem early, raise this until they land with the sound.">
           <Slider label="Beat timing" value={p.beatOffsetMs} min={BEAT_OFFSET_RANGE.min} max={BEAT_OFFSET_RANGE.max} step={10} onChange={(value) => prefs.getState().setBeatOffsetMs(value)} format={(v) => `${v > 0 ? '+' : ''}${v} ms`} />
         </Setting>
-        <Setting title="How the beat is followed" hint="Nova Player studies each song once, in the background, to know exactly when the hits land. Until then it listens live. Nothing leaves your computer.">
+        <Setting title="How the beat is followed" hint="RAAG Player studies each song once, in the background, to know exactly when the hits land. Until then it listens live. Nothing leaves your computer.">
           <BeatStatusText />
         </Setting>
         <Setting title="Lyrics Mode particles" hint="Glowing particles behind the lyrics that drift with the music and burst outward on every beat, with a soft glow that swells behind the lyrics. They always stay on screen. Only in Lyrics Mode: nothing else in the app reacts to the beat. Changes show at once. Off keeps Lyrics Mode plain and stops the music analysis it needed.">
@@ -356,7 +376,7 @@ export function SettingsView() {
           <button type="button" className="nx-btn" disabled={roots.length === 0 || scanPhase !== 'idle'} onClick={() => void library.getState().startScan()}>Scan all</button>
           {scanPhase === 'running' && <button type="button" className="nx-btn nx-btn--danger" onClick={() => void library.getState().cancelScan()}>Cancel scan</button>}
         </div>
-        <Setting title="Watch folders for changes" hint="New songs appear automatically while Nova Player is open.">
+        <Setting title="Watch folders for changes" hint="New songs appear automatically while RAAG Player is open.">
           <Switch label="Watch folders for changes" checked={watching?.running === true} onChange={(value) => void (value ? library.getState().startWatching() : library.getState().stopWatching())} />
         </Setting>
         {lastScan !== undefined && <span className="nx-faint" style={{ fontSize: 12.5 }}>Last scan: {lastScan.status}.</span>}
@@ -387,6 +407,7 @@ export function SettingsView() {
       </>
     ) },
     { id: 'updates', label: 'Updates', icon: 'refresh', content: <UpdatesSection /> },
+    { id: 'about', label: 'About', icon: 'disc', content: <AboutSection /> },
   ];
   const current = sections.find((section) => section.id === active) ?? sections[0];
 

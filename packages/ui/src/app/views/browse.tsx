@@ -41,7 +41,7 @@ export function SongsView() {
       {status === 'loading' && tracks.length === 0 ? (
         <Loading />
       ) : tracks.length === 0 ? (
-        <Empty icon="tracks" title={roots === 0 ? 'Add your music' : 'No songs yet'} body={roots === 0 ? 'Choose the folder where your music lives and Nova Player will find every song.' : 'Run a scan to pick up the songs in your folders.'}>
+        <Empty icon="tracks" title={roots === 0 ? 'Add your music' : 'No songs yet'} body={roots === 0 ? 'Choose the folder where your music lives and RAAG Player will find every song.' : 'Run a scan to pick up the songs in your folders.'}>
           {roots === 0 ? <button type="button" className="nx-btn nx-btn--primary" onClick={() => void library.getState().addRoot()}>Add folder</button> : <button type="button" className="nx-btn nx-btn--primary" onClick={() => void library.getState().startScan()}>Scan now</button>}
         </Empty>
       ) : (

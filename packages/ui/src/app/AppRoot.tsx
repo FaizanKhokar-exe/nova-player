@@ -5,6 +5,7 @@ import { NowPlayingStoreProvider } from '../nowplaying/NowPlayingStoreProvider.j
 import { PlaybackStoreProvider, usePlaybackStore } from '../playback/PlaybackStoreProvider.js';
 import { CollectionsStoreProvider } from '../collections/CollectionsStoreProvider.js';
 import { ThemeController, ThemeStoreProvider } from '../theme/ThemeProvider.js';
+import { BrandIntro } from '../brand/BrandIntro.js';
 import { Hud } from './Hud.js';
 import { Dock } from './Dock.js';
 import { NowPlayingScreen } from './NowPlaying.js';
@@ -25,6 +26,15 @@ const SettingsView = lazy(() => import('./views/Settings.js').then((m) => ({ def
 const LyricStudio = lazy(() => import('../lyricstudio/LyricStudio.js').then((m) => ({ default: m.LyricStudio })));
 import { GroupDetailView, GroupsView, SearchView, SongsView } from './views/browse.js';
 import { FavoritesView, PlaylistsView, PlaylistView, RecentsView } from './views/collections.js';
+
+/** Plays the RAAG intro once per app version: waits until the app's version is known, then asks the intro store. */
+function IntroHost() {
+  const { updates, intro } = useServices();
+  const version = useStore(updates, (s) => s.status.currentVersion);
+  useEffect(() => { void updates.getState().refresh(); }, [updates]);
+  useEffect(() => { intro.getState().consider(version); }, [intro, version]);
+  return <BrandIntro store={intro} />;
+}
 
 /** Every provider the screens need, from the services the entry point built. */
 export function AppProviders({ services, children }: { services: AppServices; children: ReactNode }) {
@@ -272,6 +282,7 @@ export function AppRoot() {
       <ModalLayer />
       {studioOpen && <Suspense fallback={null}><LyricStudio /></Suspense>}
       <ToastLayer />
+      <IntroHost />
       <Hud />
       <UpdateRestartOverlay />
       <Tooltips />

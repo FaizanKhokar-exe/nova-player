@@ -87,13 +87,13 @@ export type StudioStoreApi = StoreApi<StudioState>;
 
 const EMPTY_SAVE = { status: 'idle', outcome: undefined, message: undefined } as const;
 const SAVE_MESSAGES: Record<SaveLyricsResultDto['outcome'], string> = {
-  'saved-beside': 'Saved next to the song as a .lrc file, and in Nova Player.',
-  'saved-in-app': 'Saved in Nova Player. The song’s folder couldn’t be written, so no .lrc file was created next to it.',
+  'saved-beside': 'Saved next to the song as a .lrc file, and in RAAG Player.',
+  'saved-in-app': 'Saved in RAAG Player. The song’s folder couldn’t be written, so no .lrc file was created next to it.',
   invalid: 'There is nothing to save yet - no line has a time.',
   'too-large': 'That lyrics text is too large to save (limit 1 MB).',
   unavailable: 'Can’t save right now - the song’s folder can’t be reached.',
 };
-const UNREACHABLE = 'Could not reach the application. Try restarting Nova Player.';
+const UNREACHABLE = 'Could not reach the application. Try restarting RAAG Player.';
 const UNDO_LIMIT = 60;
 const PRE_ROLL_MS = 700;
 
@@ -437,7 +437,7 @@ export function createStudioStore(bridge: NovaBridge, playback: PlaybackStoreApi
         if (s.trackId === undefined || s.step !== 'timing' || s.save.status === 'saving') return;
         const lrc = buildLrc(
           s.lines.map((line, i) => ({ timeMs: s.times[i] ?? 0, text: line.text })),
-          { ti: s.title, ar: s.artist, by: 'Nova Player Lyric Studio' },
+          { ti: s.title, ar: s.artist, by: 'RAAG Player Lyric Studio' },
         );
         set({ save: { status: 'saving', outcome: undefined, message: undefined } });
         let result: IpcResult<SaveLyricsResultDto> | undefined;

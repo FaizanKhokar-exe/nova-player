@@ -58,17 +58,17 @@ test('the packaged app is really packaged, loads from app.asar and finds its shi
       version: electronApp.getVersion(),
     }));
     expect(facts.isPackaged).toBe(true);
-    // The product name decides the user-data folder (%APPDATA%\Nova Player on Windows); without
+    // The product name decides the user-data folder (RAAG Player keeps %APPDATA%\Nova Player on Windows, pinned in main/legacy-profile.ts); without
     // `productName` in package.json Electron would use the scoped npm name "@nova/desktop".
-    expect(facts.name).toBe('Nova Player');
+    expect(facts.name).toBe('RAAG Player');
     expect(facts.version).toBe((JSON.parse(fs.readFileSync(path.join(desktopRoot, 'package.json'), 'utf8')) as { version: string }).version);
     expect(facts.appPath.endsWith('app.asar')).toBe(true);
-    for (const file of ['icon.png', 'tray.png', 'app.asar']) expect(fs.existsSync(path.join(facts.resourcesPath, file)), file).toBe(true);
+    for (const file of ['icon.png', 'icon.ico', 'tray.png', 'app.asar']) expect(fs.existsSync(path.join(facts.resourcesPath, file)), file).toBe(true);
     expect(fs.existsSync(path.join(facts.resourcesPath, 'app.asar.unpacked/node_modules/better-sqlite3/prebuilds'))).toBe(true);
 
-    await expect(window).toHaveTitle('Nova Player');
-    await expect(window.getByTestId('sidebar')).toContainText('Nova Player');
-    await expect(window.getByTestId('empty-state')).toContainText('Welcome to Nova Player');
+    await expect(window).toHaveTitle('RAAG Player');
+    await expect(window.getByTestId('sidebar')).toContainText('RAAG');
+    await expect(window.getByTestId('empty-state')).toContainText('Welcome to RAAG Player');
     expect(window.url().includes('app.asar')).toBe(true);
   } finally {
     await app.close();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accentsFromColor, clampVivid, DEFAULT_ACCENTS, extractAccents, hexToRgb, hslToRgb, rgbToHex, rgbToHsl } from './palette.js';
+import { accentsFromColor, clampVivid, DEFAULT_ACCENTS, extractAccents, hexToRgb, hslToRgb, onAccentFor, relativeLuminance, rgbToHex, rgbToHsl, type Rgb } from './palette.js';
 
 const fill = (r: number, g: number, b: number, n: number, a = 255): number[] => Array.from({ length: n }, () => [r, g, b, a]).flat();
 
@@ -62,5 +62,17 @@ describe('extractAccents', () => {
       }
     }
     expect(a.primary).not.toEqual(a.secondary);
+  });
+});
+
+describe('text on accent buttons', () => {
+  it('stays white on every accent the app already shipped, and goes dark only on light ones like champagne gold', () => {
+    for (const color of ['#5b8cff', '#8b5cf6', '#f43f78', '#f59e0b', '#10b981']) {
+      const rgb = hexToRgb(color);
+      expect(onAccentFor(rgb as Rgb)).toBe('#ffffff');
+    }
+    expect(onAccentFor(hexToRgb('#DDB27D') as Rgb)).toBe('#101014');
+    expect(relativeLuminance({ r: 255, g: 255, b: 255 })).toBeCloseTo(1);
+    expect(relativeLuminance({ r: 0, g: 0, b: 0 })).toBe(0);
   });
 });

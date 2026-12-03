@@ -16,6 +16,7 @@ export const SWATCHES: readonly Swatch[] = [
   { id: 'rose', label: 'Rose', color: '#f43f78' },
   { id: 'amber', label: 'Amber', color: '#f59e0b' },
   { id: 'emerald', label: 'Emerald', color: '#10b981' },
+  { id: 'champagne', label: 'Champagne', color: '#DDB27D' },
 ];
 
 /** `dynamic` follows the cover of the playing track; a swatch id pins a fixed colour; `custom` uses `customColor`. */

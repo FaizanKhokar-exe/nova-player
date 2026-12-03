@@ -533,7 +533,7 @@ test('the .lrc attach/remove control lives only in the player bar', async () => 
 
 /* ---------------------------------- v0.11.3 ---------------------------------- */
 
-test('opening an audio file with Nova Player (a launch argument) plays that song - already in the library', async () => {
+test('opening an audio file with RAAG Player (a launch argument) plays that song - already in the library', async () => {
   const first = await openApp();
   await first.app.close();
   const target = path.join(box.music, 'Charlie.wav');
@@ -651,7 +651,7 @@ test('Lyric Studio: find words online (canned answer), estimate timing, stamp, s
   await expect(window.getByTestId('studio-save-result')).toContainText('Saved next to the song', { timeout: 10_000 });
 
   const written = fs.readFileSync(path.join(box.music, 'Alpha.lrc'), 'utf8');
-  expect(written).toMatch(/^\[ti:Alpha\]\n\[ar:[^\]]+\]\n\[by:Nova Player Lyric Studio\]\n\[\d\d:\d\d\.\d\d\]first line of the song\n\[\d\d:\d\d\.\d\d\]second line here\n\[\d\d:\d\d\.\d\d\]third and last line\n$/);
+  expect(written).toMatch(/^\[ti:Alpha\]\n\[ar:[^\]]+\]\n\[by:RAAG Player Lyric Studio\]\n\[\d\d:\d\d\.\d\d\]first line of the song\n\[\d\d:\d\d\.\d\d\]second line here\n\[\d\d:\d\d\.\d\d\]third and last line\n$/);
 
   // Closing leaves the song with real lyrics.
   await window.getByTestId('studio-close').click();

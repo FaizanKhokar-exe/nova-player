@@ -87,7 +87,7 @@ test.describe('startup', () => {
       };
     });
     expect(facts.trayActive).toBe(true);
-    expect(facts.menu).toEqual(['Show Nova Player', '-', 'Play / Pause', 'Next', 'Previous', '-', 'Quit Nova Player']);
+    expect(facts.menu).toEqual(['Show RAAG Player', '-', 'Play / Pause', 'Next', 'Previous', '-', 'Quit RAAG Player']);
     expect(facts.keys).toEqual([true, true, true]);
     await app.close();
   });

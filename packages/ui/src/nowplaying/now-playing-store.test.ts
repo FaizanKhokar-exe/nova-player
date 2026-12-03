@@ -151,7 +151,7 @@ describe('failures never touch playback', () => {
     await play(0);
     const s = m.nowPlaying.getState();
     expect(s.lyrics.status).toBe('error');
-    expect(s.lyrics.error).toBe('Could not reach the application. Try restarting Nova Player.');
+    expect(s.lyrics.error).toBe('Could not reach the application. Try restarting RAAG Player.');
     expect(JSON.stringify(s)).not.toContain('/home/me');
     expect(s.artwork).toEqual({ status: 'error', dataUrl: undefined });
   });

@@ -413,7 +413,7 @@ export function UpdateRestartOverlay() {
       <div className="nx-restart-card">
         <span className="nx-restart-spin" aria-hidden="true" />
         <h2 className="nx-h2">Updating to version {status.version ?? ''}</h2>
-        <p className="nx-muted">Nova Player will close for a moment and open again by itself. Your music and settings stay exactly as they are.</p>
+        <p className="nx-muted">RAAG Player will close for a moment and open again by itself. Your music and settings stay exactly as they are.</p>
       </div>
     </div>
   );

@@ -110,9 +110,9 @@ export interface FatalErrorHandler {
 }
 
 const HEADLINES: Readonly<Record<FatalKind, string>> = {
-  startup: 'Nova Player could not start.',
-  'uncaught-exception': 'Nova Player hit an unexpected error and must close.',
-  'unhandled-rejection': 'Nova Player hit an unexpected error and must close.',
+  startup: 'RAAG Player could not start.',
+  'uncaught-exception': 'RAAG Player hit an unexpected error and must close.',
+  'unhandled-rejection': 'RAAG Player hit an unexpected error and must close.',
 };
 
 function messageOf(error: unknown): string {
@@ -149,7 +149,7 @@ export function createFatalErrorHandler(options: FatalErrorHandlerOptions): Fata
         safeLog('[nova] the library could not be closed cleanly after a fatal error:', shutdownError);
       }
       try {
-        showError('Nova Player', `${HEADLINES[kind]}\n\n${messageOf(error)}\n\nYour music files are untouched. Start Nova Player again to continue.`);
+        showError('RAAG Player', `${HEADLINES[kind]}\n\n${messageOf(error)}\n\nYour music files are untouched. Start RAAG Player again to continue.`);
       } catch (dialogError) {
         safeLog('[nova] could not show the error dialog:', dialogError);
       }

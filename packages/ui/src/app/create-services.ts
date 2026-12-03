@@ -1,3 +1,4 @@
+import { createIntroStore } from '../brand/intro-store.js';
 import { createUpdateStore } from './update-store.js';
 import type { NovaBridge } from '@nova/shared';
 import { createAudioControls, type AudioElementLike } from '../audio/audio-controls.js';
@@ -70,5 +71,6 @@ export function createAppServices(bridge: NovaBridge, audio: AudioLike & AudioEl
     ui,
     studio,
     updates: createUpdateStore(bridge),
+    intro: createIntroStore(),
   };
 }

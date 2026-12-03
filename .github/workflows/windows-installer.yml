@@ -1,7 +1,7 @@
 name: Windows installer
 
 # Builds ONE Windows installer (a single NSIS .exe) on a real Windows runner and attaches it as a downloadable
-# artifact. Run it from the Actions tab ("Run workflow"), or push a tag like v0.21.1 to also attach the installer to a
+# artifact. Run it from the Actions tab ("Run workflow"), or push a tag like v0.22.0 to also attach the installer to a
 # GitHub Release. The installer is UNSIGNED unless you add a code-signing certificate yourself (see RELEASING.md):
 # Windows SmartScreen will show "Windows protected your PC" - choose "More info" > "Run anyway".
 
@@ -45,8 +45,8 @@ jobs:
       - name: Upload the single installer
         uses: actions/upload-artifact@v4
         with:
-          name: Nova-Player-Setup
-          path: apps/desktop/dist-installer/Nova-Player-Setup-*.exe
+          name: RAAG-Player-Setup
+          path: apps/desktop/dist-installer/RAAG-Player-Setup-*.exe
           if-no-files-found: error
           retention-days: 30
 
@@ -56,6 +56,6 @@ jobs:
         with:
           # latest.yml + .blockmap are what the installed app reads to find and download the update.
           files: |
-            apps/desktop/dist-installer/Nova-Player-Setup-*.exe
-            apps/desktop/dist-installer/Nova-Player-Setup-*.exe.blockmap
+            apps/desktop/dist-installer/RAAG-Player-Setup-*.exe
+            apps/desktop/dist-installer/RAAG-Player-Setup-*.exe.blockmap
             apps/desktop/dist-installer/latest.yml

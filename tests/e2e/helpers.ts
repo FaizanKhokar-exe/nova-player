@@ -20,7 +20,7 @@ export const mainEntryPath = path.join(desktopRoot, 'out/main/index.js');
  * packaged, signed installer run by a real user on real Windows does not
  * need and will not carry these flags.
  */
-export async function launchApp(options: { userDataDir?: string; startupSync?: boolean; extraArgs?: string[] } = {}): Promise<{ app: ElectronApplication; window: Page }> {
+export async function launchApp(options: { userDataDir?: string; startupSync?: boolean; extraArgs?: string[]; intro?: boolean; env?: Record<string, string> } = {}): Promise<{ app: ElectronApplication; window: Page }> {
   // Phase 5 starts watching + one reconciliation scan at launch (see `LibraryApplication.startup`).
   // The Phase 0-4 specs drive scanning by hand and assert exact states, so they launch with the
   // documented test hook `NOVA_STARTUP_SYNC=off`; the Phase 5 startup specs pass `startupSync: true`
@@ -28,8 +28,12 @@ export async function launchApp(options: { userDataDir?: string; startupSync?: b
   const env = Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined));
   // Phase 7 test hook: exposes the main-process shell (tray menu, command dispatch) on a main-process global.
   env.NOVA_E2E_SHELL_HOOKS = '1';
+  // The once-per-version RAAG intro is skipped in tests (it would cover the app) unless a test asks for it.
+  if (options.intro === true) env.NOVA_INTRO = 'on';
+  else delete env.NOVA_INTRO;
   if (options.startupSync === true) delete env.NOVA_STARTUP_SYNC;
   else env.NOVA_STARTUP_SYNC = 'off';
+  Object.assign(env, options.env ?? {});
   const app = await electron.launch({
     env,
     executablePath: electronBinaryPath as unknown as string,

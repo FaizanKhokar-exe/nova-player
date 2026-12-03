@@ -207,7 +207,7 @@ const MEDIA_ERR_SRC_NOT_SUPPORTED = 4;
 const PROBLEM_MESSAGES: Record<MediaProblemDto, string> = {
   'file-missing': "This file can't be found. It may have been moved or deleted.",
   'folder-unavailable': "The folder this track is in isn't available right now. Is the drive connected?",
-  'file-inaccessible': "Nova Player can't open this file.",
+  'file-inaccessible': "RAAG Player can't open this file.",
   'not-in-library': 'This track is no longer in your library.',
   'unsupported-format': "This type of file can't be played.",
   'invalid-source': "This track can't be played.",
@@ -252,7 +252,7 @@ export function createPlaybackStore(bridge: NovaBridge, audio: AudioLike, option
     try {
       return await bridge.invoke(channel, request);
     } catch {
-      return { ok: false, error: { code: 'unavailable', message: 'Could not reach the application. Try restarting Nova Player.', operation: channel } };
+      return { ok: false, error: { code: 'unavailable', message: 'Could not reach the application. Try restarting RAAG Player.', operation: channel } };
     }
   }
 

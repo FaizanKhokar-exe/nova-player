@@ -81,7 +81,7 @@ const ARTWORK_MESSAGES = {
   'too-large': 'That picture is too large (limit 5 MB).',
   unavailable: 'A cover can’t be attached right now - the track’s folder can’t be reached.',
 } as const;
-const UNREACHABLE = 'Could not reach the application. Try restarting Nova Player.';
+const UNREACHABLE = 'Could not reach the application. Try restarting RAAG Player.';
 
 export function createNowPlayingStore(bridge: NovaBridge, playback: PlaybackStoreApi): NowPlayingStoreApi {
   let connections = 0;

@@ -98,6 +98,8 @@ describe('renderer boundary: globals that would bypass the bridge', () => {
   const ALLOWED: Record<string, readonly string[]> = {
     'packages/ui/src/theme/theme-store.ts': ['localStorage'],
     'packages/ui/src/prefs/prefs-store.ts': ['localStorage'],
+    // RAAG (deliberate, same narrow exception): the intro store remembers only the last app VERSION it played for ("0.22.0").
+    'packages/ui/src/brand/intro-store.ts': ['localStorage'],
     // v0.11.2 (deliberate, narrow exception): the seek-bar hover preview needs the loudness profile of the playing song.
     // This one file fetches the address the playback store hands it (it never builds one: the nova-media rule below still holds)
     // and decodes it with Web Audio; the result is a few hundred numbers kept in memory.
@@ -168,7 +170,7 @@ describe('renderer boundary: Phase 5 library rules live in main, not in React', 
     }
   });
 
-  it('there is exactly one useVirtualizer call site (app/TrackList, Nova Player 2), and the lint rule is suppressed nowhere else', () => {
+  it('there is exactly one useVirtualizer call site (app/TrackList, RAAG Player 2), and the lint rule is suppressed nowhere else', () => {
     const users = uiFiles.filter((file) => /\buseVirtualizer\s*\(/.test(codeOf(file))).map(rel);
     expect(users).toEqual(['packages/ui/src/app/TrackList.tsx']);
     const raw = (file: string): string => fs.readFileSync(file, 'utf8');

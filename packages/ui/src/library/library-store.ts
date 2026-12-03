@@ -200,7 +200,7 @@ export function createLibraryStore(bridge: NovaBridge, options: LibraryStoreOpti
     } catch {
       const failure: Failure = {
         ok: false,
-        error: { code: 'unavailable', message: 'Could not reach the application. Try restarting Nova Player.', operation: channel },
+        error: { code: 'unavailable', message: 'Could not reach the application. Try restarting RAAG Player.', operation: channel },
       };
       return failure as IpcResponse<K>;
     }
