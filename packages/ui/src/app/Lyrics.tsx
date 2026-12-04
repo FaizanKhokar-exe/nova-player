@@ -6,6 +6,7 @@ import { usePlaybackPositionSelector, usePlaybackStore } from '../playback/Playb
 import { Icon } from '../theme/Icon.js';
 import { usePrefs, useServices } from './services.js';
 import { isRtlText } from './rtl.js';
+import { applyLyricsCase } from './lyrics-case.js';
 import type { SungLines } from '../prefs/prefs-store.js';
 
 /** How much each line fades, blurs and shrinks with its distance from the line being sung (Apple-style depth). */
@@ -22,6 +23,8 @@ const Line = memo(function Line({ line, index, distance, active, depthBlur, sing
   const step = Math.min(Math.abs(distance), OPACITY.length - 1);
   // Lines already sung: dim (normal), fade away over two lines, or vanish. While the listener scrolls by hand (`reveal`) everything shows.
   const rtl = isRtlText(line.text);
+  const textCase = usePrefs((s) => s.lyricsCase);
+  const shownText = rtl ? line.text : applyLyricsCase(line.text, textCase);
   const gone = !reveal && distance < 0 && (sung === 'hide' || (sung === 'fade' && distance < -2));
   const fading = !reveal && distance < 0 && sung === 'fade' && distance >= -2;
   return (
@@ -47,7 +50,7 @@ const Line = memo(function Line({ line, index, distance, active, depthBlur, sing
         ['--lyric-scale' as string]: active ? 1 : 0.96,
       }}
     >
-      {line.text === '' ? <span aria-label="Instrumental break">♪ ♪ ♪</span> : <span className={active ? 'nx-lyric-fill nx-text' : 'nx-text'} dir="auto" lang={rtl ? 'ur' : undefined}>{line.text}</span>}
+      {line.text === '' ? <span aria-label="Instrumental break">♪ ♪ ♪</span> : <span className={active ? 'nx-lyric-fill nx-text' : 'nx-text'} dir="auto" lang={rtl ? 'ur' : undefined}>{shownText}</span>}
     </button>
   );
 });

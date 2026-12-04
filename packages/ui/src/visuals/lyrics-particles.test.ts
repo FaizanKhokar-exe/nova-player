@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { burstOf, createParticles, edgeFade, glowPulseOf, MAX_PARTICLE_SPEED, SIDE_MARGIN, stepParticles, type ParticleInput } from './lyrics-particles.js';
+import { burstOf, createParticles, edgeFade, glowPulseOf, MAX_DRIFT_FROM_HOME, MAX_PARTICLE_SPEED, SIDE_MARGIN, stepParticles, type ParticleInput } from './lyrics-particles.js';
 
 const seeded = () => {
   let s = 1;
@@ -19,6 +19,7 @@ describe('lyrics particles', () => {
     const random = seeded();
     const p = createParticles(30, 800, 600, random);
     p.x.fill(700);
+    p.home.fill(700);
     p.y.fill(300);
     p.vx.fill(0);
     stepParticles(p, { ...input, onBeat: true }, random);
@@ -30,6 +31,7 @@ describe('lyrics particles', () => {
     const make = () => {
       const p = createParticles(20, 800, 600, seeded());
       p.x.fill(700);
+      p.home.fill(700);
       p.y.fill(300);
       p.vx.fill(0);
       return p;
@@ -121,5 +123,57 @@ describe('what the particles burst on', () => {
   it('the glow follows the drums for an analysed song and the pulse for live sound', () => {
     expect(glowPulseOf({ source: 'map', pulse: 1, kick: 0.2, snare: 0.5 })).toBeCloseTo(0.4);
     expect(glowPulseOf({ source: 'live', pulse: 0.7, kick: 0, snare: 0 })).toBe(0.7);
+  });
+});
+
+describe('a long run of dense beats does not herd the particles into the corners (or out of sight)', () => {
+  function seeded(seed: number): () => number {
+    let a = seed;
+    return () => {
+      a |= 0;
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  for (const [label, every] of [['a beat every half second', 0.5], ['a beat every quarter second', 0.25], ['a beat every 0.12 s', 0.12]] as const) {
+    it(`${label}, at full strength: the sides stay thin, the middle stays filled, and the particles stay in view`, () => {
+      const random = seeded(11);
+      const W = 1200;
+      const H = 700;
+      const system = createParticles(170, W, H, random);
+      let t = 0;
+      let next = 0;
+      let edge = 0;
+      let middle = 0;
+      let visible = 0;
+      let samples = 0;
+      for (let frame = 0; frame < 60 * 80; frame += 1) {
+        t += 1 / 60;
+        const onBeat = t >= next;
+        if (onBeat) next += every;
+        stepParticles(system, { dt: 1 / 60, level: 0.7, onBeat, beat: 1.67, intensity: 1.4, width: W, height: H }, random);
+        if (t > 20 && frame % 300 === 0) {
+          for (let i = 0; i < system.count; i += 1) {
+            const x = (system.x[i] as number) / W;
+            const y = (system.y[i] as number) / H;
+            if (x < 0.1 || x > 0.9) edge += 1;
+            if (x > 0.3 && x < 0.7) middle += 1;
+            if (y > 0.12 && y < 0.88) visible += 1;
+          }
+          samples += system.count;
+        }
+      }
+      expect(edge / samples).toBeLessThan(0.3);
+      expect(middle / samples).toBeGreaterThan(0.3);
+      expect(visible / samples).toBeGreaterThan(0.55);
+    });
+  }
+  it('every particle keeps within a leash of its home column', () => {
+    const random = seeded(5);
+    const system = createParticles(60, 1000, 600, random);
+    for (let frame = 0; frame < 600; frame += 1) stepParticles(system, { dt: 1 / 60, level: 1, onBeat: frame % 8 === 0, beat: 1.67, intensity: 1.4, width: 1000, height: 600 }, random);
+    for (let i = 0; i < system.count; i += 1) expect(Math.abs((system.x[i] as number) - (system.home[i] as number))).toBeLessThanOrEqual(1000 * MAX_DRIFT_FROM_HOME + 1);
   });
 });

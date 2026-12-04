@@ -28,6 +28,55 @@ const MODES: ReadonlyArray<{ id: NowPlayingLayout; label: string; icon: IconName
  */
 /** How long the closing animation runs before the screen is removed (matches `nx-np-out` in the stylesheet; instant under Reduce motion). */
 const EXIT_MS = 260;
+/** The top bar (close, views, spectrum style, queue) steps aside after this long without you using it, and comes back when you move to the top edge. */
+export const TOP_BAR_IDLE_MS = 4000;
+/** How close to the top edge (px) the pointer must be to bring the bar back. */
+export const TOP_BAR_HOT_ZONE_PX = 96;
+
+/**
+ * Shows the top bar for a moment, hides it after `TOP_BAR_IDLE_MS`, and shows it again whenever the pointer is in the top
+ * edge, a key is pressed or focus lands in it. It never hides while the pointer or focus is inside it. Only an opacity change:
+ * the controls stay in the page (screen readers and keyboard keep working).
+ */
+function useAutoHideTopBar(root: React.RefObject<HTMLDivElement | null>, bar: React.RefObject<HTMLDivElement | null>): boolean {
+  const [shown, setShown] = useState(true);
+  useEffect(() => {
+    const element = root.current;
+    if (element === null) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const arm = (): void => {
+      if (timer !== undefined) clearTimeout(timer);
+      timer = setTimeout(() => {
+        const bar_ = bar.current;
+        const busy = bar_ !== null && (bar_.matches(':hover') || bar_.contains(document.activeElement));
+        if (busy) arm();
+        else setShown(false);
+      }, TOP_BAR_IDLE_MS);
+    };
+    const wake = (): void => {
+      setShown(true);
+      arm();
+    };
+    const onMove = (event: PointerEvent): void => {
+      if (event.clientY <= TOP_BAR_HOT_ZONE_PX) wake();
+    };
+    const onKey = (): void => wake();
+    arm();
+    element.addEventListener('pointermove', onMove);
+    element.addEventListener('pointerdown', onMove);
+    window.addEventListener('keydown', onKey);
+    const barElement = bar.current;
+    barElement?.addEventListener('focusin', wake);
+    return () => {
+      if (timer !== undefined) clearTimeout(timer);
+      element.removeEventListener('pointermove', onMove);
+      element.removeEventListener('pointerdown', onMove);
+      window.removeEventListener('keydown', onKey);
+      barElement?.removeEventListener('focusin', wake);
+    };
+  }, [root, bar]);
+  return shown;
+}
 
 export function NowPlayingScreen() {
   const open = useUi((s) => s.nowPlayingOpen);
@@ -49,6 +98,8 @@ function NowPlayingLayer({ closing }: { closing: boolean }) {
   const { ui, playback, collections, theme, audioControls, prefs } = useServices();
   const layout = useUi((s) => s.nowPlayingLayout);
   const root = useRef<HTMLDivElement | null>(null);
+  const topBar = useRef<HTMLDivElement | null>(null);
+  const topShown = useAutoHideTopBar(root, topBar);
   const track = usePlaybackStore((s) => s.session?.current?.track);
   const repeat = usePlaybackStore((s) => s.session?.repeatMode ?? 'off');
   const shuffle = usePlaybackStore((s) => s.session?.shuffle ?? false);
@@ -81,7 +132,7 @@ function NowPlayingLayer({ closing }: { closing: boolean }) {
         {particles && <LyricsParticles reduceMotion={reduceMotion} />}
       </div>
 
-      <div className="nx-np-top">
+      <div ref={topBar} className="nx-np-top" data-shown={topShown ? 'true' : 'false'} data-testid="np-top">
         <button type="button" className="nx-icon-btn" aria-label="Close Now Playing" data-testid="np-close" onClick={() => ui.getState().closeNowPlaying()}>
           <Icon name="chevronDown" size={26} />
         </button>
@@ -130,7 +181,7 @@ function NowPlayingLayer({ closing }: { closing: boolean }) {
             <button type="button" className="nx-icon-btn" aria-label={`Repeat: ${repeat}`} aria-pressed={repeat !== 'off'} disabled={track === undefined} onClick={() => void act.cycleRepeatMode()}><Icon name={repeat === 'one' ? 'repeatOne' : 'repeat'} size={21} /></button>
           </div>
           {layout !== 'lyrics' && (
-            <div className="nx-np-spectrum" data-testid="np-spectrum">
+            <div key={layout} className="nx-np-spectrum" data-testid="np-spectrum">
               <Spectrum style={visualizer} bars={layout === 'art' ? 72 : 44} mirror={visualizer === 'bars' && layout === 'art'} />
             </div>
           )}

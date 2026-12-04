@@ -22,6 +22,8 @@ export interface ParticleSystem {
   readonly depth: Float32Array;
   /** Which of the three accent sprites to use (0, 1, 2). */
   readonly tint: Uint8Array;
+  /** The column (px) this particle keeps coming back to: a gentle spring, so beats can never herd the field into the corners. */
+  readonly home: Float32Array;
 }
 
 export interface Settings {
@@ -46,6 +48,8 @@ export interface ParticleInput extends Settings {
 export const MAX_PARTICLE_SPEED = 58;
 /** Particles stay this many px inside the left and right edges. */
 export const SIDE_MARGIN = 6;
+/** How far (as a fraction of the width) a particle may stray from its home column. */
+export const MAX_DRIFT_FROM_HOME = 0.2;
 /** Fraction of the height, at the top and at the bottom, over which a particle fades away / in. */
 export const FADE_BAND = 0.12;
 
@@ -60,6 +64,7 @@ export function createParticles(count: number, width: number, height: number, ra
     glow: new Float32Array(count),
     depth: new Float32Array(count),
     tint: new Uint8Array(count),
+    home: new Float32Array(count),
   };
   for (let i = 0; i < count; i += 1) respawn(system, i, width, height, random, true);
   return system;
@@ -68,7 +73,6 @@ export function createParticles(count: number, width: number, height: number, ra
 function respawn(s: ParticleSystem, i: number, width: number, height: number, random: () => number, anywhere: boolean): void {
   const depth = random();
   s.depth[i] = depth;
-  s.x[i] = SIDE_MARGIN + random() * Math.max(1, width - SIDE_MARGIN * 2);
   // A re-entering particle starts just inside the bottom edge (invisible there: it fades in as it rises).
   s.y[i] = anywhere ? random() * height : height - random() * height * 0.04;
   s.vx[i] = (random() - 0.5) * 8 * (0.4 + depth);
@@ -76,6 +80,12 @@ function respawn(s: ParticleSystem, i: number, width: number, height: number, ra
   s.size[i] = 1.4 + depth * 4.6 + random() * 1.5;
   s.glow[i] = 0;
   s.tint[i] = Math.floor(random() * 3);
+  // Home columns: half spread evenly, half bunched towards the middle, so the middle of the screen is never the empty part.
+  const span = Math.max(1, width - SIDE_MARGIN * 2);
+  const unit = random() < 0.5 ? random() : (random() + random()) / 2;
+  s.home[i] = SIDE_MARGIN + unit * span;
+  // It starts in its own column (a little off-centre of it), so the leash never has to snap it anywhere.
+  s.x[i] = Math.min(width - SIDE_MARGIN, Math.max(SIDE_MARGIN, (s.home[i] as number) + (random() - 0.5) * span * 0.1));
 }
 
 export function stepParticles(s: ParticleSystem, input: ParticleInput, random: () => number = visualRandom): void {
@@ -93,14 +103,20 @@ export function stepParticles(s: ParticleSystem, input: ParticleInput, random: (
       const dy = (s.y[i] as number) - cy;
       const length = Math.hypot(dx, dy) || 1;
       const strength = (7 + depth * 20) * input.beat * input.intensity;
-      s.vx[i] = (s.vx[i] as number) + (dx / length) * strength * 0.55;
-      s.vy[i] = (s.vy[i] as number) + (dy / length) * strength - depth * 6 * input.beat;
+      // The sideways part of the kick fades out towards the edges: a particle already out there is not pushed further out.
+      const edgeness = Math.min(1, Math.abs(dx) / Math.max(1, cx));
+      s.vx[i] = (s.vx[i] as number) + (dx / length) * strength * 0.55 * (1 - edgeness * edgeness);
+      // Upwards only: a kick used to push the lower half DOWN as well, and with beats every quarter second those particles were
+      // held against the bottom edge (where they are invisible) and never rose again - the screen emptied from the middle.
+      s.vy[i] = (s.vy[i] as number) + Math.min(0, dy / length) * strength - depth * 6 * input.beat;
       s.glow[i] = Math.min(1, input.beat);
     }
     // Drag pulls velocity back to a gentle drift, so a kick fades instead of flinging particles away.
     const drag = Math.exp(-dt * 3.2);
     const driftY = -(6 + depth * 14) * speed;
-    let vx = (s.vx[i] as number) * drag;
+    // The spring towards the home column (about a one-second pull), stronger the further out it is, so a long run of dense beats
+    // still leaves the particles spread across the whole width.
+    let vx = ((s.vx[i] as number) + ((s.home[i] as number) - (s.x[i] as number)) * 0.9 * dt) * drag;
     let vy = driftY + ((s.vy[i] as number) - driftY) * drag;
     const v = Math.hypot(vx, vy);
     if (v > MAX_PARTICLE_SPEED * input.intensity) {
@@ -115,6 +131,17 @@ export function stepParticles(s: ParticleSystem, input: ParticleInput, random: (
     } else if (nextX > right) {
       nextX = right - (nextX - right);
       vx = -Math.abs(vx);
+    }
+    // However many beats arrive, a particle stays within a leash of its home column (about a fifth of the width): kicks make it
+    // swing out and come back, they never move it for good. This is what keeps the middle filled and the corners from filling up.
+    const leash = Math.max(24, (right - left) * MAX_DRIFT_FROM_HOME);
+    const home = s.home[i] as number;
+    if (nextX > home + leash) {
+      nextX = home + leash;
+      vx = Math.min(vx, 0);
+    } else if (nextX < home - leash) {
+      nextX = home - leash;
+      vx = Math.max(vx, 0);
     }
     s.vx[i] = vx;
     s.vy[i] = vy;

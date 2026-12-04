@@ -1,4 +1,4 @@
-import { copyFile, rename, rm, writeFile } from 'node:fs/promises';
+import { rename, rm, writeFile } from 'node:fs/promises';
 import { LRCLIB_HOST, type FetchText } from '@nova/infrastructure';
 
 /** The minimal slice of Electron's `net.fetch` this module needs (so it can be tested with a fake). */
@@ -43,13 +43,13 @@ export function createPinnedFetchText(netFetch: NetFetch): FetchText {
   };
 }
 
-/** Writes `bytes` to `target` via a temp file + rename, first copying an existing `target` to `<target>.bak`. */
+/**
+ * Writes `bytes` over `target` through a temp file in the same folder + rename (a crash or a full disk leaves the old file
+ * intact). The result is the SAME file: no `.bak` or any other extra file is left behind.
+ */
 export async function writeLrcAtomic(target: string, bytes: Uint8Array): Promise<void> {
   const temporary = `${target}.nova-tmp`;
   try {
-    await copyFile(target, `${target}.bak`).catch((error: NodeJS.ErrnoException) => {
-      if (error.code !== 'ENOENT') throw error;
-    });
     await writeFile(temporary, bytes, { flag: 'w' });
     await rename(temporary, target);
   } catch (error) {

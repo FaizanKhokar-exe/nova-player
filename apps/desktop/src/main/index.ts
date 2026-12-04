@@ -504,7 +504,24 @@ function startApplication(): void {
         return undefined;
       }
     },
-    play: (trackId) => appShell?.openTrack(trackId) ?? false,
+    play: (trackId) => {
+      const delivered = appShell?.openTrack(trackId) ?? false;
+      // The window may still be starting (a cold launch, the intro, the lazy-loaded screens), and a message sent before the player
+      // is listening is lost. So: say it again every ~0.8 s until the player has actually made this song the current one (or ~20 s pass).
+      const wanted = trackId;
+      let attempts = 0;
+      const timer = setInterval(() => {
+        attempts += 1;
+        const current = playbackApplication?.getState().current?.track.id;
+        if (current === wanted || attempts >= 25 || playbackApplication === undefined) {
+          clearInterval(timer);
+          return;
+        }
+        appShell?.openTrack(wanted);
+      }, 800);
+      timer.unref();
+      return delivered;
+    },
     show: () => appShell?.show(),
     caseInsensitive: process.platform === 'win32' || process.platform === 'darwin',
     log: logError,
@@ -515,7 +532,10 @@ function startApplication(): void {
       ? Promise.resolve()
       : new Promise<void>((resolve) => firstWindow.webContents.once('did-finish-load', () => setTimeout(resolve, 900)));
   void rendererReady.then(() => {
-    openHandler = (filePath) => void fileOpener.open(filePath);
+    openHandler = (filePath) =>
+      void fileOpener.open(filePath).then((outcome) => {
+        if (outcome !== 'playing' && outcome !== 'added-folder') logError(`[nova] opening a file from the system: ${outcome}`, new Error(outcome));
+      });
     for (const filePath of waitingOpens.splice(0)) openHandler(filePath);
   });
 

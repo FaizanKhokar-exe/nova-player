@@ -177,6 +177,7 @@ button { cursor: pointer; }
 .nx-search { position: relative; flex: 1; max-width: 460px; }
 .nx-search input { width: 100%; height: 42px; padding: 0 44px 0 44px; border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 14px; transition: border-color 140ms, background 140ms; }
 .nx-search input::placeholder { color: var(--text-faint); }
+.nx-search input::-webkit-search-cancel-button, .nx-search input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
 .nx-search input:focus { outline: none; border-color: rgba(var(--accent-primary-rgb), 0.7); background: var(--surface-strong); }
 .nx-search .nx-search-icon { position: absolute; left: 15px; top: 11px; color: var(--text-faint); pointer-events: none; }
 .nx-search kbd { position: absolute; right: 12px; top: 11px; font: 600 11px var(--font-mono); padding: 3px 7px; border-radius: 6px; border: 1px solid var(--border-strong); color: var(--text-faint); pointer-events: none; }
@@ -624,9 +625,8 @@ input, textarea, [contenteditable='true'], [data-selectable] { user-select: text
 .nx-lyric[data-gone='true'] { pointer-events: none; visibility: hidden; transition: opacity 420ms var(--ease-out), visibility 0s linear 420ms; }
 :root[data-reduce-motion='true'] [data-testid='lyrics-panel'] .nx-lyric { animation: none !important; transition-duration: 0ms !important; }
 [data-testid='lyrics-panel'][data-align='center'] .nx-lyric { text-align: center; transform-origin: center center; }
-[data-testid='lyrics-panel'][data-case='upper'] .nx-lyric { text-transform: uppercase; letter-spacing: 0.4px; }
-[data-testid='lyrics-panel'][data-case='lower'] .nx-lyric { text-transform: lowercase; }
-[data-testid='lyrics-panel'][data-case='capitalize'] .nx-lyric { text-transform: capitalize; }
+/* The letter case itself is applied to the text in code (lyrics-case.ts), so it works whatever case the lyrics were written in. */
+[data-testid='lyrics-panel'][data-case='upper'] .nx-lyric { letter-spacing: 0.4px; }
 [data-testid='lyrics-panel'][data-case='small-caps'] .nx-lyric { font-variant-caps: all-small-caps; letter-spacing: 1px; }
 [data-testid='lyrics-panel'][data-font='serif'] .nx-lyric { font-family: Georgia, 'Noto Serif', 'Times New Roman', serif; font-weight: 700; }
 [data-testid='lyrics-panel'][data-font='rounded'] .nx-lyric { font-family: 'Nunito', 'Varela Round', 'Segoe UI', system-ui, sans-serif; }
@@ -673,7 +673,7 @@ input, textarea, [contenteditable='true'], [data-selectable] { user-select: text
 .nx-lyric[data-rtl='true'] .nx-lyric-fill { background-image: linear-gradient(270deg, #fff var(--p, 0%), rgba(255,255,255,.5) calc(var(--p, 0%) + 1%)); }
 [data-testid='lyrics-panel'][data-anim='karaoke'] .nx-lyric[data-rtl='true'] .nx-lyric-fill { background-image: linear-gradient(270deg, #fff 0%, color-mix(in srgb, var(--accent-highlight) 55%, #fff) calc(var(--p, 0%) - 6%), var(--accent-highlight) var(--p, 0%), rgba(255,255,255,.34) calc(var(--p, 0%) + 3%)); }
 [data-testid='lyrics-panel'][data-align='center'] .nx-lyric[data-rtl='true'] { text-align: center; transform-origin: center center; }
-[data-testid='lyrics-panel'][data-case] .nx-lyric[data-rtl='true'] { text-transform: none; }
+[data-testid='lyrics-panel'][data-case] .nx-lyric[data-rtl='true'] { text-transform: none; font-variant-caps: normal; }
 .nx-srow [dir='auto'], .nx-studio-text { unicode-bidi: plaintext; }
 .nx-studio-linetools { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .nx-studio-linetools .nx-input { flex: 1 1 260px; min-width: 200px; }
@@ -710,7 +710,13 @@ input, textarea, [contenteditable='true'], [data-selectable] { user-select: text
 /* Art / Lyrics / Visual: the columns glide to their new widths, the cover resizes smoothly, and the lyrics or the spectrum fade in. */
 .nx-np-stage { transition: grid-template-columns var(--dur-slow) var(--ease-out); }
 .nx-np-cover { transition: width var(--dur-slow) var(--ease-out); }
-[data-testid='lyrics-panel'], .nx-np-spectrum { animation: nx-swap 420ms var(--ease-out) backwards; }
+[data-testid='lyrics-panel'] { animation: nx-swap 420ms var(--ease-out) backwards; }
+/* The spectrum is a new element for every view and waits for the columns to finish gliding, so the old small strip never flashes while switching. */
+.nx-np-spectrum { animation: nx-swap 420ms var(--ease-out) var(--dur-slow) backwards; }
+/* The top bar steps aside when idle (opacity only: it stays in the page for keyboard and screen readers) and returns on hovering the top edge. */
+.nx-np-top { transition: opacity 360ms var(--ease-out), transform 360ms var(--ease-out); }
+.nx-np-top[data-shown='false'] { opacity: 0; transform: translate3d(0, -10px, 0); }
+:root[data-reduce-motion='true'] .nx-np-top { transition: none; }
 @keyframes nx-swap { from { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.985); } to { opacity: 1; transform: none; } }
 .nx-np-art { transition: opacity 700ms var(--ease-out), filter var(--dur-slow) var(--ease-out); }
 

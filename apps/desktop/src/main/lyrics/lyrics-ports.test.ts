@@ -31,16 +31,14 @@ describe('pinned fetch', () => {
 });
 
 describe('writeLrcAtomic', () => {
-  it('writes a new file, then backs the old one up on the next write', async () => {
+  it('writes a new file, then overwrites that same file (no backup or extra file)', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nova-lrc-'));
     const target = path.join(dir, 'a.lrc');
     await writeLrcAtomic(target, new TextEncoder().encode('one'));
     expect(fs.readFileSync(target, 'utf8')).toBe('one');
-    expect(fs.existsSync(`${target}.bak`)).toBe(false);
     await writeLrcAtomic(target, new TextEncoder().encode('two'));
     expect(fs.readFileSync(target, 'utf8')).toBe('two');
-    expect(fs.readFileSync(`${target}.bak`, 'utf8')).toBe('one');
-    expect(fs.readdirSync(dir).sort()).toEqual(['a.lrc', 'a.lrc.bak']);
+    expect(fs.readdirSync(dir)).toEqual(['a.lrc']);
     fs.rmSync(dir, { recursive: true });
   });
 });

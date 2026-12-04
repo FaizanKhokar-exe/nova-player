@@ -1,6 +1,6 @@
 # RAAG Player 2 — Software Documentation
 
-Version 0.22.0 · for the owner / future contributors · written so we can sit down and decide **what to build next**.
+Version 0.23.0 · for the owner / future contributors · written so we can sit down and decide **what to build next**.
 
 > Honesty box: the app has been built and tested on **Linux (automated tests, a virtual display, synthetic audio)**. It has **not been run on a real Windows machine by a person**, the installer is **unsigned**, and **timing/beat quality on real music has never been measured** — only on synthetic signals. Sections marked ⚠ say where that matters.
 
@@ -126,6 +126,8 @@ Local only. Network: (1) lyrics search to `lrclib.net` (host-pinned, HTTPS, no r
 | Last.fm scrobbling | social | S–M | needs account/keys |
 
 ## 11. Version history (short)
+
+0.23.0 Polish: beat particles stay spread (home columns + leash, middle never empty), Now Playing top bar hides when idle and returns on hovering the top edge, no native × in search, cover is not beat-driven, no spectrum flash switching to Visualizer, lyrics letter case works on any source case (`app/lyrics-case.ts`), Lyric Studio rewrites the SAME `.lrc` (no `.bak`/second file), opening a song from the system retries until the player plays it.
 
 0.22.0 RAAG rebrand: new name, emblem, wordmark, icons, installer sidebar, About page, once-per-version intro animation (`brand/`, `packages/ui/src/brand/`, `@nova/shared` `brand.ts`); the profile folder `%APPDATA%\\Nova Player`, app id, `nova.db`, storage keys and the update channel are deliberately unchanged (`main/legacy-profile.ts`). Also: one-click Check & download, differential-size-only display, What's new, lazy Settings / Lyric Studio, sideways-scroll fix.
 

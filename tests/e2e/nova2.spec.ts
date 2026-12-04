@@ -533,6 +533,37 @@ test('the .lrc attach/remove control lives only in the player bar', async () => 
 
 /* ---------------------------------- v0.11.3 ---------------------------------- */
 
+test('Now Playing: the top bar steps aside when idle, returns on hovering the top edge, and switching to Visualizer never flashes the small spectrum', async () => {
+  const { app, window } = await openApp();
+  await playRow(window, 'Alpha');
+  await waitPlaying(window);
+  await window.getByRole('button', { name: 'Open Now Playing' }).first().click();
+  const top = window.getByTestId('np-top');
+  await expect(top).toHaveAttribute('data-shown', 'true');
+  await window.mouse.move(600, 400);
+  await expect(top).toHaveAttribute('data-shown', 'false', { timeout: 9_000 });
+  await window.mouse.move(600, 30);
+  await expect(top).toHaveAttribute('data-shown', 'true');
+  // Visualizer: the spectrum is a fresh element that fades in only after the layout has settled (no flash of the small strip).
+  await window.mouse.move(600, 400);
+  const opacities = await window.evaluate(async () => {
+    const seen: number[] = [];
+    (document.querySelector('[data-testid="np-mode-art"]') as HTMLElement).click();
+    const end = performance.now() + 360;
+    while (performance.now() < end) {
+      const el = document.querySelector('[data-testid="np-spectrum"]');
+      if (el !== null && document.querySelector('[data-testid="now-playing"]')?.getAttribute('data-layout') === 'art') seen.push(Number(getComputedStyle(el).opacity));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    }
+    return seen;
+  });
+  const hiddenFor = opacities.findIndex((value) => value > 0.02);
+  expect(opacities.length).toBeGreaterThan(5);
+  expect(hiddenFor === -1 ? opacities.length : hiddenFor).toBeGreaterThan(5); // invisible while the columns glide, then fades in
+  await expect(window.getByTestId('np-spectrum')).toBeVisible();
+  await app.close();
+});
+
 test('opening an audio file with RAAG Player (a launch argument) plays that song - already in the library', async () => {
   const first = await openApp();
   await first.app.close();
@@ -684,7 +715,7 @@ test('Lyric Studio: pasted words in Urdu and Hindi work, an unsaved timing asks 
   await app.close();
 });
 
-test('Lyric Studio: a song that already has lyrics can be re-opened to fix or redo the timing; the old .lrc is kept as .bak', async () => {
+test('Lyric Studio: a song that already has lyrics can be re-opened to fix or redo the timing; the same .lrc is rewritten in place (no extra file)', async () => {
   const mine = placeLyrics(box, 'Alpha', 'basic.lrc');
   const original = fs.readFileSync(mine, 'utf8');
   const { app, window } = await openApp();
@@ -700,7 +731,8 @@ test('Lyric Studio: a song that already has lyrics can be re-opened to fix or re
   await expect(window.getByTestId('studio-time').first()).not.toHaveText(before);
   await window.getByTestId('studio-save').click();
   await expect(window.getByTestId('studio-save-result')).toContainText('Saved', { timeout: 10_000 });
-  expect(fs.readFileSync(`${mine}.bak`, 'utf8')).toBe(original);
+  expect(fs.existsSync(`${mine}.bak`)).toBe(false);
+  expect(fs.readdirSync(path.dirname(mine)).filter((f) => /\.(lrc|bak|nova-tmp)$/i.test(f))).toEqual([path.basename(mine)]);
   expect(fs.readFileSync(mine, 'utf8')).not.toBe(original);
   // "estimate again" is offered too
   await window.getByTestId('studio-back').click();

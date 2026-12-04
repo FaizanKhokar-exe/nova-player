@@ -105,7 +105,7 @@ it on Windows.
 ## Publishing an update (free, GitHub Releases)
 
 1. Bump `version` in `apps/desktop/package.json` (e.g. 0.21.1) and push.
-2. Tag it: `git tag v0.21.1 && git push origin v0.21.1`.
+2. Tag it: `git tag v0.23.0 && git push origin v0.23.0`.
 3. The *Windows installer* workflow builds and attaches `Nova-Player-Setup-0.21.1.exe`, its `.blockmap` and `latest.yml` to the Release.
 4. Installed apps (Settings -> Updates, or the automatic check ~8 s after launch) see the new `latest.yml`, show a notice and the size (installer size as an upper bound; the real, usually much smaller, update size once the download starts), download on click and install on "Restart & update" (an on-screen *Updating…* overlay appears, then the app closes and reopens by itself).
 
@@ -155,6 +155,7 @@ On a clean Windows 10/11 x64 machine or VM:
 - [ ] Settings: Light/Dark switch, the accent follows the cover of the playing track, fixed swatches work, choices survive a relaunch.
 - [ ] v0.17.0: Settings shows a section list on the left (tabs when the window is narrow); the window can be made as narrow as ~560 px without sideways scrolling; sidebar has no playlist list/Add/Scan, the accent bar glides between pages; Songs header has Play, Shuffle, Add folder, Scan.
 - [ ] v0.21.1 updates: publish a release newer than the installed one; Settings -> Updates -> *Check & download update* finds and downloads it in ONE click; the size shown is the small update size (not ~113 MB) and *What's new* shows the release text; *Restart & update* installs only on your click.
+- [ ] v0.23.0: dense beats in Lyrics Mode keep particles spread (middle not empty); Now Playing top bar fades after ~4 s and returns on hovering the top edge; search shows no native ×; cover does not pulse; Now Playing -> Visualizer shows no small spectrum flash; Letter case (CAPS / small / Title Case) works on lyrics written in any case; Lyric Studio -> Save rewrites the existing .lrc (no .bak, no 2nd file); Explorer *Open with RAAG Player* (app closed AND already open) plays exactly that song.
 - [ ] v0.21.1 lyrics buttons: on a song without lyrics, *Create synced lyrics…* and *Attach a .lrc file…* look identical in size and style.
 - [ ] v0.17.0: Lyrics Mode shows soft floating particles; *Jump to now* appears after scrolling away and returns smoothly.
 - [ ] v0.17.0 update (needs a real newer release): size shown before download, progress with real size, *Restart & update* shows the overlay and the app reopens as the new version.

@@ -511,11 +511,10 @@ describe('v0.12.0: saveLrc (Lyric Studio)', () => {
     };
   }
   const diskWriter = async (target: string, bytes: Uint8Array): Promise<void> => {
-    if (fs.existsSync(target)) fs.copyFileSync(target, `${target}.bak`);
     fs.writeFileSync(target, bytes);
   };
 
-  it('writes <song>.lrc beside the audio, keeps the old one as .bak, and stores it in the app with its source', async () => {
+  it('writes <song>.lrc beside the audio over the existing file (no .bak), and stores it in the app with its source', async () => {
     kit.addRoot('music');
     const track = kit.addTrack('music/song.mp3');
     const old = write('music/song.lrc', '[00:09.00]old\n');
@@ -523,7 +522,7 @@ describe('v0.12.0: saveLrc (Lyric Studio)', () => {
     const result = await sidecars({ attachedLyrics, writeFile: diskWriter }).saveLrc(track.id, NEW_LRC);
     expect(result).toEqual({ outcome: 'saved-beside' });
     expect(fs.readFileSync(old, 'utf8')).toBe(NEW_LRC);
-    expect(fs.readFileSync(`${old}.bak`, 'utf8')).toBe('[00:09.00]old\n');
+    expect(fs.existsSync(`${old}.bak`)).toBe(false);
     expect(attachedLyrics.rows.get(track.id)).toEqual({ text: NEW_LRC, source: old });
     expect(await sidecars({ attachedLyrics, writeFile: diskWriter }).getLyrics(track.id)).toMatchObject({ status: 'found', attached: true });
   });

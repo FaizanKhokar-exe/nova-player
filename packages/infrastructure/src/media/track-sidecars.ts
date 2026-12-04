@@ -120,7 +120,7 @@ export interface TrackSidecars {
   attachArtworkFromFile(trackId: string, filePath: string): Promise<AttachArtworkResult>;
   /**
    * Saves a finished timed lyrics text for the track (v0.12.0): parsed first (no timed line = `invalid`), then written
-   * beside the audio file as `<song>.lrc` - atomically, an existing file kept as `<song>.lrc.bak` - ONLY when that
+   * over the song's EXISTING lyrics file (`<song>.lrc`, or `<song>.LRC`) in place, atomically, or as a new `<song>.lrc` when there is none - never a second file - ONLY when that
    * place resolves inside the track's registered root; otherwise (or when writing fails) it is stored in the app only.
    * @throws TrackSidecarError `invalid-id` | `track-not-found`.
    */
@@ -141,7 +141,7 @@ export interface TrackSidecarsDependencies {
   readonly attachedLyrics?: AttachedLyricsStore;
   /** Pictures attached by hand. */
   readonly customCovers?: CustomCoverStore;
-  /** Writes `bytes` to `target` atomically (temp file + rename), first copying an existing `target` to `${target}.bak`. Without it lyrics are saved in the app only. */
+  /** Writes `bytes` to `target` atomically (temp file + rename), replacing the same file. Without it lyrics are saved in the app only. */
   readonly writeFile?: (target: string, bytes: Uint8Array) => Promise<void>;
 }
 
@@ -291,7 +291,17 @@ export function createTrackSidecars(dependencies: TrackSidecarsDependencies): Tr
       const bytes = new TextEncoder().encode(lrcText);
       if (bytes.length > MAX_LYRICS_BYTES) return { outcome: 'too-large' };
       if (parseLyrics(lrcText).lines.length === 0) return { outcome: 'invalid' };
-      const target = `${stripExtension(located.filePath)}.lrc`;
+      // The song's own lyrics file is rewritten in place: whichever of <song>.lrc / <song>.LRC exists is the one used, so a second file never appears.
+      let target = `${stripExtension(located.filePath)}.lrc`;
+      for (const candidate of [`${stripExtension(located.filePath)}.lrc`, `${stripExtension(located.filePath)}.LRC`]) {
+        try {
+          await fileSystem.realPath(candidate);
+          target = candidate;
+          break;
+        } catch (error) {
+          if (!(error instanceof FileSystemError)) throw error;
+        }
+      }
       let beside = false;
       if (writeFile !== undefined) {
         try {
