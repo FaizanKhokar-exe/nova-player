@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import type { LyricLineDto } from '@nova/shared';
 import { activeLyricIndex, lyricSeekMs } from '../nowplaying/lyric-sync.js';
 import { useNowPlaying, useNowPlayingStoreApi } from '../nowplaying/NowPlayingStoreProvider.js';
+import { useScrubMs } from './scrub.js';
 import { usePlaybackPositionSelector, usePlaybackStore } from '../playback/PlaybackStoreProvider.js';
 import { Icon } from '../theme/Icon.js';
 import { usePrefs, useServices } from './services.js';
@@ -77,7 +78,12 @@ export function Lyrics() {
   const font = usePrefs((s) => s.lyricsFont);
   const speed = usePrefs((s) => s.speed);
   const lines = lyrics.lines;
-  const activeIndex = usePlaybackPositionSelector((positionMs) => activeLyricIndex(lines, positionMs) ?? -1);
+  const storeIndex = usePlaybackPositionSelector((positionMs) => activeLyricIndex(lines, positionMs) ?? -1);
+  const scrubMs = useScrubMs();
+  // A live clock (position reports are only ~4 per second): the line changes exactly on its time, follows the seek thumb while it is dragged, and the closing fade knows when the song has sung its last line.
+  const [live, setLive] = useState<{ track: string | undefined; index: number } | undefined>(undefined);
+  const [ended, setEnded] = useState(false);
+  const activeIndex = scrubMs !== undefined ? (activeLyricIndex(lines, scrubMs) ?? -1) : live !== undefined && live.track === trackId && playing ? live.index : storeIndex;
 
   const scroller = useRef<HTMLDivElement | null>(null);
 
@@ -155,6 +161,50 @@ export function Lyrics() {
   }, [detached, measure]);
   useEffect(() => () => cancelAnimationFrame(measureFrame.current), []);
 
+  // The ticker: runs while music plays or the thumb is dragged (and once on every position report otherwise).
+  const detachedRef = useRef(false);
+  useEffect(() => {
+    detachedRef.current = detached;
+  }, [detached]);
+  useEffect(() => {
+    if (lines.length === 0) return;
+    const positions = playback.getState().positionStore;
+    let base = { positionMs: positions.getState().positionMs, at: performance.now() };
+    const last = lines[lines.length - 1];
+    const finishedAfterMs = last === undefined ? Infinity : last.timeMs + singDurationMs(last.text, 6_000) + 1_800;
+    let frame = 0;
+    const tick = (): void => {
+      frame = 0;
+      const isPlaying = playback.getState().engine.playing;
+      const now = scrubMs ?? (isPlaying ? base.positionMs + (performance.now() - base.at) * speed : base.positionMs);
+      const index = activeLyricIndex(lines, now) ?? -1;
+      setLive((previous) => (previous !== undefined && previous.index === index && previous.track === trackId ? previous : { track: trackId, index }));
+      setEnded(now >= finishedAfterMs);
+      // Between two lines the list drifts on towards the next one (it arrives as that line starts), instead of waiting and jumping.
+      const line = lines[index];
+      const next = lines[index + 1];
+      if (!detachedRef.current && index >= 0 && line !== undefined && next !== undefined && (isPlaying || scrubMs !== undefined)) {
+        const from = rowTop(index);
+        const to = rowTop(index + 1);
+        if (from !== undefined && to !== undefined) {
+          const progress = Math.max(0, Math.min(1, (now - line.timeMs) / Math.max(1, next.timeMs - line.timeMs)));
+          const eased = Math.max(0, (progress - 0.6) / 0.4);
+          scrollToTop(from + (to - from) * eased * eased * (3 - 2 * eased), false);
+        }
+      }
+      if (isPlaying || scrubMs !== undefined) frame = requestAnimationFrame(tick);
+    };
+    const stop = positions.subscribe((s) => {
+      base = { positionMs: s.positionMs, at: performance.now() };
+      if (frame === 0) tick();
+    });
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+      stop();
+    };
+  }, [lines, playback, speed, playing, scrubMs, trackId, rowTop, scrollToTop]);
+
   // The sweep: --p (0..100%) on the sung line, advanced every frame between the ~4 Hz position reports.
   useEffect(() => {
     if (activeIndex < 0 || document.documentElement.dataset['reduceMotion'] === 'true') return;
@@ -222,7 +272,7 @@ export function Lyrics() {
   else if (lyrics.availability === 'unreadable') body = <div className="nx-lyrics-empty" data-testid="lyrics-unreadable"><span>This lyrics file couldn’t be read.</span>{attach}</div>;
   else {
     body = (
-      <div key={trackId} ref={scroller} className="nx-lyrics" role="list" aria-label="Lyrics" data-testid="lyrics-list" onWheel={detach} onTouchMove={detach} onKeyDown={onKeyScroll} onScroll={onScroll}>
+      <div key={trackId} ref={scroller} className="nx-lyrics" role="list" aria-label="Lyrics" data-testid="lyrics-list" data-ended={ended ? 'true' : undefined} onWheel={detach} onTouchMove={detach} onKeyDown={onKeyScroll} onScroll={onScroll}>
         {lines.map((line, index) => (
           <Line key={`${index}-${line.timeMs}`} line={line} index={index} distance={activeIndex < 0 ? index + 1 : index - activeIndex} active={index === activeIndex} depthBlur={depthBlur} sung={sung} reveal={detached} singMs={singDurationMs(line.text, (lines[index + 1]?.timeMs ?? line.timeMs + 6_000) - line.timeMs)} onSeek={onSeek} />
         ))}

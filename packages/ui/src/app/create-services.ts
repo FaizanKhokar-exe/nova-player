@@ -54,6 +54,22 @@ export function createAppServices(bridge: NovaBridge, audio: AudioLike & AudioEl
   ui.subscribe(syncBeats);
   prefs.subscribe(syncBeats);
   const visuals = createVisualBus({ engine, beats });
+  const collections = createCollectionsStore(bridge);
+  // "Recently played" follows the music in real time: a song enters the history once it has played ~5 s (HISTORY_MIN_PLAYED_MS in main), so the list is re-read just after that, and again when playback pauses or stops.
+  let historyTimer: ReturnType<typeof setTimeout> | undefined;
+  const refreshHistorySoon = (delayMs: number): void => {
+    if (historyTimer !== undefined) clearTimeout(historyTimer);
+    historyTimer = setTimeout(() => void collections.getState().loadHistory(), delayMs);
+  };
+  let lastTrack: string | undefined;
+  let wasPlaying = false;
+  playback.subscribe((state) => {
+    const track = state.session?.current?.track.id;
+    if (track !== undefined && track !== lastTrack) refreshHistorySoon(5_800);
+    lastTrack = track;
+    if (wasPlaying && !state.engine.playing) refreshHistorySoon(400);
+    wasPlaying = state.engine.playing;
+  });
   return {
     bridge,
     library,
@@ -61,7 +77,7 @@ export function createAppServices(bridge: NovaBridge, audio: AudioLike & AudioEl
     nowPlaying,
     theme: createThemeStore(),
     prefs,
-    collections: createCollectionsStore(bridge),
+    collections,
     wallpaper: createWallpaperStore(bridge),
     audioControls,
     engine,

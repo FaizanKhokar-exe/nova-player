@@ -366,7 +366,7 @@ export function ToastLayer() {
   const show = useCallback((next: Toast): void => {
     setToast(next);
     if (timer.current !== undefined) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setToast(undefined), next.tone === 'error' ? 5_000 : 2_800);
+    timer.current = setTimeout(() => setToast(undefined), next.tone === 'error' ? 5_000 : Math.min(9_000, Math.max(2_800, next.text.length * 70)));
   }, []);
 
   useEffect(() => {

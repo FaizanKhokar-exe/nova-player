@@ -519,6 +519,7 @@ export function createPlaybackStore(bridge: NovaBridge, audio: AudioLike, option
         // queue rules with the real position, and Previous keeps the restart threshold).
         bridge.subscribe('shell:command', (event) => {
           if (event.command === 'play-track') void get().playTrack(event.trackId);
+          else if (event.command === 'not-in-library') set({ notice: `“${event.name}” isn’t in your RAAG library yet. Add its folder from Home (Add music folder) and it will play right here.` });
           else if (event.command === 'toggle-play') get().togglePlay();
           else if (event.command === 'next') void get().next();
           else if (event.command === 'previous') void get().previous();

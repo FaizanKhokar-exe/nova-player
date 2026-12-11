@@ -8,7 +8,7 @@ import { EQ_BANDS, EQ_PRESETS, clampDb } from '../audio/eq-presets.js';
  * and behaves well without touching Settings.
  */
 
-export type VisualizerStyle = 'bars' | 'wave' | 'ring';
+export type VisualizerStyle = 'bars' | 'wave';
 /** Low / Medium / High, used for the Lyrics Mode particle intensity and density. */
 export type ParticleLevel = 'low' | 'medium' | 'high';
 export type PerformanceMode = 'auto' | 'high' | 'balanced' | 'low';
@@ -173,7 +173,7 @@ function sanitize(raw: unknown): Prefs {
     eqEnabled: p.eqEnabled === true,
     eqGains: gains,
     speed: typeof p.speed === 'number' ? snapSpeed(p.speed) : DEFAULT_PREFS.speed,
-    visualizer: oneOf(p.visualizer, ['bars', 'wave', 'ring'], DEFAULT_PREFS.visualizer),
+    visualizer: oneOf(p.visualizer, ['bars', 'wave'], DEFAULT_PREFS.visualizer),
     dockSpectrum: typeof p.dockSpectrum === 'boolean' ? p.dockSpectrum : DEFAULT_PREFS.dockSpectrum,
     performance: oneOf(p.performance, ['auto', 'high', 'balanced', 'low'], DEFAULT_PREFS.performance),
     wallpaperEnabled: typeof p.wallpaperEnabled === 'boolean' ? p.wallpaperEnabled : DEFAULT_PREFS.wallpaperEnabled,

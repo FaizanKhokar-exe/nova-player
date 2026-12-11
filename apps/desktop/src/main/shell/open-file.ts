@@ -5,8 +5,9 @@ import path from 'node:path';
  * instance as a second launch); this turns that path into "play this track":
  *  1. the file must be a supported audio file that exists;
  *  2. if the library already has it, that track plays;
- *  3. otherwise its folder is added to the library (an explicit user action: they chose to open a file from there), scanned,
- *     and the track plays as soon as the scan has found it.
+ *  3. if it sits in a library folder the library has not scanned yet, that folder is rescanned and the track plays;
+ *  4. otherwise (v0.24.0) it is NOT played and no folder is added behind the user's back: the outcome is 'not-in-library' and the
+ *     player tells the user to add the folder.
  * Electron-free (everything is injected), so the rules are unit-tested. The renderer never sees the path: it is only told which track to play.
  */
 
@@ -21,7 +22,7 @@ export interface OpenFileLibrary {
   onceScanFinished(listener: () => void): () => void;
 }
 
-export type OpenOutcome = 'playing' | 'added-folder' | 'not-audio' | 'missing' | 'not-found' | 'failed';
+export type OpenOutcome = 'playing' | 'not-in-library' | 'not-audio' | 'missing' | 'not-found' | 'failed';
 
 export interface FileOpenerDependencies {
   readonly library: OpenFileLibrary;
@@ -30,6 +31,8 @@ export interface FileOpenerDependencies {
   readonly resolveFile: (filePath: string) => Promise<string | undefined>;
   /** Tell the player to play this track. Returns whether it was delivered. */
   readonly play: (trackId: string) => boolean;
+  /** Tell the user the file is not in the library (only its display name). */
+  readonly notInLibrary: (name: string) => void;
   /** Bring the window forward. */
   readonly show: () => void;
   readonly caseInsensitive: boolean;
@@ -43,7 +46,7 @@ export function audioPathFromArgs(args: readonly string[], isAudioFile: (fileNam
 }
 
 export function createFileOpener(dependencies: FileOpenerDependencies): { open(rawPath: string): Promise<OpenOutcome> } {
-  const { library, isAudioFile, resolveFile, play, show, caseInsensitive, log } = dependencies;
+  const { library, isAudioFile, resolveFile, play, show, notInLibrary, caseInsensitive, log } = dependencies;
   const scanTimeoutMs = dependencies.scanTimeoutMs ?? 120_000;
   const norm = (value: string): string => (caseInsensitive ? path.resolve(value).toLowerCase() : path.resolve(value));
   const find = (real: string): string | undefined => {
@@ -76,19 +79,22 @@ export function createFileOpener(dependencies: FileOpenerDependencies): { open(r
         const known = find(real);
         if (known !== undefined) return play(known) ? 'playing' : 'failed';
 
-        // Not in the library yet: its folder joins it (or, if the folder is already a library folder, it is rescanned), then it plays.
+        // Not known yet: if a library folder covers it, that folder is rescanned (new file); if none does, the user is told what to do.
         const roots = await library.listRoots();
         const covering = roots.find((root) => inside(root.path, real));
         if (library.scanning()) await waitForScan();
         const again = find(real);
         if (again !== undefined) return play(again) ? 'playing' : 'failed';
-        const root = covering ?? (await library.addRoot(path.dirname(real)));
+        if (covering === undefined) {
+          notInLibrary(path.basename(real));
+          return 'not-in-library';
+        }
         const finished = waitForScan();
-        library.startScan({ rootId: root.id });
+        library.startScan({ rootId: covering.id });
         await finished;
         const added = find(real);
         if (added === undefined) return 'not-found';
-        return play(added) ? (covering === undefined ? 'added-folder' : 'playing') : 'failed';
+        return play(added) ? 'playing' : 'failed';
       } catch (error) {
         log('[nova] could not open the file:', error);
         return 'failed';

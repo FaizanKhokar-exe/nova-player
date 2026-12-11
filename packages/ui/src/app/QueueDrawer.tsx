@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { QueueItemDto } from '@nova/shared';
 import { formatDuration, plural } from '../library/format.js';
 import { usePlaybackStore } from '../playback/PlaybackStoreProvider.js';
@@ -14,6 +14,8 @@ export function QueueDrawer() {
   const session = usePlaybackStore((s) => s.session);
   const playing = usePlaybackStore((s) => s.engine.playing);
   const [dragFrom, setDragFrom] = useState<QueueItemDto | undefined>(undefined);
+  const [dragOver, setDragOver] = useState<{ position: number; side: 'above' | 'below' } | undefined>(undefined);
+  const list = useRef<HTMLDivElement | null>(null);
   const act = playback.getState();
 
   const queueWindow = queue.window;
@@ -26,6 +28,16 @@ export function QueueDrawer() {
   const hiddenBefore = queueWindow?.offset ?? 0;
   const hiddenAfter = queueWindow === undefined ? 0 : Math.max(0, queueWindow.total - (queueWindow.offset + queueWindow.items.length));
 
+  const currentTrackId = current?.track.id;
+  // Opening the drawer (or a new song starting) brings the playing row into view.
+  useEffect(() => {
+    if (!open) return;
+    const frame = requestAnimationFrame(() => list.current?.querySelector('[data-current="true"]')?.scrollIntoView({ block: 'center', behavior: 'auto' }));
+    return () => cancelAnimationFrame(frame);
+  }, [open, currentTrackId]);
+  const remainingSeconds = upcoming.reduce((sum, item) => sum + (item.track.durationSeconds ?? 0), 0);
+  const remaining = remainingSeconds >= 3_600 ? `${Math.floor(remainingSeconds / 3_600)} h ${Math.round((remainingSeconds % 3_600) / 60)} min` : `${Math.max(1, Math.round(remainingSeconds / 60))} min`;
+
   const row = (item: QueueItemDto, kind: 'earlier' | 'current' | 'upcoming') => (
     <div
       key={`${item.position}-${item.track.id}`}
@@ -37,17 +49,28 @@ export function QueueDrawer() {
       data-current={kind === 'current' ? 'true' : undefined}
       data-past={kind === 'earlier' ? 'true' : undefined}
       aria-current={kind === 'current' ? 'true' : undefined}
+      data-dragging={dragFrom?.position === item.position ? 'true' : undefined}
+      data-over={dragOver?.position === item.position ? dragOver.side : undefined}
       draggable
       onDragStart={() => setDragFrom(item)}
-      onDragOver={(event) => event.preventDefault()}
+      onDragOver={(event) => {
+        event.preventDefault();
+        const box = event.currentTarget.getBoundingClientRect();
+        const side = event.clientY < box.top + box.height / 2 ? 'above' : 'below';
+        setDragOver((previous) => (previous?.position === item.position && previous.side === side ? previous : { position: item.position, side }));
+      }}
       onDrop={(event) => {
         event.preventDefault();
         const from = dragFrom;
         setDragFrom(undefined);
+        setDragOver(undefined);
         if (from !== undefined && from.position !== item.position) void act.moveQueueItem(from.position, from.track.id, item.position);
       }}
-      onDragEnd={() => setDragFrom(undefined)}
+      onDragEnd={() => { setDragFrom(undefined); setDragOver(undefined); }}
     >
+      <span className="nx-qrow-lead" aria-hidden="true">
+        {kind === 'current' ? <span className="nx-qbars" data-playing={playing ? 'true' : 'false'}><i /><i /><i /></span> : <span className="nx-qnum">{item.position + 1}</span>}
+      </span>
       <Cover trackId={item.track.id} seed={item.track.album ?? item.track.title} size="sm" label="" className="" />
       <button type="button" data-testid="queue-play" aria-label={`Play ${item.track.title} from the queue`} onClick={() => void act.playQueueItem(item.position, item.track.id)} style={{ all: 'unset', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
         <span className="nx-ellipsis nx-text" dir="auto" style={{ fontWeight: 600, color: kind === 'current' ? 'var(--accent-primary)' : undefined }} data-testid="queue-title">{item.track.title}</span>
@@ -74,8 +97,9 @@ export function QueueDrawer() {
         <>
           {hiddenBefore > 0 && <span className="nx-faint" style={{ padding: '4px 8px', fontSize: 12.5 }} data-testid="queue-earlier-count">{plural(hiddenBefore, 'earlier song')} not shown</span>}
           {earlier.map((item) => row(item, 'earlier'))}
+          {current !== undefined && <div className="nx-queue-section"><span>Now playing</span></div>}
           {current !== undefined && row(current, 'current')}
-          <div className="nx-nav-label" style={{ paddingLeft: 8 }}>Up next</div>
+          <div className="nx-queue-section"><span>Up next</span>{upcoming.length > 0 && <span className="nx-faint">{plural(upcoming.length, 'song')} · {remaining}</span>}</div>
           {upcoming.length === 0 ? <span className="nx-faint" data-testid="queue-nothing-next" style={{ padding: '4px 8px' }}>Nothing after this song.</span> : upcoming.map((item) => row(item, 'upcoming'))}
           {hiddenAfter > 0 && (
             <button type="button" className="nx-btn nx-btn--small" style={{ alignSelf: 'center', margin: '10px 0' }} data-testid="queue-more" onClick={() => act.loadMoreQueue()}>Show more ({plural(hiddenAfter, 'song')})</button>
@@ -97,7 +121,7 @@ export function QueueDrawer() {
           <button type="button" className="nx-icon-btn" aria-label="Close queue" data-testid="queue-close" onClick={() => act.setQueueOpen(false)}><Icon name="close" size={20} /></button>
         </div>
       </div>
-      <div className="nx-queue-list">{body}</div>
+      <div ref={list} className="nx-queue-list">{body}</div>
     </aside>
   );
 }

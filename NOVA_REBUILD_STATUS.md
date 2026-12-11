@@ -1169,3 +1169,16 @@ Entry points: the sparkle button in the player bar (only when the playing song h
 - **Open with:** the play command is repeated until the player really has that song as current (the window may still be starting); outcomes other than playing are logged.
 - **Verified (Linux, automated):** lint, `tsc -b`, unit tests, build, e2e 117/117 (new: top bar + Visualizer switch test). **Not verified:** Windows Explorer *Open with* (the real fix target), feel of the particles, real published update.
 
+## Phase 29 - v0.24.0 (fixes batch; the big update follows)
+
+- **Buttons:** transparent border let the brand gradient tile into the border area (far colour = dot on the left edge); gradients now use `background-origin: border-box; no-repeat`.
+- **Open with:** a file outside every library folder is no longer added/played; main sends `not-in-library` (display name only) and the player shows a branded toast (`isn’t in your RAAG library yet. Add its folder from Home…`). Files inside a library folder (even unscanned) still play.
+- **Lyrics:** live clock (not the ~4 Hz position reports), line changes exactly on time, follows the seek thumb while dragging (`app/scrub.ts`), the list drifts towards the next line in the last 40% of a line, and the whole lyric block dissolves after the last line (returns on seek back).
+- **Top bar:** only mouse in the top 96 px (or Tab focus) shows it; key presses do nothing.
+- **Spectrum:** Ring removed (old saved value falls back to Bars); last frame is kept and redrawn at once when style/size changes while paused.
+- **Queue:** drop-line indicator, now-playing bars, numbers, "Now playing / Up next" sections with remaining time, auto-scroll to the playing row.
+- **Sidebar:** scrolls instead of clipping, spacing tightens at max-height 820/680/560, footer pinned.
+- **Recently played:** re-read ~5.8 s after a new song starts and when playback pauses.
+- **Verified (Linux, automated):** lint, `tsc -b`, unit tests, build, e2e 117/117. **Not verified:** Windows, feel of lyric drift/closing fade, sidebar on real small screens.
+- **Next (v0.25.0):** Home redesign, better dynamic theming, Equalizer, 8D.
+

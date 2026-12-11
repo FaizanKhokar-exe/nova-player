@@ -34,8 +34,8 @@ export const TOP_BAR_IDLE_MS = 4000;
 export const TOP_BAR_HOT_ZONE_PX = 96;
 
 /**
- * Shows the top bar for a moment, hides it after `TOP_BAR_IDLE_MS`, and shows it again whenever the pointer is in the top
- * edge, a key is pressed or focus lands in it. It never hides while the pointer or focus is inside it. Only an opacity change:
+ * Shows the top bar for a moment, hides it after `TOP_BAR_IDLE_MS`, and shows it again whenever the MOUSE is in the top
+ * edge (a touch on it counts too) or focus lands in it by Tab. Ordinary key presses (space, arrows, shortcuts) do nothing to it. It never hides while the pointer or focus is inside it. Only an opacity change:
  * the controls stay in the page (screen readers and keyboard keep working).
  */
 function useAutoHideTopBar(root: React.RefObject<HTMLDivElement | null>, bar: React.RefObject<HTMLDivElement | null>): boolean {
@@ -60,18 +60,15 @@ function useAutoHideTopBar(root: React.RefObject<HTMLDivElement | null>, bar: Re
     const onMove = (event: PointerEvent): void => {
       if (event.clientY <= TOP_BAR_HOT_ZONE_PX) wake();
     };
-    const onKey = (): void => wake();
     arm();
     element.addEventListener('pointermove', onMove);
     element.addEventListener('pointerdown', onMove);
-    window.addEventListener('keydown', onKey);
     const barElement = bar.current;
     barElement?.addEventListener('focusin', wake);
     return () => {
       if (timer !== undefined) clearTimeout(timer);
       element.removeEventListener('pointermove', onMove);
       element.removeEventListener('pointerdown', onMove);
-      window.removeEventListener('keydown', onKey);
       barElement?.removeEventListener('focusin', wake);
     };
   }, [root, bar]);
@@ -145,7 +142,7 @@ function NowPlayingLayer({ closing }: { closing: boolean }) {
         </div>
         <div style={{ display: 'flex', gap: 4 }}>
           {layout !== 'lyrics' && (
-            <button type="button" className="nx-icon-btn" aria-label={`Spectrum style: ${visualizer}`} data-testid="np-spectrum-style" onClick={() => prefs.getState().setVisualizer(visualizer === 'bars' ? 'wave' : visualizer === 'wave' ? 'ring' : 'bars')}>
+            <button type="button" className="nx-icon-btn" aria-label={`Spectrum style: ${visualizer}`} data-testid="np-spectrum-style" onClick={() => prefs.getState().setVisualizer(visualizer === 'bars' ? 'wave' : 'bars')}>
               <Icon name="bars" size={20} />
             </button>
           )}

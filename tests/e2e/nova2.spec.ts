@@ -577,15 +577,14 @@ test('opening an audio file with RAAG Player (a launch argument) plays that song
   await second.app.close();
 });
 
-test('opening a file from a folder that is not in the library adds the folder, scans it and plays the song', async () => {
+test('opening a file from a folder that is not in the library does not add the folder: the app opens and tells the user what to do', async () => {
   const other = path.join(box.sandbox, 'Downloads');
   fs.mkdirSync(other, { recursive: true });
   fs.writeFileSync(path.join(other, 'Zulu Song.wav'), artworkWavBytes(20, { title: 'Zulu Song', artist: 'Zed', album: 'Z' }));
   const { app, window } = await launchApp({ userDataDir: box.userData, extraArgs: [path.join(other, 'Zulu Song.wav')] });
-  await expect(window.getByTestId('player-title')).toHaveText('Zulu Song', { timeout: 30_000 });
-  await waitPlaying(window);
+  await expect(window.getByTestId('toasts')).toContainText(/Zulu Song.wav.*isn’t in your RAAG library yet.*Add its folder/, { timeout: 30_000 });
   await window.getByTestId('nav-songs').click();
-  await expect(window.getByTestId('track-row')).toHaveCount(1);
+  await expect(window.getByTestId('track-row')).toHaveCount(0);
   await app.close();
 });
 

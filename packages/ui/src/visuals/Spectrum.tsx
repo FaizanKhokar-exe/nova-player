@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import type { VisualFrame } from './visual-bus.js';
 import { logBars } from '../audio/beat-detector.js';
 import type { VisualizerStyle } from '../prefs/prefs-store.js';
 import { useServices } from '../app/services.js';
@@ -6,7 +7,8 @@ import { readAccents, useCanvasSize } from './canvas-utils.js';
 
 /**
  * The live audio spectrum, drawn on a canvas from the shared visual bus (one analyser read per frame for every
- * visual). `bars` = rounded log-frequency bars, `wave` = a smooth filled curve, `ring` = bars around a circle.
+ * visual). `bars` = rounded log-frequency bars, `wave` = a smooth filled curve.
+ * While nothing plays the shared loop is stopped, so the last frame is kept and redrawn at once when the style, size or theme changes: the choice always shows immediately.
  * With no real audio data (Web Audio unavailable) it shows a calm idle shimmer instead of nothing.
  * Decorative: `aria-hidden`, the player's own controls carry the meaning.
  */
@@ -14,6 +16,7 @@ export function Spectrum({ style, bars = 48, mirror = false, className }: { styl
   const { visuals } = useServices();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const size = useCanvasSize(canvasRef);
+  const lastFrame = useRef<VisualFrame | null>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -24,7 +27,7 @@ export function Spectrum({ style, bars = 48, mirror = false, className }: { styl
     let accents = readAccents();
     let frameCount = 0;
 
-    return visuals.subscribe((frame) => {
+    const draw = (frame: Pick<VisualFrame, 'bins' | 'binHz' | 'nowMs' | 'budget' | 'synthetic'>, settle: number): void => {
       const { width, height, dpr } = size.current;
       if (width < 2 || height < 2) return;
       if (frameCount++ % 30 === 0) {
@@ -37,7 +40,7 @@ export function Spectrum({ style, bars = 48, mirror = false, className }: { styl
       } else {
         logBars(frame.bins, frame.binHz, values);
       }
-      for (let i = 0; i < values.length; i += 1) {
+      for (let pass = 0; pass < settle; pass += 1) for (let i = 0; i < values.length; i += 1) {
         const target = Math.min(1, (values[i] as number) * 1.35);
         const previous = smooth[i] as number;
         smooth[i] = target > previous ? previous + (target - previous) * 0.7 : previous + (target - previous) * 0.2;
@@ -83,23 +86,15 @@ export function Spectrum({ style, bars = 48, mirror = false, className }: { styl
         context.globalAlpha = 0.85;
         context.fill();
         context.globalAlpha = 1;
-      } else {
-        const radius = Math.min(width, height) * 0.28;
-        const cx = width / 2;
-        const cy = height / 2;
-        const spokes = Math.max(24, count * 2);
-        context.lineCap = 'round';
-        context.lineWidth = Math.max(2, (Math.PI * 2 * radius) / spokes / 2);
-        for (let i = 0; i < spokes; i += 1) {
-          const value = smooth[Math.floor((i / spokes) * values.length)] as number;
-          const angle = (i / spokes) * Math.PI * 2 - Math.PI / 2;
-          const length = radius * 0.15 + value * radius * 0.9;
-          context.beginPath();
-          context.moveTo(cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius);
-          context.lineTo(cx + Math.cos(angle) * (radius + length), cy + Math.sin(angle) * (radius + length));
-          context.stroke();
-        }
       }
+    };
+
+    // Paused (or just changed): show the choice at once from the last frame the loop produced.
+    if (lastFrame.current !== null) draw(lastFrame.current, 10);
+    else draw({ bins: new Uint8Array(0), binHz: 0, nowMs: 0, budget: visuals.budget, synthetic: true }, 10); // nothing has played yet: the calm idle shape
+    return visuals.subscribe((frame) => {
+      lastFrame.current = frame;
+      draw(frame, 1);
     });
   }, [visuals, style, bars, mirror, size]);
 

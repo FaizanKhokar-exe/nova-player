@@ -1,6 +1,6 @@
 # RAAG Player 2 — Software Documentation
 
-Version 0.23.0 · for the owner / future contributors · written so we can sit down and decide **what to build next**.
+Version 0.24.0 · for the owner / future contributors · written so we can sit down and decide **what to build next**.
 
 > Honesty box: the app has been built and tested on **Linux (automated tests, a virtual display, synthetic audio)**. It has **not been run on a real Windows machine by a person**, the installer is **unsigned**, and **timing/beat quality on real music has never been measured** — only on synthetic signals. Sections marked ⚠ say where that matters.
 
@@ -126,6 +126,8 @@ Local only. Network: (1) lyrics search to `lrclib.net` (host-pinned, HTTPS, no r
 | Last.fm scrobbling | social | S–M | needs account/keys |
 
 ## 11. Version history (short)
+
+0.24.0 Fixes: gradient-dot on buttons, Open-with for a song outside the library shows a how-to message (no folder added), lyrics follow a live clock and the seek thumb while dragging + drift between lines + closing fade, Now Playing top bar reacts to the mouse only, spectrum Ring removed (Bars/Wave) and redraws at once on a style change while paused, queue polish, sidebar fits short windows, Recently played refreshes in real time.
 
 0.23.0 Polish: beat particles stay spread (home columns + leash, middle never empty), Now Playing top bar hides when idle and returns on hovering the top edge, no native × in search, cover is not beat-driven, no spectrum flash switching to Visualizer, lyrics letter case works on any source case (`app/lyrics-case.ts`), Lyric Studio rewrites the SAME `.lrc` (no `.bak`/second file), opening a song from the system retries until the player plays it.
 

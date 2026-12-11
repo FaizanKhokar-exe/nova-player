@@ -504,6 +504,11 @@ function startApplication(): void {
         return undefined;
       }
     },
+    notInLibrary: (name) => {
+      // The page may still be starting: say it once now and once more a little later (the same text shows only once).
+      appShell?.notInLibrary(name);
+      setTimeout(() => appShell?.notInLibrary(name), 3_000).unref();
+    },
     play: (trackId) => {
       const delivered = appShell?.openTrack(trackId) ?? false;
       // The window may still be starting (a cold launch, the intro, the lazy-loaded screens), and a message sent before the player
@@ -534,7 +539,7 @@ function startApplication(): void {
   void rendererReady.then(() => {
     openHandler = (filePath) =>
       void fileOpener.open(filePath).then((outcome) => {
-        if (outcome !== 'playing' && outcome !== 'added-folder') logError(`[nova] opening a file from the system: ${outcome}`, new Error(outcome));
+        if (outcome !== 'playing' && outcome !== 'not-in-library') logError(`[nova] opening a file from the system: ${outcome}`, new Error(outcome));
       });
     for (const filePath of waitingOpens.splice(0)) openHandler(filePath);
   });

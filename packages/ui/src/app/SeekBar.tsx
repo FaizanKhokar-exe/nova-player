@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNowPlaying } from '../nowplaying/NowPlayingStoreProvider.js';
+import { setScrubMs } from './scrub.js';
 import { SeekPreview } from './SeekPreview.js';
 import { formatClock } from '../library/format.js';
 import { usePlaybackPositionMs, usePlaybackStore } from '../playback/PlaybackStoreProvider.js';
@@ -38,7 +39,9 @@ export function SeekBar({ showTimes = true, className = 'nx-seek', stacked = fal
   const seekable = hasTrack && loaded && max > 0;
   const fill = seekable ? `${Math.min(100, (shown / max) * 100)}%` : '0%';
 
+  useEffect(() => () => setScrubMs(undefined), []);
   const commit = (value: number): void => {
+    setScrubMs(undefined);
     setDragMs(undefined);
     setDragging(false);
     seekMs(value);
@@ -69,7 +72,10 @@ export function SeekBar({ showTimes = true, className = 'nx-seek', stacked = fal
       }}
       onChange={(event) => {
         const value = Number(event.currentTarget.value);
-        if (dragging) setDragMs(value);
+        if (dragging) {
+          setDragMs(value);
+          setScrubMs(value); // the lyrics follow the thumb while it moves
+        }
         else commit(value); // keyboard: every step is deliberate
       }}
     />

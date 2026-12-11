@@ -22,8 +22,9 @@ function setup(options: { tracks?: { id: string; sourcePath: string }[]; roots?:
   };
   const play = vi.fn(() => true);
   const show = vi.fn();
-  const opener = createFileOpener({ library, isAudioFile: isAudio, resolveFile: async (p) => ('resolve' in options ? options.resolve : p), play, show, caseInsensitive: false, log: () => undefined, scanTimeoutMs: 500 });
-  return { opener, library, play, show };
+  const notInLibrary = vi.fn();
+  const opener = createFileOpener({ library, isAudioFile: isAudio, resolveFile: async (p) => ('resolve' in options ? options.resolve : p), play, show, notInLibrary, caseInsensitive: false, log: () => undefined, scanTimeoutMs: 500 });
+  return { opener, library, play, show, notInLibrary };
 }
 
 describe('audioPathFromArgs', () => {
@@ -42,11 +43,13 @@ describe('file opener', () => {
     expect(s.library.addRoot).not.toHaveBeenCalled();
     expect(s.show).toHaveBeenCalled();
   });
-  it('adds the folder, scans, then plays a file the library did not have', async () => {
+  it('does NOT add a folder or play a file outside every library folder: it asks the player to tell the user (display name only)', async () => {
     const s = setup({ scanFindsFile: '/dl/new.mp3' });
-    expect(await s.opener.open('/dl/new.mp3')).toBe('added-folder');
-    expect(s.library.addRoot).toHaveBeenCalledWith('/dl');
-    expect(s.play).toHaveBeenCalledWith('found-id');
+    expect(await s.opener.open('/dl/new.mp3')).toBe('not-in-library');
+    expect(s.library.addRoot).not.toHaveBeenCalled();
+    expect(s.library.startScan).not.toHaveBeenCalled();
+    expect(s.play).not.toHaveBeenCalled();
+    expect(s.notInLibrary).toHaveBeenCalledWith('new.mp3');
   });
   it('rescans (does not add a second folder) when the file sits in an existing library folder', async () => {
     const s = setup({ roots: [{ id: 'r1', path: '/music' }], scanFindsFile: '/music/sub/x.mp3' });
@@ -57,6 +60,6 @@ describe('file opener', () => {
   it('refuses non-audio and missing files, and reports a file the scan could not read', async () => {
     expect(await setup().opener.open('/x/readme.txt')).toBe('not-audio');
     expect(await setup({ resolve: undefined }).opener.open('/x/gone.mp3')).toBe('missing');
-    expect(await setup().opener.open('/x/broken.mp3')).toBe('not-found');
+    expect(await setup({ roots: [{ id: 'r9', path: '/x' }] }).opener.open('/x/broken.mp3')).toBe('not-found');
   });
 });

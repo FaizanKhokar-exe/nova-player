@@ -104,7 +104,7 @@ export function Dock() {
       <div className="nx-dock-right">
         {dockSpectrum && !npOpen && (
           <div className="nx-dock-spectrum" data-testid="dock-spectrum">
-            <Spectrum style={visualizer === 'ring' ? 'bars' : visualizer} bars={16} />
+            <Spectrum style={visualizer} bars={16} />
           </div>
         )}
         <LyricsBadge />

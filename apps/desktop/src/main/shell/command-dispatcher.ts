@@ -29,6 +29,24 @@ export function createCommandDispatcher(options: {
   };
 }
 
+/** Tells the player that an opened file is not in the library (it shows a short how-to message). Only the display name travels. */
+export function createNotInLibraryDispatcher(options: {
+  readonly target: () => CommandTarget | undefined;
+  readonly log: (message: string, error: unknown) => void;
+}): (name: string) => boolean {
+  return (name) => {
+    const target = options.target();
+    if (target === undefined || target.isDestroyed()) return false;
+    try {
+      target.send('shell:command', { command: 'not-in-library', name });
+      return true;
+    } catch (error) {
+      options.log('[nova] could not tell the player about the file:', error);
+      return false;
+    }
+  };
+}
+
 /** Tells the player to play one named track (the user opened its file from the OS). Same path as the other commands: a typed event to the renderer. */
 export function createTrackOpenDispatcher(options: {
   readonly target: () => CommandTarget | undefined;

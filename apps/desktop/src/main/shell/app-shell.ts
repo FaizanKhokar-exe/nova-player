@@ -20,6 +20,8 @@ export interface AppShell {
   dispatch(command: ShellCommand): boolean;
   /** Tell the player to play one track (the user opened its file from the OS). */
   openTrack(trackId: string): boolean;
+  /** Tell the player an opened file is not in the library (display name only). */
+  notInLibrary(name: string): boolean;
 }
 
 export function createAppShell(dependencies: {
@@ -29,8 +31,9 @@ export function createAppShell(dependencies: {
   readonly notifier: TrackNotifier;
   readonly dispatch: (command: ShellCommand) => boolean;
   readonly openTrack: (trackId: string) => boolean;
+  readonly notInLibrary: (name: string) => boolean;
 }): AppShell {
-  const { windows, tray, mediaKeys, notifier, dispatch, openTrack } = dependencies;
+  const { windows, tray, mediaKeys, notifier, dispatch, openTrack, notInLibrary } = dependencies;
   let started = false;
   let disposed = false;
 
@@ -41,6 +44,7 @@ export function createAppShell(dependencies: {
     notifier,
     dispatch,
     openTrack,
+    notInLibrary,
     start() {
       if (started || disposed) return;
       started = true;

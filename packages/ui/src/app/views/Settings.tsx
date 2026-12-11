@@ -320,7 +320,7 @@ export function SettingsView() {
       <section className="nx-card" aria-labelledby="set-perf">
         <h2 className="nx-h2" id="set-perf">Visuals &amp; performance</h2>
         <Setting title="Spectrum style">
-          <Chips<VisualizerStyle> label="Spectrum style" value={p.visualizer} options={[{ id: 'bars', label: 'Bars' }, { id: 'wave', label: 'Wave' }, { id: 'ring', label: 'Ring' }]} onChange={(value) => prefs.getState().setVisualizer(value)} />
+          <Chips<VisualizerStyle> label="Spectrum style" value={p.visualizer} options={[{ id: 'bars', label: 'Bars' }, { id: 'wave', label: 'Wave' }]} onChange={(value) => prefs.getState().setVisualizer(value)} />
         </Setting>
         <Setting title="Spectrum in the player bar"><Switch label="Spectrum in the player bar" checked={p.dockSpectrum} onChange={(value) => prefs.getState().setDockSpectrum(value)} /></Setting>
         <Setting title="Beat timing" hint="Wireless speakers and Bluetooth headphones play the sound a little late. If the Lyrics Mode particles seem early, raise this until they land with the sound.">
