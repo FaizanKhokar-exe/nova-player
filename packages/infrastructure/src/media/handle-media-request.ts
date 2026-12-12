@@ -2,10 +2,10 @@ import path from 'node:path';
 import { isPathWithin } from '../filesystem/path-policy.js';
 import { MEDIA_CORS_HEADERS, preflightResponse } from './cors.js';
 import { contentTypeForFile, type MediaAccess, type MediaDenial } from './media-access.js';
-import { parseNovaMediaUrl } from './media-url.js';
+import { parseRaagMediaUrl } from './media-url.js';
 import { serveMediaFile } from './serve-media-file.js';
 
-export interface NovaMediaRequestInfo {
+export interface RaagMediaRequestInfo {
   /** `track/<id>` for a library request (never a file path); the requested path for a spike request. */
   requestedPath: string;
   rangeHeader: string | null;
@@ -15,20 +15,20 @@ export interface NovaMediaRequestInfo {
   denial?: MediaDenial | 'invalid-url' | 'outside-allowed-roots' | 'internal-error';
 }
 
-export interface NovaMediaProtocolOptions {
+export interface RaagMediaProtocolOptions {
   /**
    * Decides which library tracks may be heard (see `createMediaAccess`). It
    * is asked on every request, against the CURRENT registered library roots.
-   * Without it, no `nova-media://track/...` request is served.
+   * Without it, no `raag-media://track/...` request is served.
    */
   mediaAccess?: MediaAccess;
   /**
-   * Phase 0 spike only: absolute directories that `nova-media://local/<path>`
+   * Phase 0 spike only: absolute directories that `raag-media://local/<path>`
    * may serve. Empty/omitted means that URL shape serves nothing. The desktop
    * app passes the test-fixtures folder in a development build only.
    */
   allowedRoots?: readonly string[];
-  onRequest?: (info: NovaMediaRequestInfo) => void;
+  onRequest?: (info: RaagMediaRequestInfo) => void;
   /**
    * Phase 8: receives an UNEXPECTED failure (a database or file-system fault that is not a normal refusal)
    * with its full detail, for the log. The caller of the protocol only ever sees a bare 500. A throwing
@@ -66,7 +66,7 @@ function refusal(status: number, reason: string): Response {
     status,
     headers: {
       'Content-Type': 'text/plain; charset=utf-8',
-      'X-Nova-Media-Denial': reason,
+      'X-RAAG-Media-Denial': reason,
       // A refusal describes the moment, not the file: the drive may be plugged back in a second
       // later. Without this Chromium's media cache replays the failure for the same URL
       // (found by the E2E "unplugged drive, then retry" scenario).
@@ -86,7 +86,7 @@ function refusal(status: number, reason: string): Response {
  * request that fails an earlier step never reaches a later one, and the file
  * system is only touched after authorization succeeded.
  */
-export async function handleNovaMediaRequest(request: Request, options: NovaMediaProtocolOptions): Promise<Response> {
+export async function handleRaagMediaRequest(request: Request, options: RaagMediaProtocolOptions): Promise<Response> {
   try {
     return await decideAndServe(request, options);
   } catch (error) {
@@ -107,9 +107,9 @@ export async function handleNovaMediaRequest(request: Request, options: NovaMedi
   }
 }
 
-async function decideAndServe(request: Request, options: NovaMediaProtocolOptions): Promise<Response> {
+async function decideAndServe(request: Request, options: RaagMediaProtocolOptions): Promise<Response> {
   const rangeHeader = request.headers.get('range');
-  const finish = (response: Response, info: Omit<NovaMediaRequestInfo, 'rangeHeader' | 'responseStatus'>): Response => {
+  const finish = (response: Response, info: Omit<RaagMediaRequestInfo, 'rangeHeader' | 'responseStatus'>): Response => {
     options.onRequest?.({ ...info, rangeHeader, responseStatus: response.status });
     return response;
   };
@@ -120,7 +120,7 @@ async function decideAndServe(request: Request, options: NovaMediaProtocolOption
     return finish(refusal(405, 'method-not-allowed'), { requestedPath: '', allowed: false });
   }
 
-  const parsed = parseNovaMediaUrl(request.url);
+  const parsed = parseRaagMediaUrl(request.url);
 
   if (parsed.kind === 'invalid') {
     return finish(refusal(400, `invalid-url:${parsed.reason}`), { requestedPath: '', allowed: false, denial: 'invalid-url' });

@@ -25,7 +25,7 @@ let music: string;
 let userData: string;
 
 test.beforeEach(() => {
-  sandbox = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'nova-e2e-shell-')));
+  sandbox = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'raag-e2e-shell-')));
   music = path.join(sandbox, 'Music');
   userData = path.join(sandbox, 'userData');
   for (const name of TITLES) writeWav(music, `Test Artist - ${name}`, 6);
@@ -41,7 +41,7 @@ function optInCloseToTray(): void {
 }
 
 const title = (page: Page) => page.getByTestId('player-title');
-const audioPaused = (page: Page): Promise<boolean> => page.evaluate(() => (document.getElementById('nova-audio') as HTMLAudioElement).paused);
+const audioPaused = (page: Page): Promise<boolean> => page.evaluate(() => (document.getElementById('raag-audio') as HTMLAudioElement).paused);
 
 async function openLibraryAndPlay(app: ElectronApplication, window: Page): Promise<void> {
   await pickFolders(app, music);
@@ -55,7 +55,7 @@ async function openLibraryAndPlay(app: ElectronApplication, window: Page): Promi
 
 const clickTrayItem = (app: ElectronApplication, id: string): Promise<void> =>
   app.evaluate((_electron, itemId) => {
-    const shell = (globalThis as unknown as { __novaShell: { tray: { menu(): ReadonlyArray<{ kind: string; id?: string; click?: () => void }> } } }).__novaShell;
+    const shell = (globalThis as unknown as { __raagShell: { tray: { menu(): ReadonlyArray<{ kind: string; id?: string; click?: () => void }> } } }).__raagShell;
     const item = shell.tray.menu().find((entry) => entry.kind === 'item' && entry.id === itemId);
     if (item?.click === undefined) throw new Error(`no tray item ${itemId}`);
     item.click();
@@ -70,7 +70,7 @@ const windowFacts = (app: ElectronApplication) =>
  * the pending first show would (correctly) bring the window back and the test would be racing the app's start-up.
  */
 const waitUntilVisible = async (app: ElectronApplication): Promise<void> => {
-  await app.evaluate(() => (globalThis as unknown as { __novaWindowReady: Promise<void> }).__novaWindowReady);
+  await app.evaluate(() => (globalThis as unknown as { __raagWindowReady: Promise<void> }).__raagWindowReady);
   await expect.poll(async () => (await windowFacts(app))[0]?.visible).toBe(true);
 };
 
@@ -79,7 +79,7 @@ test.describe('startup', () => {
     const { app } = await launchApp({ userDataDir: userData });
     expect(await windowFacts(app)).toHaveLength(1);
     const facts = await app.evaluate(({ globalShortcut }) => {
-      const shell = (globalThis as unknown as { __novaShell: { tray: { isActive(): boolean; menu(): ReadonlyArray<{ kind: string; id?: string; label?: string }> } } }).__novaShell;
+      const shell = (globalThis as unknown as { __raagShell: { tray: { isActive(): boolean; menu(): ReadonlyArray<{ kind: string; id?: string; label?: string }> } } }).__raagShell;
       return {
         trayActive: shell.tray.isActive(),
         menu: shell.tray.menu().map((i) => (i.kind === 'item' ? i.label : '-')),
@@ -110,7 +110,7 @@ test.describe('tray and media-key commands drive the real player', () => {
 
     // The media keys' callback is `dispatch(command)`; call it as a key press would.
     const delivered = await app.evaluate(() => {
-      const shell = (globalThis as unknown as { __novaShell: { dispatch(c: string): boolean } }).__novaShell;
+      const shell = (globalThis as unknown as { __raagShell: { dispatch(c: string): boolean } }).__raagShell;
       return [shell.dispatch('next'), shell.dispatch('previous'), shell.dispatch('quit')];
     });
     expect(delivered).toEqual([true, true, false]); // 'quit' is not a shell command and is refused
@@ -167,7 +167,7 @@ test.describe('window lifecycle', () => {
 
   test('DEFAULT: closing the window quits the app, exactly as before Phase 7 (the tray does not keep it alive)', async () => {
     const { app } = await launchApp({ userDataDir: userData });
-    expect(await app.evaluate(() => (globalThis as unknown as { __novaShell: { tray: { isActive(): boolean } } }).__novaShell.tray.isActive())).toBe(true);
+    expect(await app.evaluate(() => (globalThis as unknown as { __raagShell: { tray: { isActive(): boolean } } }).__raagShell.tray.isActive())).toBe(true);
     const exited = new Promise<number | null>((resolve) => app.process().once('exit', (code) => resolve(code)));
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close()).catch(() => undefined);
     expect(await exited).toBe(0);
@@ -189,7 +189,7 @@ test.describe('window lifecycle', () => {
     await waitUntilVisible(app);
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.hide());
     await expect.poll(async () => (await windowFacts(app))[0]?.visible).toBe(false);
-    const child = spawn(electronBinaryPath as unknown as string, [mainEntryPath, '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', `--user-data-dir=${userData}`], { env: { ...process.env, NOVA_STARTUP_SYNC: 'off' }, stdio: 'ignore' });
+    const child = spawn(electronBinaryPath as unknown as string, [mainEntryPath, '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', `--user-data-dir=${userData}`], { env: { ...process.env, RAAG_STARTUP_SYNC: 'off' }, stdio: 'ignore' });
     // A second instance that does NOT hand over would stay running; never leave it behind.
     const secondExit = await Promise.race([
       new Promise<number | null | 'still-running'>((resolve) => child.once('exit', (code) => resolve(code))),
@@ -224,8 +224,8 @@ test.describe('window lifecycle', () => {
 });
 
 test.describe('track notifications', () => {
-  type NotifierHook = { __novaShell: { notifier: { history(): ReadonlyArray<{ content: { title: string; body: string }; outcome: string }> } } };
-  const history = (app: ElectronApplication) => app.evaluate(() => (globalThis as unknown as NotifierHook).__novaShell.notifier.history());
+  type NotifierHook = { __raagShell: { notifier: { history(): ReadonlyArray<{ content: { title: string; body: string }; outcome: string }> } } };
+  const history = (app: ElectronApplication) => app.evaluate(() => (globalThis as unknown as NotifierHook).__raagShell.notifier.history());
   const supported = (app: ElectronApplication) => app.evaluate(({ Notification }) => Notification.isSupported());
 
   test('a started track is announced (real Electron Notification where the OS supports it) once the window is not focused - never twice, never with a path', async () => {
@@ -248,7 +248,7 @@ test.describe('track notifications', () => {
     await expect.poll(async () => (await history(app)).length).toBe(before + 1);
     const records = await history(app);
     expect(records.at(-1)).toEqual({ content: { title: 'Bravo', body: 'Test Artist' }, outcome: 'shown' });
-    expect(JSON.stringify(records)).not.toMatch(/nova-media|\.wav|Music|nova-e2e/);
+    expect(JSON.stringify(records)).not.toMatch(/raag-media|\.wav|Music|raag-e2e/);
 
     // Hide / show cycles, and a restart of the same track, add nothing.
     await clickTrayItem(app, 'show');
@@ -277,14 +277,14 @@ test.describe('security surface', () => {
   test('the bridge gained no new function: still invoke + subscribe only, and the renderer cannot name shell commands as channels', async () => {
     const { app, window } = await launchApp({ userDataDir: userData });
     const result = await window.evaluate(async () => {
-      const nova = (window as unknown as { nova: Record<string, unknown> & { invoke(c: string, r: unknown): Promise<unknown> } }).nova;
+      const raag = (window as unknown as { raag: Record<string, unknown> & { invoke(c: string, r: unknown): Promise<unknown> } }).raag;
       let threw = false;
       try {
-        await nova.invoke('shell:command', { command: 'next' });
+        await raag.invoke('shell:command', { command: 'next' });
       } catch {
         threw = true;
       }
-      return { keys: Object.keys(nova).sort(), threw };
+      return { keys: Object.keys(raag).sort(), threw };
     });
     expect(result).toEqual({ keys: ['invoke', 'subscribe'], threw: true });
     await app.close();

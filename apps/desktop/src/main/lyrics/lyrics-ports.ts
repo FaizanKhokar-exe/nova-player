@@ -1,5 +1,5 @@
 import { rename, rm, writeFile } from 'node:fs/promises';
-import { LRCLIB_HOST, type FetchText } from '@nova/infrastructure';
+import { LRCLIB_HOST, type FetchText } from '@raag/infrastructure';
 
 /** The minimal slice of Electron's `net.fetch` this module needs (so it can be tested with a fake). */
 export type NetFetch = (url: string, init: { headers: Record<string, string>; signal: AbortSignal; redirect: 'error' }) => Promise<{ status: number; body: ReadableStream<Uint8Array> | null }>;
@@ -48,7 +48,7 @@ export function createPinnedFetchText(netFetch: NetFetch): FetchText {
  * intact). The result is the SAME file: no `.bak` or any other extra file is left behind.
  */
 export async function writeLrcAtomic(target: string, bytes: Uint8Array): Promise<void> {
-  const temporary = `${target}.nova-tmp`;
+  const temporary = `${target}.raag-tmp`;
   try {
     await writeFile(temporary, bytes, { flag: 'w' });
     await rename(temporary, target);

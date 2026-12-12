@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { IpcContract } from '@nova/shared';
+import type { IpcContract } from '@raag/shared';
 import { MAX_PING_NONCE_LENGTH, registerDiagnosticsIpc, validatePing } from './register-diagnostics-ipc.js';
 
 type Handler = (event: unknown, request: unknown) => unknown;
@@ -13,7 +13,7 @@ function setup(options: { trusted?: boolean; spike?: boolean } = {}) {
     rowCountAfterInsert: 1,
     insertDurationMs: 0,
   }));
-  const seek = vi.fn((): IpcContract['diagnostics:getSeekSpikeMediaUrl']['response'] => ({ url: 'nova-media://local/x', absolutePath: '/src/tests/fixtures/seek-spike.mp3' }));
+  const seek = vi.fn((): IpcContract['diagnostics:getSeekSpikeMediaUrl']['response'] => ({ url: 'raag-media://local/x', absolutePath: '/src/tests/fixtures/seek-spike.mp3' }));
   registerDiagnosticsIpc({
     registrar: { handle: (channel, listener) => void handlers.set(channel, listener as Handler) },
     isTrustedSender: () => options.trusted ?? true,
@@ -66,7 +66,7 @@ describe('diagnostics IPC', () => {
   });
 
   it('the spike channel returns its url in a development run', () => {
-    expect(setup().call('diagnostics:getSeekSpikeMediaUrl')).toMatchObject({ url: 'nova-media://local/x' });
+    expect(setup().call('diagnostics:getSeekSpikeMediaUrl')).toMatchObject({ url: 'raag-media://local/x' });
   });
 
   it('in a packaged app the spike channel refuses, and no path is returned', () => {

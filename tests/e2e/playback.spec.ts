@@ -9,7 +9,7 @@ import { writeWav } from './media-fixtures.js';
 /**
  * Phase 4: real playback in the real Electron app. A real library folder is
  * added and scanned through the UI, and the real <audio> element plays real
- * audio files that the main process serves over `nova-media://track/<id>`.
+ * audio files that the main process serves over `raag-media://track/<id>`.
  *
  * What is verified is the browser's own media state (paused, currentTime,
  * readyState, ended, the element's source), read from the live element - not
@@ -36,7 +36,7 @@ interface AudioSnapshot {
 
 const audioOf = (page: Page): Promise<AudioSnapshot> =>
   page.evaluate(() => {
-    const a = document.getElementById('nova-audio') as HTMLAudioElement;
+    const a = document.getElementById('raag-audio') as HTMLAudioElement;
     return { src: a.src, paused: a.paused, ended: a.ended, currentTime: a.currentTime, duration: a.duration, readyState: a.readyState, volume: a.volume, muted: a.muted, errorCode: a.error?.code ?? null };
   });
 
@@ -48,7 +48,7 @@ const row = (page: Page, name: string) => page.getByTestId('track-row').filter({
 const waitScanIdle = (page: Page): Promise<void> =>
   expect
     .poll(() => page.evaluate(async () => {
-      const r = await (window as unknown as { nova: { invoke: (c: string) => Promise<{ ok: boolean; value: { active?: unknown; last?: { status: string } } }> } }).nova.invoke('library:getScanState');
+      const r = await (window as unknown as { raag: { invoke: (c: string) => Promise<{ ok: boolean; value: { active?: unknown; last?: { status: string } } }> } }).raag.invoke('library:getScanState');
       return r.ok && r.value.active === undefined && r.value.last?.status === 'completed';
     }), { timeout: 20_000 })
     .toBe(true);
@@ -79,7 +79,7 @@ async function fetchMedia(app: ElectronApplication, url: string, headers: Record
           contentRange: response.headers.get('content-range'),
           contentLength: response.headers.get('content-length'),
           acceptRanges: response.headers.get('accept-ranges'),
-          denial: response.headers.get('x-nova-media-denial'),
+          denial: response.headers.get('x-raag-media-denial'),
           bytes: buffer.length,
           head: buffer.subarray(0, 4).toString('latin1'),
           text: response.status >= 400 ? buffer.toString('utf8') : '',
@@ -97,7 +97,7 @@ let music: string;
 let userData: string;
 
 test.beforeEach(() => {
-  sandbox = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'nova-e2e-play-')));
+  sandbox = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'raag-e2e-play-')));
   music = path.join(sandbox, 'Music');
   userData = path.join(sandbox, 'userData');
   for (const name of TITLES) writeWav(music, `Test Artist - ${name}`, TRACK_SECONDS);
@@ -117,7 +117,7 @@ async function openLibrary(options: { reuse?: { app: ElectronApplication; window
 }
 
 test.describe('playing a library track', () => {
-  test('the real <audio> element plays it from an opaque nova-media URL, and the UI follows the real media state', async () => {
+  test('the real <audio> element plays it from an opaque raag-media URL, and the UI follows the real media state', async () => {
     const { app, window } = await openLibrary();
     await expect(player(window)).toHaveAttribute('data-state', 'empty');
     await expect(title(window)).toHaveText('Nothing playing');
@@ -127,7 +127,7 @@ test.describe('playing a library track', () => {
 
     const audio = await audioOf(window);
     const alphaId = await trackIdOf(window, 'Alpha');
-    expect(audio.src).toBe(`nova-media://track/${alphaId}`); // an opaque id: no path, no folder name
+    expect(audio.src).toBe(`raag-media://track/${alphaId}`); // an opaque id: no path, no folder name
     expect(audio.src).not.toContain(music);
     expect(audio.src).not.toMatch(/Music|Alpha|\.wav/);
     expect(audio.readyState).toBeGreaterThanOrEqual(3);
@@ -213,7 +213,7 @@ test.describe('queue: next, previous, ended, repeat, shuffle (the Phase 1 rules,
 
     await window.getByRole('button', { name: 'Next' }).click();
     await expect(title(window)).toHaveText('Bravo');
-    await expect.poll(async () => (await audioOf(window)).src).toBe(`nova-media://track/${await trackIdOf(window, 'Bravo')}`);
+    await expect.poll(async () => (await audioOf(window)).src).toBe(`raag-media://track/${await trackIdOf(window, 'Bravo')}`);
     await waitPlaying(window);
     await expect(row(window, 'Bravo')).toHaveAttribute('data-current', 'true');
 
@@ -247,7 +247,7 @@ test.describe('queue: next, previous, ended, repeat, shuffle (the Phase 1 rules,
     // Jump to just before the end and let it genuinely finish.
     await window.getByTestId('player-seek').fill('5000');
     await expect(title(window)).toHaveText('Charlie', { timeout: 20_000 });
-    await expect.poll(async () => (await audioOf(window)).src).toBe(`nova-media://track/${await trackIdOf(window, 'Charlie')}`);
+    await expect.poll(async () => (await audioOf(window)).src).toBe(`raag-media://track/${await trackIdOf(window, 'Charlie')}`);
     await waitPlaying(window, 0.1);
     await expect(row(window, 'Charlie')).toHaveAttribute('data-current', 'true');
 
@@ -469,7 +469,7 @@ test.describe('playback errors, in plain words', () => {
 test.describe('the media boundary, attacked from outside the UI', () => {
   test('valid track URLs serve real bytes with correct range semantics', async () => {
     const { app, window } = await openLibrary();
-    const url = `nova-media://track/${await trackIdOf(window, 'Alpha')}`;
+    const url = `raag-media://track/${await trackIdOf(window, 'Alpha')}`;
     const size = fs.statSync(path.join(music, 'Test Artist - Alpha.wav')).size;
 
     const full = await fetchMedia(app, url);
@@ -499,19 +499,19 @@ test.describe('the media boundary, attacked from outside the UI', () => {
     fs.writeFileSync(outsideFile, 'SECRET-OUTSIDE-BYTES');
 
     const refused: Array<[string, number[]]> = [
-      ['nova-media://track/00000000-0000-4000-8000-00000000dead', [404]], // well-formed but unknown
-      ['nova-media://track/not-a-track-id', [400]],
-      ['nova-media://track/', [400]],
-      [`nova-media://track/${id}/extra`, [400]],
-      [`nova-media://track/${id}?x=1`, [400]],
-      [`nova-media://track/..%2F..%2F..%2Fetc%2Fpasswd`, [400]],
-      [`nova-media://track/${encodeURIComponent(outsideFile)}`, [400]],
-      ['nova-media://elsewhere/anything', [400]],
+      ['raag-media://track/00000000-0000-4000-8000-00000000dead', [404]], // well-formed but unknown
+      ['raag-media://track/not-a-track-id', [400]],
+      ['raag-media://track/', [400]],
+      [`raag-media://track/${id}/extra`, [400]],
+      [`raag-media://track/${id}?x=1`, [400]],
+      [`raag-media://track/..%2F..%2F..%2Fetc%2Fpasswd`, [400]],
+      [`raag-media://track/${encodeURIComponent(outsideFile)}`, [400]],
+      ['raag-media://elsewhere/anything', [400]],
       // The Phase 0 path-based shape serves only the fixtures directory, never a library or any other path:
-      [`nova-media://local${path.join(music, 'Test Artist - Alpha.wav')}`, [403]],
-      [`nova-media://local${outsideFile}`, [403]],
-      ['nova-media://local/etc/passwd', [403]],
-      [`nova-media://local${music}/../outside-secret.wav`, [403]],
+      [`raag-media://local${path.join(music, 'Test Artist - Alpha.wav')}`, [403]],
+      [`raag-media://local${outsideFile}`, [403]],
+      ['raag-media://local/etc/passwd', [403]],
+      [`raag-media://local${music}/../outside-secret.wav`, [403]],
     ];
     for (const [url, statuses] of refused) {
       const response = await fetchMedia(app, url);
@@ -532,7 +532,7 @@ test.describe('the media boundary, attacked from outside the UI', () => {
     fs.rmSync(alphaPath);
     fs.symlinkSync(outsideFile, alphaPath);
 
-    const response = await fetchMedia(app, `nova-media://track/${id}`);
+    const response = await fetchMedia(app, `raag-media://track/${id}`);
     expect(response.status).toBe(403);
     expect(response.denial).toBe('outside-root');
     expect(response.text).not.toContain('SECRET');
@@ -554,7 +554,7 @@ test.describe('the media boundary, attacked from outside the UI', () => {
     fs.rmSync(music, { recursive: true });
     fs.symlinkSync(decoy, music, 'dir');
 
-    const response = await fetchMedia(app, `nova-media://track/${id}`);
+    const response = await fetchMedia(app, `raag-media://track/${id}`);
     expect(response.status).toBe(403);
     expect(response.denial).toBe('root-changed');
     await app.close();
@@ -565,10 +565,10 @@ test.describe('the media boundary, attacked from outside the UI', () => {
     await playRow(window, 'Alpha');
     await waitPlaying(window);
     const exposure = await window.evaluate(async () => {
-      const nova = (window as unknown as { nova: Record<string, unknown> }).nova;
-      const state = await (nova.invoke as (c: string, r?: unknown) => Promise<unknown>)('playback:getState');
-      const listed = await (nova.invoke as (c: string, r?: unknown) => Promise<unknown>)('library:listTracks', {});
-      return { keys: Object.keys(nova).sort(), state: JSON.stringify(state), listed: JSON.stringify(listed) };
+      const raag = (window as unknown as { raag: Record<string, unknown> }).raag;
+      const state = await (raag.invoke as (c: string, r?: unknown) => Promise<unknown>)('playback:getState');
+      const listed = await (raag.invoke as (c: string, r?: unknown) => Promise<unknown>)('library:listTracks', {});
+      return { keys: Object.keys(raag).sort(), state: JSON.stringify(state), listed: JSON.stringify(listed) };
     });
     expect(exposure.keys).toEqual(['invoke', 'subscribe']);
     for (const text of [exposure.state, exposure.listed]) {
@@ -599,7 +599,7 @@ test.describe('persistence across a restart', () => {
     await expect
       .poll(async () =>
         window.evaluate(async () => {
-          const r = (await (window as unknown as { nova: { invoke: (c: string) => Promise<{ ok: boolean; value: { positionMs: number } }> } }).nova.invoke('playback:getState'));
+          const r = (await (window as unknown as { raag: { invoke: (c: string) => Promise<{ ok: boolean; value: { positionMs: number } }> } }).raag.invoke('playback:getState'));
           return r.ok ? r.value.positionMs : -1;
         }),
       )
@@ -622,7 +622,7 @@ test.describe('persistence across a restart', () => {
     const restored = await audioOf(window);
     expect(restored.paused).toBe(true);
     expect(restored.currentTime).toBeLessThan(4);
-    expect(restored.src).toMatch(/^nova-media:\/\/track\//);
+    expect(restored.src).toMatch(/^raag-media:\/\/track\//);
     await expect(window.getByTestId('player-position')).toHaveText('0:03');
     await window.getByTestId('nav-songs').click();
     await expect(window.getByTestId('track-row')).toHaveCount(3); // the library persisted too

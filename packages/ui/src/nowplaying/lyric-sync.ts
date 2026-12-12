@@ -1,5 +1,5 @@
-import { getActiveLyricIndex, getLyricSeekTime } from '@nova/domain';
-import type { LyricLineDto } from '@nova/shared';
+import { getActiveLyricIndex, getLyricSeekTime } from '@raag/domain';
+import type { LyricLineDto } from '@raag/shared';
 
 /**
  * The renderer's ONE import from the domain (the boundary test pins it to exactly these two pure,

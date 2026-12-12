@@ -1,7 +1,7 @@
-import type { TrackSummary } from '@nova/shared';
+import type { TrackSummary } from '@raag/shared';
 
 /**
- * Phase 0 smoke-test component only - proves the @nova/ui package can hold
+ * Phase 0 smoke-test component only - proves the @raag/ui package can hold
  * a real React component that imports a shared type and renders correctly
  * under React Testing Library. Real presentational components (track rows
  * backed by the virtualized list, queue items, EQ sliders, ...) start in

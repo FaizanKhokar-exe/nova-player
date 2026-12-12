@@ -1,5 +1,5 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import type { IpcResult, NovaBridge, UpdateStatusDto } from '@nova/shared';
+import type { IpcResult, RaagBridge, UpdateStatusDto } from '@raag/shared';
 
 export interface UpdateState {
   readonly status: UpdateStatusDto;
@@ -20,7 +20,7 @@ export type UpdateStoreApi = StoreApi<UpdateState & UpdateActions>;
 
 const UNKNOWN: UpdateStatusDto = { state: 'unsupported', currentVersion: '' };
 
-export function createUpdateStore(bridge: NovaBridge): UpdateStoreApi {
+export function createUpdateStore(bridge: RaagBridge): UpdateStoreApi {
   return createStore<UpdateState & UpdateActions>((set, get) => {
     const call = async (channel: 'update:getStatus' | 'update:check' | 'update:download' | 'update:checkAndDownload' | 'update:install'): Promise<void> => {
       try {

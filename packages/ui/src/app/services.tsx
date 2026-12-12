@@ -2,7 +2,7 @@ import type { IntroStoreApi } from '../brand/intro-store.js';
 import { createContext, useContext, type ReactNode } from 'react';
 import { useStore } from 'zustand';
 import type { StoreApi } from 'zustand/vanilla';
-import type { NovaBridge } from '@nova/shared';
+import type { RaagBridge } from '@raag/shared';
 import type { AudioControlsApi, AudioControlsState } from '../audio/audio-controls.js';
 import type { AudioEngine } from '../audio/audio-engine.js';
 import type { CollectionsStoreApi } from '../collections/collections-store.js';
@@ -24,7 +24,7 @@ import type { UpdateState, UpdateActions, UpdateStoreApi } from './update-store.
  * never create stores or touch `window`; tests build the same object from fakes.
  */
 export interface AppServices {
-  readonly bridge: NovaBridge;
+  readonly bridge: RaagBridge;
   readonly library: LibraryStoreApi;
   readonly playback: PlaybackStoreApi;
   readonly nowPlaying: NowPlayingStoreApi;

@@ -14,7 +14,7 @@ export interface LyricLine {
 }
 
 /**
- * The small set of LRC header tags Nova Player keeps. Any other header tag
+ * The small set of LRC header tags RAAG Player keeps. Any other header tag
  * (`[re:]`, `[ve:]`, `[length:]`, ...) is recognized and discarded rather
  * than shown as lyric text.
  */
@@ -99,7 +99,7 @@ interface RawEntry {
  *
  * Offset: `[offset:N]` is in milliseconds and is ADDED to every timestamp,
  * so a positive offset makes lyrics appear LATER and a negative one
- * EARLIER. This is Nova Player's established behavior, carried over from
+ * EARLIER. This is RAAG Player's established behavior, carried over from
  * the original implementation; note it is the opposite sign from the
  * original LRC spec's description. The offset applies to the whole file
  * regardless of where the tag appears, and if several valid offset tags

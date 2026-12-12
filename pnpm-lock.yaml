@@ -220,16 +220,16 @@ importers:
 
   apps/desktop:
     dependencies:
-      '@nova/domain':
+      '@raag/domain':
         specifier: workspace:*
         version: link:../../packages/domain
-      '@nova/infrastructure':
+      '@raag/infrastructure':
         specifier: workspace:*
         version: link:../../packages/infrastructure
-      '@nova/shared':
+      '@raag/shared':
         specifier: workspace:*
         version: link:../../packages/shared
-      '@nova/ui':
+      '@raag/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       better-sqlite3:
@@ -275,16 +275,16 @@ importers:
 
   packages/domain:
     dependencies:
-      '@nova/shared':
+      '@raag/shared':
         specifier: workspace:*
         version: link:../shared
 
   packages/infrastructure:
     dependencies:
-      '@nova/domain':
+      '@raag/domain':
         specifier: workspace:*
         version: link:../domain
-      '@nova/shared':
+      '@raag/shared':
         specifier: workspace:*
         version: link:../shared
       better-sqlite3:
@@ -305,10 +305,10 @@ importers:
 
   packages/ui:
     dependencies:
-      '@nova/domain':
+      '@raag/domain':
         specifier: workspace:*
         version: link:../domain
-      '@nova/shared':
+      '@raag/shared':
         specifier: workspace:*
         version: link:../shared
       '@tanstack/react-virtual':

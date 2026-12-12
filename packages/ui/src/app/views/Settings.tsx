@@ -5,6 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import { useStore } from 'zustand';
 import { EqualizerPanel } from '../EqualizerPanel.js';
+import { SpatialPanel } from '../SpatialPanel.js';
 import { baseName, formatBytes, plural } from '../../library/format.js';
 import { useLibraryStore } from '../../library/LibraryStoreProvider.js';
 import { BEAT_OFFSET_RANGE, SPEEDS, WALLPAPER_BLUR_RANGE, WALLPAPER_DIM_RANGE, type PerformanceMode, type VisualizerStyle, type LyricsAnimation, type SungLines, type LyricsAlign, type LyricsCase, type LyricsFont, type ParticleLevel } from '../../prefs/prefs-store.js';
@@ -284,6 +285,8 @@ export function SettingsView() {
         <h2 className="nx-h2" id="set-audio">Audio</h2>
         <h3 className="nx-h3" style={{ margin: '4px 0 8px' }}>Equalizer</h3>
         <EqualizerPanel />
+        <h3 className="nx-h3" style={{ margin: '18px 0 8px' }}>8D audio</h3>
+        <SpatialPanel />
         <Setting title="Playback speed" hint="Pitch stays natural.">
           <Chips label="Playback speed" value={String(p.speed)} options={SPEEDS.map((s) => ({ id: String(s), label: s === 1 ? 'Normal' : `${s}×` }))} onChange={(value) => prefs.getState().setSpeed(Number(value))} />
         </Setting>

@@ -9,8 +9,8 @@ import {
   type LibraryApplication,
   type LibraryApplicationEvent,
   type LibraryServices,
-} from '@nova/infrastructure';
-import { IPC_INVOKE_CHANNELS, type IpcEventChannel, type IpcEventPayload, type IpcResult } from '@nova/shared';
+} from '@raag/infrastructure';
+import { IPC_INVOKE_CHANNELS, type IpcEventChannel, type IpcEventPayload, type IpcResult } from '@raag/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bridgeApplicationEvents, registerLibraryIpc, type IpcRegistrar, type PublishEvent } from './register-library-ipc.js';
 
@@ -156,8 +156,8 @@ describe('listing and search go through the application layer and return DTOs', 
   const fixtures = path.resolve(fileURLToPath(new URL('.', import.meta.url)), '../../../../../tests/fixtures/metadata');
 
   beforeEach(async () => {
-    dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'nova-ipc-test-')));
-    services = createLibraryServices({ databasePath: path.join(dir, 'nova.db') });
+    dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'raag-ipc-test-')));
+    services = createLibraryServices({ databasePath: path.join(dir, 'raag.db') });
     real = createLibraryApplication({ services, progressIntervalMs: 0, watcher: { debounceMs: 50, reconcileIntervalMs: 0 } });
     const lib = path.join(dir, 'lib');
     fs.mkdirSync(lib);
@@ -233,7 +233,7 @@ describe('errors', () => {
   });
 
   it('an unexpected failure (even an async one) is generic to the renderer and logged in main', async () => {
-    const boom = new Error('SQLITE_IOERR: disk I/O error at /home/me/.config/nova.db');
+    const boom = new Error('SQLITE_IOERR: disk I/O error at /home/me/.config/raag.db');
     const app = fakeApplication({ listRoots: () => Promise.reject(boom) });
     const { registrar, logged } = setup(app);
     const result = await registrar.call('library:listRoots');

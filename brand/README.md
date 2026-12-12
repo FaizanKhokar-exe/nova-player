@@ -1,7 +1,7 @@
 # RAAG brand assets
 
 RAAG Player - *Feel every shade of sound.* Colours: champagne gold `#DDB27D`, warm ivory `#F1E4D0`, deep charcoal `#202127`,
-midnight blue `#343747`, pure black `#101014` (the same values are the `--raag-*` CSS variables and `BRAND_COLOURS` in `@nova/shared`).
+midnight blue `#343747`, pure black `#101014` (the same values are the `--raag-*` CSS variables and `BRAND_COLOURS` in `@raag/shared`).
 Type: Cormorant Garamond (SIL OFL, bundled in `apps/desktop/src/renderer/src/theme/fonts/`) for the wordmark and tagline; Sora and Inter for the app.
 
 The emblem is a musical note whose stem is the stem of an R, whose flag is the R's bowl and whose tail is its leg.
@@ -27,6 +27,6 @@ Jobs are `[svg, png, size]` triples: `raag-app-icon-small.svg` for 16/24/32/48 p
 
 ## Rules
 
-- Do not rename `@nova/*`, `nova-media`, `nova.db`, `nova.*` storage keys, the app id `com.novaplayer.desktop`, the GitHub repo or the
-  profile folder `Nova Player`: existing installs depend on them (see `docs`/RELEASING.md).
+- Do not rename the app id `com.novaplayer.desktop` (an update would stop replacing the old install), the GitHub repo slug until it is renamed on GitHub, or the
+  profile folder `RAAG Player`: existing installs depend on them (see `docs`/RELEASING.md).
 - Gold is an accent, not a fill. No glow, no extra gradients.

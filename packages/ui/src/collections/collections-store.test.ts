@@ -1,4 +1,4 @@
-import type { NovaBridge, PlaylistDto, TrackDto } from '@nova/shared';
+import type { RaagBridge, PlaylistDto, TrackDto } from '@raag/shared';
 import { describe, expect, it } from 'vitest';
 import { createCollectionsStore } from './collections-store.js';
 
@@ -15,7 +15,7 @@ function fakeBridge(handlers: Record<string, (request: unknown) => unknown>) {
       return handler(request);
     },
     subscribe: () => () => undefined,
-  } as unknown as NovaBridge;
+  } as unknown as RaagBridge;
   return { bridge, calls };
 }
 const ok = (value: unknown) => ({ ok: true, value });

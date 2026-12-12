@@ -41,7 +41,7 @@ export function Artwork({ size, title, seed, round = false }: { size: number | s
         />
       ) : (
         <span aria-hidden="true" data-testid="artwork-fallback" style={{ display: 'block', width: '100%', height: '100%' }}>
-          <GeneratedCover seed={seed ?? title ?? 'nova'} rounded={0} />
+          <GeneratedCover seed={seed ?? title ?? 'raag'} rounded={0} />
         </span>
       )}
     </div>

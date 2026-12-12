@@ -10,7 +10,7 @@ afterEach(() => {
 });
 
 const memory = (initial?: string) => {
-  const data = new Map<string, string>(initial === undefined ? [] : [['nova.theme.v1', initial]]);
+  const data = new Map<string, string>(initial === undefined ? [] : [['raag.theme.v1', initial]]);
   return { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), data };
 };
 

@@ -85,13 +85,13 @@ describe('packages/domain architectural boundary', () => {
     },
   );
 
-  it('every import from @nova/* is limited to @nova/shared (no reaching into infrastructure/ui)', () => {
-    const disallowedNovaImports = files.flatMap((filePath) => {
+  it('every import from @raag/* is limited to @raag/shared (no reaching into infrastructure/ui)', () => {
+    const disallowedRaagImports = files.flatMap((filePath) => {
       const source = fs.readFileSync(filePath, 'utf8');
       return extractImportSpecifiers(source).filter(
-        (specifier) => specifier.startsWith('@nova/') && specifier !== '@nova/shared',
+        (specifier) => specifier.startsWith('@raag/') && specifier !== '@raag/shared',
       );
     });
-    expect(disallowedNovaImports).toEqual([]);
+    expect(disallowedRaagImports).toEqual([]);
   });
 });

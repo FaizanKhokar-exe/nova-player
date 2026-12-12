@@ -1,4 +1,4 @@
-import type { ShellCommand } from '@nova/shared';
+import type { ShellCommand } from '@raag/shared';
 import type { MediaKeys } from './media-keys.js';
 import type { TrackNotifier } from './track-notifier.js';
 import type { TrayController } from './tray-controller.js';

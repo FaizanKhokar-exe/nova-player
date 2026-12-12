@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { searchTracks } from '@nova/domain';
+import { searchTracks } from '@raag/domain';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createLibraryServices, type LibraryServices } from '../composition/library-services.js';
 import type { WatchFunction } from '../watching/folder-watcher.js';
@@ -76,8 +76,8 @@ async function expectCode(promise: Promise<unknown> | (() => unknown), code: Lib
 }
 
 beforeEach(() => {
-  dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'nova-app-test-')));
-  services = createLibraryServices({ databasePath: path.join(dir, 'data', 'nova.db') });
+  dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'raag-app-test-')));
+  services = createLibraryServices({ databasePath: path.join(dir, 'data', 'raag.db') });
   events = [];
   internalErrors = [];
 });
@@ -140,7 +140,7 @@ describe('library roots', () => {
     await app.dispose();
     await services.close();
 
-    services = createLibraryServices({ databasePath: path.join(dir, 'data', 'nova.db') });
+    services = createLibraryServices({ databasePath: path.join(dir, 'data', 'raag.db') });
     make();
     expect(await app.listRoots()).toEqual([root]);
   });

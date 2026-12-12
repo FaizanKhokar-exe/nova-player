@@ -1,4 +1,4 @@
-import type { PlaybackStateView } from '@nova/infrastructure';
+import type { PlaybackStateView } from '@raag/infrastructure';
 import { describe, expect, it } from 'vitest';
 import { makeTrack } from '../../../../../packages/infrastructure/src/repositories/test-tracks.js';
 import { toMediaProblemDto, toPlaybackCommandResultDto, toPlaybackStateDto } from './playback-dto-mappers.js';
@@ -9,7 +9,7 @@ function view(overrides: Partial<PlaybackStateView> = {}): PlaybackStateView {
   const track = makeTrack({ sourcePath: SECRET_PATH, title: 'A Song', artist: 'An Artist' });
   return {
     revision: 3,
-    current: { track, mediaUrl: `nova-media://track/${track.id}` },
+    current: { track, mediaUrl: `raag-media://track/${track.id}` },
     positionMs: 1234,
     repeatMode: 'all',
     shuffle: true,
@@ -26,7 +26,7 @@ describe('toPlaybackStateDto', () => {
     const dto = toPlaybackStateDto(state);
     expect(dto).toEqual({
       revision: 3,
-      current: { track: expect.objectContaining({ id: state.current!.track.id, title: 'A Song', artist: 'An Artist', artwork: 'none' }), mediaUrl: `nova-media://track/${state.current!.track.id}` },
+      current: { track: expect.objectContaining({ id: state.current!.track.id, title: 'A Song', artist: 'An Artist', artwork: 'none' }), mediaUrl: `raag-media://track/${state.current!.track.id}` },
       positionMs: 1234,
       repeatMode: 'all',
       shuffle: true,

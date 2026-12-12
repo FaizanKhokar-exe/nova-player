@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3';
-import { parseTrackId, type PersistedPlaybackSession, type PlaybackSessionRepository, type QueueState, type RepeatMode, type TrackId } from '@nova/domain';
-import type { NovaDatabase } from '../database/index.js';
+import { parseTrackId, type PersistedPlaybackSession, type PlaybackSessionRepository, type QueueState, type RepeatMode, type TrackId } from '@raag/domain';
+import type { RaagDatabase } from '../database/index.js';
 
 /** The saved playback session exists but cannot be turned back into a valid queue. */
 export class PlaybackSessionCorruptError extends Error {
@@ -41,7 +41,7 @@ function parseIdList(json: string, what: string): TrackId[] {
 }
 
 /** SQLite implementation of the domain's `PlaybackSessionRepository` port.
- *  Takes an already-open `NovaDatabase`; never opens or closes a connection. */
+ *  Takes an already-open `RaagDatabase`; never opens or closes a connection. */
 export class SqlitePlaybackSessionRepository implements PlaybackSessionRepository {
   private readonly now: () => number;
   private readonly select: Database.Statement<[]>;
@@ -49,7 +49,7 @@ export class SqlitePlaybackSessionRepository implements PlaybackSessionRepositor
   private readonly updatePosition: Database.Statement;
   private readonly remove: Database.Statement<[]>;
 
-  constructor(database: NovaDatabase, options: SqlitePlaybackSessionRepositoryOptions = {}) {
+  constructor(database: RaagDatabase, options: SqlitePlaybackSessionRepositoryOptions = {}) {
     const db = database.connection;
     this.now = options.now ?? Date.now;
     this.select = db.prepare(

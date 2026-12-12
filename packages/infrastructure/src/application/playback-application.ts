@@ -26,7 +26,7 @@ import {
   type TrackId,
   type TrackRepository,
   type TrackSort,
-} from '@nova/domain';
+} from '@raag/domain';
 import type { MediaAccess, MediaDenial } from '../media/media-access.js';
 import { buildTrackMediaUrl, MAX_SOURCE_VERSION } from '../media/media-url.js';
 import type { LibraryApplication } from './library-application.js';

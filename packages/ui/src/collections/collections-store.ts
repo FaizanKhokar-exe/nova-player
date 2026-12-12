@@ -1,5 +1,5 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import type { CollectionsIpcContract, HistoryItemDto, IpcRequest, IpcResponse, NovaBridge, PlaylistDto, PlaylistEntryDto, TrackDto } from '@nova/shared';
+import type { CollectionsIpcContract, HistoryItemDto, IpcRequest, IpcResponse, RaagBridge, PlaylistDto, PlaylistEntryDto, TrackDto } from '@raag/shared';
 
 /**
  * Renderer state for the listener's own collections: favourites, recently played and playlists. A thin mirror of
@@ -37,7 +37,7 @@ export interface CollectionsState {
 }
 export type CollectionsStoreApi = StoreApi<CollectionsState>;
 
-export function createCollectionsStore(bridge: NovaBridge): CollectionsStoreApi {
+export function createCollectionsStore(bridge: RaagBridge): CollectionsStoreApi {
   type Failure = { readonly ok: false; readonly error: { readonly message: string } };
   async function call<K extends Channel>(channel: K, request: IpcRequest<K>): Promise<IpcResponse<K> | Failure> {
     try {

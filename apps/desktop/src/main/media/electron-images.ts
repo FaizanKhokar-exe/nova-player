@@ -3,10 +3,10 @@ import { mkdir, open, readFile, rename, rm, stat, writeFile } from 'node:fs/prom
 import { join } from 'node:path';
 import { nativeImage } from 'electron';
 import { findContentRect } from './trim-borders.js';
-import { planThumbnail, type ImageResizer, type WallpaperPorts } from '@nova/infrastructure';
+import { planThumbnail, type ImageResizer, type WallpaperPorts } from '@raag/infrastructure';
 
 /**
- * The Electron-specific halves of the Phase 11 image features. `@nova/infrastructure` never imports Electron; it asks
+ * The Electron-specific halves of the Phase 11 image features. `@raag/infrastructure` never imports Electron; it asks
  * for these through small ports, so its rules are tested without a window. `nativeImage` decodes PNG and JPEG.
  */
 

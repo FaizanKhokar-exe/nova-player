@@ -5,7 +5,7 @@
  * serializable DTO; every channel answers with an `IpcResult`; optional
  * fields are ABSENT rather than `null`; and NO file path ever crosses this
  * boundary. The renderer learns a track's `mediaUrl` - an opaque
- * `nova-media://track/<TrackId>` address that only the main process can
+ * `raag-media://track/<TrackId>` address that only the main process can
  * resolve (to a file inside a currently registered library folder) - and
  * nothing else about where the file lives.
  *

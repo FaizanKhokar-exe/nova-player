@@ -71,9 +71,9 @@ export function applyWindowPolicy(contents: WebContentsLike, dependencies: Windo
   contents.setWindowOpenHandler(({ url }) => {
     if (isSafeExternalUrl(url)) {
       // Fire and forget, but never an unhandled rejection: a browser that cannot be started is a logged, ordinary failure.
-      void openExternal(url).catch((error: unknown) => log('[nova] could not open a link in the browser:', error));
+      void openExternal(url).catch((error: unknown) => log('[raag] could not open a link in the browser:', error));
     } else {
-      log('[nova] refused to open a link with a disallowed address.', undefined);
+      log('[raag] refused to open a link with a disallowed address.', undefined);
     }
     return { action: 'deny' };
   });
@@ -82,7 +82,7 @@ export function applyWindowPolicy(contents: WebContentsLike, dependencies: Windo
     if (isAppPage(event.url, appUrl)) return;
     event.preventDefault();
     // A refused navigation never goes to the browser by itself: only `window.open` links are offered to it.
-    log('[nova] blocked the window from navigating away from the application.', undefined);
+    log('[raag] blocked the window from navigating away from the application.', undefined);
   };
   contents.on('will-navigate', keepOnAppPage);
   contents.on('will-frame-navigate', keepOnAppPage);

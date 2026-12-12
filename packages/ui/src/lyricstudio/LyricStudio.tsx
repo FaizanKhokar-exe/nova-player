@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from 'zustand';
-import type { LyricsCandidateDto } from '@nova/shared';
+import type { LyricsCandidateDto } from '@raag/shared';
 import { usePlaybackStore } from '../playback/PlaybackStoreProvider.js';
 import { Icon } from '../theme/Icon.js';
 import { usePrefs, useServices } from '../app/services.js';

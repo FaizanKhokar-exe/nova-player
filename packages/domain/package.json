@@ -1,5 +1,5 @@
 {
-  "name": "@nova/domain",
+  "name": "@raag/domain",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -10,6 +10,6 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@nova/shared": "workspace:*"
+    "@raag/shared": "workspace:*"
   }
 }

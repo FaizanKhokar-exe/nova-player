@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { NovaBridge } from '@nova/shared';
+import type { RaagBridge } from '@raag/shared';
 import { createUpdateStore } from './update-store.js';
 
-const bridgeReturning = (value: unknown): NovaBridge => ({ invoke: vi.fn(async () => value), subscribe: vi.fn(() => () => undefined) }) as unknown as NovaBridge;
+const bridgeReturning = (value: unknown): RaagBridge => ({ invoke: vi.fn(async () => value), subscribe: vi.fn(() => () => undefined) }) as unknown as RaagBridge;
 
 describe('update store', () => {
   it('keeps the status the main process reports', async () => {
@@ -16,14 +16,14 @@ describe('update store', () => {
     expect(store.getState().announced).toBe('1.1.0');
   });
   it('survives a failing bridge', async () => {
-    const bridge = { invoke: vi.fn(async () => { throw new Error('x'); }) } as unknown as NovaBridge;
+    const bridge = { invoke: vi.fn(async () => { throw new Error('x'); }) } as unknown as RaagBridge;
     const store = createUpdateStore(bridge);
     await store.getState().check();
     expect(store.getState().status.state).toBe('unsupported');
   });
   it('shows "installing" at once on install, and takes it back if the install call fails', async () => {
     let fail = false;
-    const bridge = { invoke: vi.fn(async (channel: string) => { if (channel === 'update:install' && fail) throw new Error('x'); return { ok: true, value: { state: channel === 'update:install' ? 'installing' : 'ready', currentVersion: '1.0.0', version: '1.1.0' } }; }) } as unknown as NovaBridge;
+    const bridge = { invoke: vi.fn(async (channel: string) => { if (channel === 'update:install' && fail) throw new Error('x'); return { ok: true, value: { state: channel === 'update:install' ? 'installing' : 'ready', currentVersion: '1.0.0', version: '1.1.0' } }; }) } as unknown as RaagBridge;
     const store = createUpdateStore(bridge);
     await store.getState().refresh();
     const pending = store.getState().install();

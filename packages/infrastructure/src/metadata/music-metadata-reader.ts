@@ -1,5 +1,5 @@
 import { parseFile } from 'music-metadata';
-import type { RawTrackMetadata } from '@nova/domain';
+import type { RawTrackMetadata } from '@raag/domain';
 import { toFileSystemError } from '../filesystem/file-system-error.js';
 import { canonicalizePath } from '../filesystem/path-policy.js';
 

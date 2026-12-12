@@ -1,6 +1,6 @@
 {
-  "name": "@nova/desktop",
-  "version": "0.24.0",
+  "name": "@raag/desktop",
+  "version": "0.26.0",
   "productName": "RAAG Player",
   "description": "RAAG Player - Feel every shade of sound. A local-first desktop music player for your own music files.",
   "author": "RAAG Player",
@@ -26,10 +26,10 @@
     "vite": "^7.3.6"
   },
   "dependencies": {
-    "@nova/domain": "workspace:*",
-    "@nova/infrastructure": "workspace:*",
-    "@nova/shared": "workspace:*",
-    "@nova/ui": "workspace:*",
+    "@raag/domain": "workspace:*",
+    "@raag/infrastructure": "workspace:*",
+    "@raag/shared": "workspace:*",
+    "@raag/ui": "workspace:*",
     "better-sqlite3": "13.0.3",
     "electron-updater": "6.6.2",
     "music-metadata": "11.16.1",

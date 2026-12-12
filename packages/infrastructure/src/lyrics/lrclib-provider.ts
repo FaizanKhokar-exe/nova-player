@@ -1,5 +1,5 @@
-import { parseLyrics } from '@nova/domain';
-import type { LyricsCandidateDto } from '@nova/shared';
+import { parseLyrics } from '@raag/domain';
+import type { LyricsCandidateDto } from '@raag/shared';
 
 /**
  * Online lyrics TEXT lookup (v0.12.0), against the open LRCLIB catalogue (https://lrclib.net).

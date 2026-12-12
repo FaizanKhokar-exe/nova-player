@@ -1,4 +1,4 @@
-import type { TrackSummary } from '@nova/shared';
+import type { TrackSummary } from '@raag/shared';
 
 /**
  * Phase 0 smoke-test logic only.
@@ -7,7 +7,7 @@ import type { TrackSummary } from '@nova/shared';
  * it can prove three things about the workspace before any real domain
  * logic (queue/shuffle/repeat, search scoring, LRC parsing, ...) is written
  * in Phase 1:
- *   1. `@nova/domain` can import a type from `@nova/shared` via the
+ *   1. `@raag/domain` can import a type from `@raag/shared` via the
  *      `workspace:*` protocol and have it type-check.
  *   2. The domain package has zero I/O and zero framework dependency
  *      (no Electron, no DOM, no React) - the architectural rule from the

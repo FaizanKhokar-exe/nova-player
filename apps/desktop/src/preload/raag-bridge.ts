@@ -6,8 +6,8 @@ import {
   type IpcEventPayload,
   type IpcRequest,
   type IpcResponse,
-  type NovaBridge,
-} from '@nova/shared';
+  type RaagBridge,
+} from '@raag/shared';
 
 /** The slice of Electron's `ipcRenderer` the bridge uses. Injected so the
  *  bridge can be tested without Electron, and so the real `ipcRenderer` object
@@ -22,13 +22,13 @@ const invokeChannels: ReadonlySet<string> = new Set(IPC_INVOKE_CHANNELS);
 const eventChannels: ReadonlySet<string> = new Set(IPC_EVENT_CHANNELS);
 
 /**
- * Builds the object exposed as `window.nova`. It is exactly two functions,
- * both locked to the channels declared in `@nova/shared` - an unknown channel
+ * Builds the object exposed as `window.raag`. It is exactly two functions,
+ * both locked to the channels declared in `@raag/shared` - an unknown channel
  * name is refused here, before anything reaches `ipcRenderer` - and the
  * listener a renderer passes to `subscribe` is only ever called with the
  * payload, never with Electron's event object (which carries `sender`).
  */
-export function createNovaBridge(ipc: IpcRendererLike): NovaBridge {
+export function createRaagBridge(ipc: IpcRendererLike): RaagBridge {
   return {
     invoke<K extends IpcChannel>(channel: K, request: IpcRequest<K>): Promise<IpcResponse<K>> {
       if (!invokeChannels.has(channel)) return Promise.reject(new Error(`Unknown IPC channel: ${String(channel)}`));

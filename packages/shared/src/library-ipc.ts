@@ -284,7 +284,7 @@ export const SHELL_COMMANDS = ['toggle-play', 'next', 'previous'] as const satis
 
 export type ShellCommandEvent =
   | { readonly command: ShellCommand }
-  /** v0.11.3: the user opened an audio file with Nova Player (double-click / "Open with"). Main found (or added) it in the library and names its track; the renderer plays it like a click. */
+  /** v0.11.3: the user opened an audio file with RAAG Player (double-click / "Open with"). Main found (or added) it in the library and names its track; the renderer plays it like a click. */
   | { readonly command: 'play-track'; readonly trackId: string }
   /** v0.24.0: the opened file is not in any library folder, so it is not played (folders are never added behind the user's back); the player tells the user what to do. Only the file's display name is sent, never its path. */
   | { readonly command: 'not-in-library'; readonly name: string };

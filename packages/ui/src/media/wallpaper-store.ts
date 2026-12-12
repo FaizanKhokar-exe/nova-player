@@ -1,5 +1,5 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import type { ChooseWallpaperResponse, NovaBridge, WallpaperDto } from '@nova/shared';
+import type { ChooseWallpaperResponse, RaagBridge, WallpaperDto } from '@raag/shared';
 
 /** The custom wallpaper as the renderer sees it: a data URL (or none) plus the outcome of the last pick. */
 
@@ -25,7 +25,7 @@ export interface WallpaperState {
 }
 export type WallpaperStoreApi = StoreApi<WallpaperState>;
 
-export function createWallpaperStore(bridge: NovaBridge): WallpaperStoreApi {
+export function createWallpaperStore(bridge: RaagBridge): WallpaperStoreApi {
   const unreachable = { text: 'Could not reach the application. Try restarting RAAG Player.', tone: 'error' as const };
   return createStore<WallpaperState>((set, get) => ({
     wallpaper: undefined,

@@ -1,5 +1,5 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import type { GroupKindDto, PlaylistDto, TrackDto } from '@nova/shared';
+import type { GroupKindDto, PlaylistDto, TrackDto } from '@raag/shared';
 import type { IconName } from '../theme/Icon.js';
 
 /**

@@ -1,6 +1,6 @@
 # Next phase plan (proposal; section 1 is built, the rest is not)
 
-> v0.25.0 (planned): Home redesign, better dynamic theming (buttons, play/next), better Equalizer, 8D audio (auto-pan circle + speed, headphones). v0.24.0 fixes batch is built.
+> v0.26.0 (built): Equalizer redesign + 8D audio. v0.25.0 (built): RAAG rename with migration, Home + Songs redesign, tonal dynamic theming. v0.26.0 (planned): better Equalizer + 8D audio (auto-pan circle + speed slider, HRTF, headphones/earbuds).
 
 > v0.23.0: polish release (particles, auto-hiding Now Playing top bar, lyrics case, same-file .lrc save, reliable Open-with). Open idea list: richer Visualizer mode, beat tuning with ~60 real songs (Beat test tool / per-device offset / cached beat maps).
 

@@ -6,7 +6,7 @@ import { ALL, count, isPaused, makeSandbox, nav, openLibrary, openQueue, playTra
 
 /**
  * Phase 5 launch policy, in the real app with the real policy switched ON (the older specs launch with
- * the `NOVA_STARTUP_SYNC=off` hook): at launch the app watches the registered folders and runs ONE
+ * the `RAAG_STARTUP_SYNC=off` hook): at launch the app watches the registered folders and runs ONE
  * incremental reconciliation scan over the folders that are reachable - in the background, so the UI
  * is usable at once - and never touches the restored queue except to drop tracks that no longer exist.
  */
@@ -22,7 +22,7 @@ test.afterEach(() => {
 const launchWithStartupSync = () => launchApp({ userDataDir: box.userData, startupSync: true });
 const scanState = (page: Page) =>
   page.evaluate(async () => {
-    const r = await (window as unknown as { nova: { invoke: (c: string) => Promise<{ ok: boolean; value: { active?: unknown; last?: { status: string; roots: { status: string }[] } } }> } }).nova.invoke('library:getScanState');
+    const r = await (window as unknown as { raag: { invoke: (c: string) => Promise<{ ok: boolean; value: { active?: unknown; last?: { status: string; roots: { status: string }[] } } }> } }).raag.invoke('library:getScanState');
     return r.ok ? { active: r.value.active !== undefined, last: r.value.last?.status, rootStatuses: r.value.last?.roots.map((x) => x.status) } : undefined;
   });
 

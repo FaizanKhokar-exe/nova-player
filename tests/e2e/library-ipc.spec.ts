@@ -7,7 +7,7 @@ import { launchApp } from './helpers.js';
 
 /**
  * Phase 3 half 1: the REAL boundary. These tests drive the real Electron app
- * through `window.nova` exactly as a renderer would - nothing in main is
+ * through `window.raag` exactly as a renderer would - nothing in main is
  * mocked except the native folder picker, which cannot be operated by a test.
  */
 const fixtureDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../fixtures/metadata');
@@ -17,7 +17,7 @@ type Fail = { ok: false; error: { code: string; message: string; operation: stri
 type Result<T = unknown> = Ok<T> | Fail;
 
 function invoke<T = unknown>(window: Page, channel: string, request?: unknown): Promise<Result<T>> {
-  return window.evaluate(([c, r]) => (window as never as { nova: { invoke(c: string, r: unknown): Promise<unknown> } }).nova.invoke(c as string, r), [channel, request] as const) as Promise<Result<T>>;
+  return window.evaluate(([c, r]) => (window as never as { raag: { invoke(c: string, r: unknown): Promise<unknown> } }).raag.invoke(c as string, r), [channel, request] as const) as Promise<Result<T>>;
 }
 async function ok<T>(window: Page, channel: string, request?: unknown): Promise<T> {
   const result = await invoke<T>(window, channel, request);
@@ -25,18 +25,18 @@ async function ok<T>(window: Page, channel: string, request?: unknown): Promise<
   return result.value;
 }
 
-/** Records every event the renderer receives, in `window.__novaEvents`. */
+/** Records every event the renderer receives, in `window.__raagEvents`. */
 async function recordEvents(window: Page): Promise<void> {
   await window.evaluate(() => {
-    const w = window as never as { __novaEvents: { channel: string; payload: unknown }[]; nova: { subscribe(c: string, l: (p: unknown) => void): () => void } };
-    w.__novaEvents = [];
+    const w = window as never as { __raagEvents: { channel: string; payload: unknown }[]; raag: { subscribe(c: string, l: (p: unknown) => void): () => void } };
+    w.__raagEvents = [];
     for (const channel of ['library:scanProgress', 'library:scanFinished', 'library:changed', 'library:watcherStatus']) {
-      w.nova.subscribe(channel, (payload) => w.__novaEvents.push({ channel, payload }));
+      w.raag.subscribe(channel, (payload) => w.__raagEvents.push({ channel, payload }));
     }
   });
 }
 const events = (window: Page, channel: string): Promise<{ payload: Record<string, unknown> }[]> =>
-  window.evaluate((c) => (window as never as { __novaEvents: { channel: string; payload: Record<string, unknown> }[] }).__novaEvents.filter((e) => e.channel === c), channel);
+  window.evaluate((c) => (window as never as { __raagEvents: { channel: string; payload: Record<string, unknown> }[] }).__raagEvents.filter((e) => e.channel === c), channel);
 
 /** The OS folder picker cannot be driven by a test, so the main process's `dialog.showOpenDialog` is told what the "user" picks. */
 async function pickFolders(app: ElectronApplication, ...folders: (string | undefined)[]): Promise<void> {
@@ -62,40 +62,40 @@ function makeLibrary(parent: string, name: string, files: Record<string, string>
 
 let sandbox: string;
 test.beforeEach(() => {
-  sandbox = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'nova-e2e-ipc-')));
+  sandbox = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'raag-e2e-ipc-')));
 });
 test.afterEach(() => {
   fs.rmSync(sandbox, { recursive: true, force: true });
 });
 
-test('the renderer sees only window.nova.{invoke,subscribe} - no Node, no Electron, no ipcRenderer', async () => {
+test('the renderer sees only window.raag.{invoke,subscribe} - no Node, no Electron, no ipcRenderer', async () => {
   const { app, window } = await launchApp({ userDataDir: path.join(sandbox, 'userData') });
 
   const surface = await window.evaluate(() => {
-    const w = window as never as Record<string, unknown> & { nova: Record<string, unknown> };
+    const w = window as never as Record<string, unknown> & { raag: Record<string, unknown> };
     return {
-      novaKeys: Object.keys(w.nova).sort(),
+      raagKeys: Object.keys(w.raag).sort(),
       require: typeof w['require'],
       process: typeof w['process'],
       module: typeof w['module'],
       buffer: typeof w['Buffer'],
       electron: typeof w['electron'],
       ipcRenderer: typeof w['ipcRenderer'],
-      novaIpcRenderer: typeof w.nova['ipcRenderer'],
-      novaSend: typeof w.nova['send'],
-      novaOn: typeof w.nova['on'],
+      raagIpcRenderer: typeof w.raag['ipcRenderer'],
+      raagSend: typeof w.raag['send'],
+      raagOn: typeof w.raag['on'],
     };
   });
   expect(surface).toEqual({
-    novaKeys: ['invoke', 'subscribe'],
+    raagKeys: ['invoke', 'subscribe'],
     require: 'undefined', process: 'undefined', module: 'undefined', buffer: 'undefined',
-    electron: 'undefined', ipcRenderer: 'undefined', novaIpcRenderer: 'undefined', novaSend: 'undefined', novaOn: 'undefined',
+    electron: 'undefined', ipcRenderer: 'undefined', raagIpcRenderer: 'undefined', raagSend: 'undefined', raagOn: 'undefined',
   });
 
   // An unknown channel never reaches the main process.
   const rejection = await window.evaluate(async () => {
     try {
-      await (window as never as { nova: { invoke(c: string, r?: unknown): Promise<unknown> } }).nova.invoke('library:deleteEverything');
+      await (window as never as { raag: { invoke(c: string, r?: unknown): Promise<unknown> } }).raag.invoke('library:deleteEverything');
       return 'resolved';
     } catch (error) {
       return (error as Error).message;
@@ -104,7 +104,7 @@ test('the renderer sees only window.nova.{invoke,subscribe} - no Node, no Electr
   expect(rejection).toContain('Unknown IPC channel');
   const badSubscribe = await window.evaluate(() => {
     try {
-      (window as never as { nova: { subscribe(c: string, l: () => void): void } }).nova.subscribe('app:ping', () => undefined);
+      (window as never as { raag: { subscribe(c: string, l: () => void): void } }).raag.subscribe('app:ping', () => undefined);
       return 'subscribed';
     } catch (error) {
       return (error as Error).message;
@@ -113,7 +113,7 @@ test('the renderer sees only window.nova.{invoke,subscribe} - no Node, no Electr
   expect(badSubscribe).toContain('Unknown IPC event');
 
   // The Phase 0 channels still work through the same bridge.
-  const ping = await window.evaluate(() => (window as never as { nova: { invoke(c: string, r: unknown): Promise<{ pong: boolean }> } }).nova.invoke('app:ping', { nonce: 'n' }));
+  const ping = await window.evaluate(() => (window as never as { raag: { invoke(c: string, r: unknown): Promise<{ pong: boolean }> } }).raag.invoke('app:ping', { nonce: 'n' }));
   expect(ping.pong).toBe(true);
   await app.close();
 });
@@ -214,7 +214,7 @@ test('scan lifecycle through the bridge: progress events, final result, tracks, 
 
   // Roots now report their tracks; a rescan re-reads nothing.
   expect(await ok(window, 'library:listRoots')).toMatchObject({ roots: [{ trackCount: 4, available: true }] });
-  await window.evaluate(() => ((window as never as { __novaEvents: unknown[] }).__novaEvents.length = 0));
+  await window.evaluate(() => ((window as never as { __raagEvents: unknown[] }).__raagEvents.length = 0));
   await ok(window, 'library:startScan', { rootId: root.id });
   await expect.poll(async () => (await events(window, 'library:scanFinished')).length, { timeout: 15_000 }).toBe(1);
   const second = (await events(window, 'library:scanFinished'))[0]!.payload as { roots: { counts: Record<string, number> }[] };
@@ -249,7 +249,7 @@ test('scan cancellation through the bridge: cancelled result, valid library, res
   expect(result.roots[0]!.counts.added).toBe(saved); // every reported addition is a whole, stored track
 
   // The library is valid and the next scan resumes.
-  await window.evaluate(() => ((window as never as { __novaEvents: unknown[] }).__novaEvents.length = 0));
+  await window.evaluate(() => ((window as never as { __raagEvents: unknown[] }).__raagEvents.length = 0));
   await ok(window, 'library:startScan', {});
   await expect.poll(async () => (await events(window, 'library:scanFinished')).length, { timeout: 30_000 }).toBe(1);
   expect(((await events(window, 'library:scanFinished'))[0]!.payload as { status: string }).status).toBe('completed');
@@ -272,7 +272,7 @@ test('watcher lifecycle through the bridge: start, a real file change is reconci
   expect(await ok(window, 'library:startWatching')).toMatchObject({ running: true }); // idempotent
   expect(await ok(window, 'library:listRoots')).toMatchObject({ roots: [{ watched: true }] });
 
-  await window.evaluate(() => ((window as never as { __novaEvents: unknown[] }).__novaEvents.length = 0));
+  await window.evaluate(() => ((window as never as { __raagEvents: unknown[] }).__raagEvents.length = 0));
   fs.copyFileSync(path.join(fixtureDir, 'unicode-tags.flac'), path.join(music, 'new.flac'));
   await expect.poll(async () => (await ok<{ total: number }>(window, 'library:listTracks', {})).total, { timeout: 15_000 }).toBe(2);
   await expect.poll(async () => (await events(window, 'library:changed')).some((e) => e.payload.reason === 'watcher'), { timeout: 15_000 }).toBe(true);
@@ -303,5 +303,5 @@ test('roots and tracks persist across an app restart, and a relaunch is shut dow
   expect(await ok(second.window, 'library:getWatcherStatus')).toMatchObject({ running: false }); // nothing is started automatically
   await second.app.close();
 
-  expect(fs.readdirSync(path.join(userData, 'library'))).toEqual(['nova.db']); // clean close: no WAL leftovers
+  expect(fs.readdirSync(path.join(userData, 'library'))).toEqual(['raag.db']); // clean close: no WAL leftovers
 });

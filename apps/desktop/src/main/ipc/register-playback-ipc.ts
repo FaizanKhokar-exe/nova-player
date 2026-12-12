@@ -1,5 +1,5 @@
-import type { LyricsProvider, PlaybackApplication, PlaybackApplicationEvent, TrackSidecars } from '@nova/infrastructure';
-import type { IpcResult, PlaybackIpcContract, UpdateStatusDto } from '@nova/shared';
+import type { LyricsProvider, PlaybackApplication, PlaybackApplicationEvent, TrackSidecars } from '@raag/infrastructure';
+import type { IpcResult, PlaybackIpcContract, UpdateStatusDto } from '@raag/shared';
 import type { UpdateService } from '../updater/update-service.js';
 import { toQueueDto } from './browse-dto-mappers.js';
 import {

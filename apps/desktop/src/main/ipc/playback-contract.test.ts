@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { IPC_EVENT_CHANNELS, IPC_INVOKE_CHANNELS } from '@nova/shared';
+import { IPC_EVENT_CHANNELS, IPC_INVOKE_CHANNELS } from '@raag/shared';
 
 const sharedSource = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../../packages/shared/src/playback-ipc.ts');
 

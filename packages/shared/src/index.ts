@@ -232,7 +232,7 @@ export interface IpcContract extends LibraryIpcContract, PlaybackIpcContract, Co
   'diagnostics:checkDatabase': { request: void; response: DatabaseDiagnosticsResponse };
   /**
    * Phase 0 spike only (validation item J / objective I). Returns the
-   * nova-media:// URL for the one fixture file the main process allowlists
+   * raag-media:// URL for the one fixture file the main process allowlists
    * for this spike, so the E2E test and the main process build the URL via
    * the exact same code path instead of duplicating the encoding logic.
    */
@@ -321,10 +321,10 @@ export type IpcResponse<K extends IpcChannel> = IpcContract[K]['response'];
 
 /**
  * The exact shape of the API the preload script exposes on
- * `window.nova`. Deliberately narrow: no filesystem access, no raw
+ * `window.raag`. Deliberately narrow: no filesystem access, no raw
  * ipcRenderer, no Node globals - only this one typed invoke function.
  */
-export interface NovaBridge {
+export interface RaagBridge {
   invoke<K extends IpcChannel>(channel: K, request: IpcRequest<K>): Promise<IpcResponse<K>>;
   /**
    * Subscribes to a main-process event (see `IpcEventContract`). The listener

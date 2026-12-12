@@ -1,4 +1,4 @@
-import { isGroupKind, isValidTrackId } from '@nova/domain';
+import { isGroupKind, isValidTrackId } from '@raag/domain';
 import type {
   EnqueueRequest,
   GetGroupRequest,
@@ -8,7 +8,7 @@ import type {
   MoveQueueItemRequest,
   PlayGroupRequest,
   QueueItemRequest,
-} from '@nova/shared';
+} from '@raag/shared';
 import { validateListSource } from './collections-validation.js';
 import { InvalidRequestError, isRecord, optionalNonNegativeInteger, rejectUnknownKeys, validateSort } from './validation.js';
 

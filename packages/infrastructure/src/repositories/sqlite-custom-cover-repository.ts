@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3';
-import type { NovaDatabase } from '../database/index.js';
+import type { RaagDatabase } from '../database/index.js';
 
 /** Pictures the listener attached to tracks (migration 7). Takes an already-open database; never opens or closes a connection. */
 export class SqliteCustomCoverRepository {
@@ -8,7 +8,7 @@ export class SqliteCustomCoverRepository {
   private readonly remove: Database.Statement<[string]>;
   private readonly now: () => number;
 
-  constructor(database: NovaDatabase, options: { readonly now?: () => number } = {}) {
+  constructor(database: RaagDatabase, options: { readonly now?: () => number } = {}) {
     const db = database.connection;
     this.now = options.now ?? Date.now;
     this.select = db.prepare('SELECT mime_type, data FROM custom_covers WHERE track_id = ?');

@@ -1,4 +1,4 @@
-import type { NovaBridge, ThumbnailSizeDto } from '@nova/shared';
+import type { RaagBridge, ThumbnailSizeDto } from '@raag/shared';
 
 /**
  * The renderer's cover cache. Main produces and caches the JPEG thumbnails; this keeps the ones already received
@@ -39,7 +39,7 @@ interface Job {
 
 const NONE: ThumbnailState = { status: 'none' };
 
-export function createThumbnailCache(bridge: NovaBridge, options: ThumbnailCacheOptions = {}): ThumbnailCache {
+export function createThumbnailCache(bridge: RaagBridge, options: ThumbnailCacheOptions = {}): ThumbnailCache {
   const listeners = new Set<() => void>();
   const concurrency = Math.max(1, options.concurrency ?? 4);
   const maxEntries = Math.max(16, options.maxEntries ?? 800);

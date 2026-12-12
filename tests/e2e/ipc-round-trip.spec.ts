@@ -5,10 +5,10 @@ test('renderer -> preload -> main -> preload -> renderer IPC round trip works', 
   const { app, window } = await launchApp();
 
   const response = await window.evaluate(async () => {
-    // window.nova is the ENTIRE preload surface - see preload/index.ts.
+    // window.raag is the ENTIRE preload surface - see preload/index.ts.
     // If contextIsolation/contextBridge were misconfigured, this would be
     // undefined here.
-    return window.nova.invoke('app:ping', { nonce: 'e2e-test-nonce' });
+    return window.raag.invoke('app:ping', { nonce: 'e2e-test-nonce' });
   });
 
   expect(response.nonce).toBe('e2e-test-nonce');

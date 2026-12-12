@@ -1,8 +1,8 @@
 /**
- * CORS for `nova-media://` (Phase 11). The renderer's audio spectrum connects the <audio> element to a Web Audio
+ * CORS for `raag-media://` (Phase 11). The renderer's audio spectrum connects the <audio> element to a Web Audio
  * `AnalyserNode`, and for that the element must be CORS-enabled (`crossOrigin = 'anonymous'`); otherwise a
  * cross-origin media element is "tainted" and its samples read as silence. The page's origin (the app page) and
- * `nova-media://` are different origins, so every response carries the headers that make the load CORS-clean.
+ * `raag-media://` are different origins, so every response carries the headers that make the load CORS-clean.
  *
  * Why a wildcard origin is acceptable here: the scheme exists only inside this application's own session, so no
  * web page can address it; it resolves only unguessable track ids (UUIDs) of files inside currently registered

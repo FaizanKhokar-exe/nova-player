@@ -43,7 +43,7 @@ export { createThemeStore, SWATCHES, type ThemeState, type ThemeStoreApi, type T
 export { ThemeStoreProvider, ThemeController, useThemeStoreApi } from './theme/ThemeProvider.js';
 export { extractAccents, DEFAULT_ACCENTS, type Accents } from './theme/palette.js';
 
-// --- Nova Player 2: new UI (v0.11) ---
+// --- RAAG Player: new UI (v0.11) ---
 export { AppProviders, AppRoot } from './app/AppRoot.js';
 export { createAppServices } from './app/create-services.js';
 export { ServicesProvider, useServices, type AppServices } from './app/services.js';

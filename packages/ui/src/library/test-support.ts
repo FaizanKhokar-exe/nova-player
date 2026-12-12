@@ -2,7 +2,7 @@ import type {
   IpcEventChannel,
   IpcEventPayload,
   IpcResult,
-  NovaBridge,
+  RaagBridge,
   RootDto,
   ScanProgressDto,
   ScanResultDto,
@@ -12,9 +12,9 @@ import type {
   SearchResultDto,
   TrackDto,
   WatcherStatusDto,
-} from '@nova/shared';
+} from '@raag/shared';
 
-/* Test-only helpers: a scripted stand-in for `window.nova` and DTO builders.
+/* Test-only helpers: a scripted stand-in for `window.raag` and DTO builders.
  * Nothing here is imported by application code. */
 
 export const ID = (n: number): string => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -126,7 +126,7 @@ export interface FakeBackend {
 
 type Handler = (request: unknown) => unknown;
 
-export interface FakeBridge extends NovaBridge {
+export interface FakeBridge extends RaagBridge {
   readonly backend: FakeBackend;
   /** Every invoke, in order. */
   readonly calls: { channel: string; request: unknown }[];

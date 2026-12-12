@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { app, BrowserWindow, globalShortcut, Menu, nativeImage, Notification, screen, shell, Tray } from 'electron';
 import { is } from '@electron-toolkit/utils';
-import type { PlaybackApplication } from '@nova/infrastructure';
+import type { PlaybackApplication } from '@raag/infrastructure';
 import { createAppShell, type AppShell } from './app-shell.js';
 import { resolveAppLocation } from './app-location.js';
 import { createCommandDispatcher, createNotInLibraryDispatcher, createTrackOpenDispatcher } from './command-dispatcher.js';
@@ -78,7 +78,7 @@ function createElectronNotificationPort(iconPath: string, log: (message: string,
       const notification = new Notification({ title: content.title, body: content.body, silent: true, icon: iconPath });
       live = notification;
       notification.on('click', onClick);
-      notification.on('failed', (_event, error) => log('[nova] the OS reported a failed track notification:', error));
+      notification.on('failed', (_event, error) => log('[raag] the OS reported a failed track notification:', error));
       notification.on('close', () => {
         if (live === notification) live = undefined;
       });
@@ -123,7 +123,7 @@ export function createElectronShell(options: ElectronShellOptions): AppShell {
       if (process.platform === 'win32') {
         const buttons = buildThumbarButtons((name) => resourcePath(mainDir, name)).map((button) => ({ tooltip: button.tooltip, icon: nativeImage.createFromPath(button.iconPath), click: () => void dispatch(button.id) }));
         if (!buttons.some((button) => button.icon.isEmpty())) mainWindow.setThumbarButtons(buttons);
-        else log('[nova] the taskbar buttons are unavailable: an icon could not be loaded.', undefined);
+        else log('[raag] the taskbar buttons are unavailable: an icon could not be loaded.', undefined);
       }
     });
 
@@ -134,16 +134,16 @@ export function createElectronShell(options: ElectronShellOptions): AppShell {
     applyWindowPolicy(mainWindow.webContents, { appUrl: location.url, openExternal: (url) => shell.openExternal(url), log });
     mainWindow.webContents.session.setPermissionRequestHandler((_contents, permission, callback, details) => callback(permission === 'fullscreen' && isAppPage(details.requestingUrl, location.url)));
     mainWindow.webContents.session.setPermissionCheckHandler((_contents, permission, requestingOrigin, details) => permission === 'fullscreen' && isAppPage(details.requestingUrl ?? requestingOrigin, location.url));
-    mainWindow.webContents.on('render-process-gone', (_event, details) => log(`[nova] the window's renderer process ended (${details.reason}, exit code ${details.exitCode}).`, undefined));
+    mainWindow.webContents.on('render-process-gone', (_event, details) => log(`[raag] the window's renderer process ended (${details.reason}, exit code ${details.exitCode}).`, undefined));
 
     // A load that fails (the window was closed while loading, the file is missing) is logged, never an unhandled rejection.
-    // Test hook (same switch as the other e2e hooks): the automated tests skip the once-per-version RAAG intro unless NOVA_INTRO=on.
-    const skipIntro = process.env.NOVA_E2E_SHELL_HOOKS === '1' && process.env.NOVA_INTRO !== 'on';
+    // Test hook (same switch as the other e2e hooks): the automated tests skip the once-per-version RAAG intro unless RAAG_INTRO=on.
+    const skipIntro = process.env.RAAG_E2E_SHELL_HOOKS === '1' && process.env.RAAG_INTRO !== 'on';
     const loading =
       location.kind === 'dev-server'
         ? mainWindow.loadURL(skipIntro ? `${location.url}${location.url.includes('?') ? '&' : '?'}intro=off` : location.url)
         : mainWindow.loadFile(location.filePath ?? '', skipIntro ? { query: { intro: 'off' } } : {});
-    void loading.catch((error: unknown) => log('[nova] the application page could not be loaded:', error));
+    void loading.catch((error: unknown) => log('[raag] the application page could not be loaded:', error));
     return mainWindow;
   }
 

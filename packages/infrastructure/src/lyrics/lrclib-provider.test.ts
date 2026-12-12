@@ -42,7 +42,7 @@ describe('provider', () => {
     const provider = createLrclibProvider(async (url) => {
       seen = url;
       return { status: 200, text: JSON.stringify(rows) };
-    }, 'NovaTest/1');
+    }, 'RaagTest/1');
     const result = await provider.search(Q);
     expect(seen.startsWith('https://lrclib.net/api/search?')).toBe(true);
     expect(seen).toContain('track_name=Imagine');

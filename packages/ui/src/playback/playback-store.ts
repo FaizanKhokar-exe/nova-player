@@ -4,7 +4,7 @@ import type {
   IpcRequest,
   IpcResponse,
   MediaProblemDto,
-  NovaBridge,
+  RaagBridge,
   PlaybackCommandResultDto,
   PlaybackContextDto,
   PlaybackIpcContract,
@@ -15,7 +15,7 @@ import type {
   GroupRefDto,
   ListSourceDto,
   TrackSortDto,
-} from '@nova/shared';
+} from '@raag/shared';
 
 /**
  * Renderer state for playback (Phase 4).
@@ -31,7 +31,7 @@ import type {
  *    over the typed `playback:*` channels and carries out the answer
  *    (`started` / `restart` / `stop` / `none`). No queue logic lives here.
  *
- * It is created by a factory from a `NovaBridge` and an audio element (so
+ * It is created by a factory from a `RaagBridge` and an audio element (so
  * there is no global instance and tests inject fakes), is separate from the
  * library store, and holds no lyrics/playlist/settings state.
  *
@@ -238,7 +238,7 @@ function toMs(seconds: number): number {
   return Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds * 1000) : 0;
 }
 
-export function createPlaybackStore(bridge: NovaBridge, audio: AudioLike, options: PlaybackStoreOptions = {}): PlaybackStoreApi {
+export function createPlaybackStore(bridge: RaagBridge, audio: AudioLike, options: PlaybackStoreOptions = {}): PlaybackStoreApi {
   const loadProfile = createProfileLoader();
   const loadSignal = createSignalLoader();
   const saveIntervalMs = options.positionSaveIntervalMs ?? 5_000;

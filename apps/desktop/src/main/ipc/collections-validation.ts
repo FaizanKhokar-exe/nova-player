@@ -1,4 +1,4 @@
-import { isValidTrackId } from '@nova/domain';
+import { isValidTrackId } from '@raag/domain';
 import type {
   AddToPlaylistRequest,
   CreatePlaylistRequest,
@@ -11,7 +11,7 @@ import type {
   RemoveFromPlaylistRequest,
   RenamePlaylistRequest,
   SetFavoriteRequest,
-} from '@nova/shared';
+} from '@raag/shared';
 import { InvalidRequestError, isRecord, rejectUnknownKeys } from './validation.js';
 
 /** Untrusted-input checks for the Phase 11 channels (favourites, history, playlists, thumbnails). Same rules as the rest of the boundary. */

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { GroupDto, GroupKindDto, ListSourceDto, PlaybackContextDto, PlaylistDto, TrackDto } from '@nova/shared';
+import type { GroupDto, GroupKindDto, ListSourceDto, PlaybackContextDto, PlaylistDto, TrackDto } from '@raag/shared';
 import type { AppServices } from './services.js';
 import { useServices } from './services.js';
 import type { MenuItem, Route } from './ui-store.js';

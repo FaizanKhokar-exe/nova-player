@@ -166,7 +166,7 @@ describe('fatal error handler', () => {
   it('logs, closes the library, tells the user, then exits with code 1 - in that order, and never resumes', async () => {
     const { handler, order, exit, showError } = setup();
     await handler.handle('uncaught-exception', new Error('kaboom'));
-    expect(order).toEqual(['log:[nova] FATAL (uncaught-exception):', 'shutdown', 'showError', 'exit']);
+    expect(order).toEqual(['log:[raag] FATAL (uncaught-exception):', 'shutdown', 'showError', 'exit']);
     expect(exit).toHaveBeenCalledWith(1);
     const [title, detail] = showError.mock.calls[0]!;
     expect(title).toBe('RAAG Player');

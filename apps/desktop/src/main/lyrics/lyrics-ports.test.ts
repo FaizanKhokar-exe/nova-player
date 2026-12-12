@@ -32,7 +32,7 @@ describe('pinned fetch', () => {
 
 describe('writeLrcAtomic', () => {
   it('writes a new file, then overwrites that same file (no backup or extra file)', async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nova-lrc-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'raag-lrc-'));
     const target = path.join(dir, 'a.lrc');
     await writeLrcAtomic(target, new TextEncoder().encode('one'));
     expect(fs.readFileSync(target, 'utf8')).toBe('one');

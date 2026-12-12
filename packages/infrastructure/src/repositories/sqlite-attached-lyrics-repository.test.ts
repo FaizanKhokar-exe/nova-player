@@ -1,12 +1,12 @@
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { IN_MEMORY_DATABASE, MIGRATIONS, openDatabase, type NovaDatabase } from '../database/index.js';
+import { IN_MEMORY_DATABASE, MIGRATIONS, openDatabase, type RaagDatabase } from '../database/index.js';
 import { makeTempDir, removeDir } from '../database/test-helpers.js';
 import { SqliteAttachedLyricsRepository } from './sqlite-attached-lyrics-repository.js';
 import { SqliteTrackRepository } from './sqlite-track-repository.js';
 import { EXACT_PATH_KEYS, makeRecord } from './test-tracks.js';
 
-let db: NovaDatabase;
+let db: RaagDatabase;
 let tracks: SqliteTrackRepository;
 let lyrics: SqliteAttachedLyricsRepository;
 let clock = 5000;

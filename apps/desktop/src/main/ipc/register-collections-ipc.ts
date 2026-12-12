@@ -1,5 +1,5 @@
-import type { CollectionsApplication, PlaybackApplication, PlaylistDetailView, PlaylistView, TrackThumbnails, WallpaperStore } from '@nova/infrastructure';
-import type { CollectionsIpcContract, GetPlaylistResponse, IpcResult, PlaylistDto } from '@nova/shared';
+import type { CollectionsApplication, PlaybackApplication, PlaylistDetailView, PlaylistView, TrackThumbnails, WallpaperStore } from '@raag/infrastructure';
+import type { CollectionsIpcContract, GetPlaylistResponse, IpcResult, PlaylistDto } from '@raag/shared';
 import { toTrackDto } from './dto-mappers.js';
 import {
   validateAddToPlaylist,

@@ -8,7 +8,7 @@ import { serveMediaFile } from './serve-media-file.js';
 const posix = process.platform !== 'win32';
 let dir: string;
 beforeEach(() => {
-  dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'nova-verified-open-')));
+  dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'raag-verified-open-')));
 });
 afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
 
@@ -19,7 +19,7 @@ describe.skipIf(!posix)('openAuthorizedFile', () => {
     const link = path.join(dir, 'link.mp3');
     fs.symlinkSync(target, link);
     expect(await openAuthorizedFile(link, { verifyStable: false })).toEqual({ ok: false, refusal: 'changed' });
-    const response = await serveMediaFile(new Request('nova-media://track/x'), { filePath: link, contentType: 'audio/mpeg' });
+    const response = await serveMediaFile(new Request('raag-media://track/x'), { filePath: link, contentType: 'audio/mpeg' });
     expect(response.status).toBe(403);
   });
 

@@ -4,13 +4,13 @@ import { describe, expect, it } from 'vitest';
 import { resolveAppLocation } from './app-location.js';
 
 describe('resolveAppLocation', () => {
-  const mainDir = path.resolve('/opt/nova/out/main');
+  const mainDir = path.resolve('/opt/raag/out/main');
 
   it('is the built index.html next to the main bundle when there is no dev server', () => {
     const location = resolveAppLocation(mainDir, undefined);
     expect(location.kind).toBe('file');
-    expect(location.filePath).toBe(path.resolve('/opt/nova/out/renderer/index.html'));
-    expect(location.url).toBe(pathToFileURL(path.resolve('/opt/nova/out/renderer/index.html')).href);
+    expect(location.filePath).toBe(path.resolve('/opt/raag/out/renderer/index.html'));
+    expect(location.url).toBe(pathToFileURL(path.resolve('/opt/raag/out/renderer/index.html')).href);
   });
 
   it('an empty dev server value counts as none', () => {

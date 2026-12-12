@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createStore } from 'zustand/vanilla';
-import type { QueueItemDto } from '@nova/shared';
+import type { QueueItemDto } from '@raag/shared';
 import { track } from '../library/test-support.js';
 import type { ThumbnailCache, ThumbnailState } from '../media/thumbnail-cache.js';
 import { PlaybackStoreProvider } from '../playback/PlaybackStoreProvider.js';

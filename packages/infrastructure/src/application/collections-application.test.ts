@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { IN_MEMORY_DATABASE, openDatabase, type NovaDatabase } from '../database/index.js';
+import { IN_MEMORY_DATABASE, openDatabase, type RaagDatabase } from '../database/index.js';
 import { SqliteFavoritesRepository } from '../repositories/sqlite-favorites-repository.js';
 import { SqliteHistoryRepository } from '../repositories/sqlite-history-repository.js';
 import { SqlitePlaylistRepository } from '../repositories/sqlite-playlist-repository.js';
@@ -7,7 +7,7 @@ import { SqliteTrackRepository } from '../repositories/sqlite-track-repository.j
 import { EXACT_PATH_KEYS, makeRecord } from '../repositories/test-tracks.js';
 import { CollectionsApplicationError, createCollectionsApplication, normalizePlaylistName, type CollectionsApplication } from './collections-application.js';
 
-let db: NovaDatabase;
+let db: RaagDatabase;
 let tracks: SqliteTrackRepository;
 let app: CollectionsApplication;
 const limits = { maxPlaylists: 2, maxEntries: 4 };

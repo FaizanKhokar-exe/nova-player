@@ -23,10 +23,10 @@ let dbPath: string;
 let services: LibraryServices | undefined;
 
 beforeEach(() => {
-  dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'nova-phase2-')));
+  dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'raag-phase2-')));
   library = path.join(dir, 'My Music');
   fs.mkdirSync(library);
-  dbPath = path.join(dir, 'userData', 'nova.db');
+  dbPath = path.join(dir, 'userData', 'raag.db');
   services = undefined;
 });
 afterEach(async () => {
@@ -109,7 +109,7 @@ describe('Phase 2 pipeline through the composition root', () => {
     const s = open();
     await s.scanner.scan({ root: library });
     await s.close();
-    expect(fs.readdirSync(path.dirname(dbPath))).toEqual(['nova.db']); // no -wal/-shm, no side stores
+    expect(fs.readdirSync(path.dirname(dbPath))).toEqual(['raag.db']); // no -wal/-shm, no side stores
   });
 
   it('does not expose the raw database connection', () => {

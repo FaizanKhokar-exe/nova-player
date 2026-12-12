@@ -1,5 +1,5 @@
-import { PLAYLIST_LIMITS } from '@nova/shared';
-import type { LibraryRootRepository, PlaybackSessionRepository, TrackRepository } from '@nova/domain';
+import { PLAYLIST_LIMITS } from '@raag/shared';
+import type { LibraryRootRepository, PlaybackSessionRepository, TrackRepository } from '@raag/domain';
 import { openDatabase } from '../database/index.js';
 import { createNodeFileSystem } from '../filesystem/node-file-system.js';
 import type { FileSystem } from '../filesystem/file-system.js';

@@ -5,14 +5,14 @@ import {
   TrackRepositoryError,
   type TrackRepository,
   type TrackRepositoryErrorCode,
-} from '@nova/domain';
+} from '@raag/domain';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { IN_MEMORY_DATABASE, openDatabase, type NovaDatabase } from '../database/index.js';
+import { IN_MEMORY_DATABASE, openDatabase, type RaagDatabase } from '../database/index.js';
 import { makeTempDir, removeDir } from '../database/test-helpers.js';
 import { SqliteTrackRepository } from './sqlite-track-repository.js';
 import { EXACT_PATH_KEYS, makeFullTrack, makeRecord, makeTrack } from './test-tracks.js';
 
-let db: NovaDatabase;
+let db: RaagDatabase;
 let repo: TrackRepository; // typed as the domain PORT on purpose
 beforeEach(() => {
   db = openDatabase({ filePath: IN_MEMORY_DATABASE });
@@ -358,7 +358,7 @@ describe('SqliteTrackRepository', () => {
     it('persists tracks across closing and reopening the database file', () => {
       const dir = makeTempDir();
       try {
-        const filePath = path.join(dir, 'nova.db');
+        const filePath = path.join(dir, 'raag.db');
         const tracks = [makeFullTrack(), makeTrack(), makeTrack({ artwork: { kind: 'embedded' } })];
 
         const first = openDatabase({ filePath });
@@ -385,7 +385,7 @@ describe('SqliteTrackRepository', () => {
 });
 
 describe('SqliteTrackRepository: scan support (Phase 2E)', () => {
-  let scanDb: NovaDatabase;
+  let scanDb: RaagDatabase;
   let scanRepo: TrackRepository;
   beforeEach(() => {
     scanDb = openDatabase({ filePath: IN_MEMORY_DATABASE });

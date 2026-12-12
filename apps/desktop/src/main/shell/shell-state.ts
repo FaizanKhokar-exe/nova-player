@@ -109,14 +109,14 @@ export function createShellStateStore(options: {
       try {
         text = io.readFile(filePath);
       } catch (error) {
-        log('[nova] could not read the window state (using defaults):', error);
+        log('[raag] could not read the window state (using defaults):', error);
         return DEFAULT_SHELL_STATE;
       }
       if (text === undefined) return DEFAULT_SHELL_STATE;
       try {
         return sanitizeShellState(JSON.parse(text) as unknown, displays);
       } catch (error) {
-        log('[nova] the window state file is not valid JSON (using defaults):', error);
+        log('[raag] the window state file is not valid JSON (using defaults):', error);
         return DEFAULT_SHELL_STATE;
       }
     },
@@ -125,7 +125,7 @@ export function createShellStateStore(options: {
         io.writeFileAtomic(filePath, `${JSON.stringify(state, null, 2)}\n`);
       } catch (error) {
         // Losing a window position is never worth interrupting the user; it is reported, not thrown.
-        log('[nova] could not save the window state:', error);
+        log('[raag] could not save the window state:', error);
       }
     },
   };

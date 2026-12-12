@@ -1,9 +1,9 @@
 /// <reference types="vite/client" />
-import type { NovaBridge } from '@nova/shared';
+import type { RaagBridge } from '@raag/shared';
 
 declare global {
   interface Window {
-    readonly nova: NovaBridge;
+    readonly raag: RaagBridge;
   }
 }
 

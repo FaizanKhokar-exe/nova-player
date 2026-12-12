@@ -1,4 +1,4 @@
-import { createTrack, createTrackId, type Track, type TrackRecord } from '@nova/domain';
+import { createTrack, createTrackId, type Track, type TrackRecord } from '@raag/domain';
 
 let counter = 0;
 

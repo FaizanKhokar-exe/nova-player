@@ -87,7 +87,7 @@ describe('update service', () => {
   });
 
   it('"What\'s new": the release notes become plain text (no markup), capped, and stay through the download', async () => {
-    const body = '<h2>Nova 2.0</h2><ul><li>Faster <b>search</b> &amp; scan</li><li><script>alert(1)</script>Calmer beats</li></ul>';
+    const body = '<h2>RAAG 2.0</h2><ul><li>Faster <b>search</b> &amp; scan</li><li><script>alert(1)</script>Calmer beats</li></ul>';
     const { port, emit } = fakeUpdater({
       check: async () => emit('update-available', { version: '2.0.0', releaseNotes: body }),
       download: async () => emit('update-downloaded', { version: '2.0.0' }),

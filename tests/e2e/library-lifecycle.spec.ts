@@ -20,7 +20,7 @@ const Database = infrastructureRequire('better-sqlite3') as typeof BetterSqlite3
  * per-user app-data folder at startup and closes it in an orderly way on quit.
  */
 test('the library database is created under userData at startup and closed cleanly on quit', async () => {
-  const userData = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'nova-e2e-userdata-')));
+  const userData = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'raag-e2e-userdata-')));
   try {
     const { app } = await launchApp({ userDataDir: userData });
     let mainOutput = '';
@@ -31,18 +31,18 @@ test('the library database is created under userData at startup and closed clean
     const reportedUserData = await app.evaluate(({ app: electronApp }) => electronApp.getPath('userData'));
     expect(fs.realpathSync(reportedUserData)).toBe(userData);
 
-    const dbFile = path.join(userData, 'library', 'nova.db');
+    const dbFile = path.join(userData, 'library', 'raag.db');
     await expect.poll(() => fs.existsSync(dbFile), { timeout: 10_000 }).toBe(true);
 
     await app.close();
 
     // The main process ran its orderly shutdown (stop watchers, abort scans,
     // close the database) rather than just being torn down.
-    expect(mainOutput).toContain('[nova] library closed cleanly');
+    expect(mainOutput).toContain('[raag] library closed cleanly');
 
     // A clean shutdown closes the database: SQLite then removes its WAL side files.
     const leftovers = fs.readdirSync(path.dirname(dbFile)).sort();
-    expect(leftovers).toEqual(['nova.db']);
+    expect(leftovers).toEqual(['raag.db']);
 
     // And the file is a fully migrated, valid database.
     const db = new Database(dbFile, { readonly: true });
@@ -58,9 +58,9 @@ test('the library database is created under userData at startup and closed clean
 });
 
 test('a second launch reopens the same library database (no re-creation)', async () => {
-  const userData = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'nova-e2e-userdata-')));
+  const userData = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'raag-e2e-userdata-')));
   try {
-    const dbFile = path.join(userData, 'library', 'nova.db');
+    const dbFile = path.join(userData, 'library', 'raag.db');
     const first = await launchApp({ userDataDir: userData });
     await expect.poll(() => fs.existsSync(dbFile), { timeout: 10_000 }).toBe(true);
     await first.app.close();

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { applyWindowPolicy, isAppPage, isSafeExternalUrl, type NavigationEventLike, type WebContentsLike } from './window-policy.js';
 
-const FILE_APP = 'file:///opt/nova/resources/app/out/renderer/index.html';
+const FILE_APP = 'file:///opt/raag/resources/app/out/renderer/index.html';
 const DEV_APP = 'http://localhost:5173/';
 
 describe('isSafeExternalUrl: only ordinary web addresses may reach the OS browser', () => {
@@ -18,7 +18,7 @@ describe('isSafeExternalUrl: only ordinary web addresses may reach the OS browse
     'ms-msdt:/id PCWDiagnostic',
     'ms-officecmd:x',
     'search-ms:query=x',
-    'nova-media://track/123e4567-e89b-42d3-a456-426614174000',
+    'raag-media://track/123e4567-e89b-42d3-a456-426614174000',
     'about:blank',
     'blob:https://example.com/uuid',
     'ftp://example.com',
@@ -55,14 +55,14 @@ describe('isAppPage: only the application page itself', () => {
 
   it.each([
     'file:///etc/passwd',
-    'file:///opt/nova/resources/app/out/renderer/other.html',
-    'file:///opt/nova/resources/app/out/renderer/index.html/../../../main/index.js',
+    'file:///opt/raag/resources/app/out/renderer/other.html',
+    'file:///opt/raag/resources/app/out/renderer/index.html/../../../main/index.js',
     'https://example.com/',
     'http://localhost:5174/',
     'http://evil.example/',
     'javascript:alert(1)',
     'data:text/html,hi',
-    'nova-media://track/123e4567-e89b-42d3-a456-426614174000',
+    'raag-media://track/123e4567-e89b-42d3-a456-426614174000',
     'about:blank',
     '',
     'not a url',
@@ -143,7 +143,7 @@ describe('applyWindowPolicy', () => {
     const { navigate } = setup();
     expect(navigate(kind, FILE_APP)).toBe(false);
     expect(navigate(kind, `${FILE_APP}#route`)).toBe(false);
-    for (const url of ['https://example.com/', 'file:///etc/passwd', 'javascript:alert(1)', 'nova-media://track/x', 'data:text/html,x']) {
+    for (const url of ['https://example.com/', 'file:///etc/passwd', 'javascript:alert(1)', 'raag-media://track/x', 'data:text/html,x']) {
       expect(navigate(kind, url), url).toBe(true);
     }
   });

@@ -8,7 +8,7 @@ import type {
   IpcResponse,
   LibraryIpcContract,
   LibrarySummaryDto,
-  NovaBridge,
+  RaagBridge,
   RootDto,
   ScanProgressDto,
   ScanResultDto,
@@ -16,7 +16,7 @@ import type {
   TrackDto,
   TrackSortDto,
   WatcherStatusDto,
-} from '@nova/shared';
+} from '@raag/shared';
 
 /**
  * Renderer state for the library (Phase 3 half 2).
@@ -27,7 +27,7 @@ import type {
  * reconciliation all happen in main; React never estimates progress or
  * re-implements search.
  *
- * It is created by a factory from a `NovaBridge` (so there is no global
+ * It is created by a factory from a `RaagBridge` (so there is no global
  * instance and tests inject a fake bridge) and is one focused store - no
  * playback/queue/lyrics state lives here.
  */
@@ -188,7 +188,7 @@ const IDLE_GROUPS: GroupsSlice = { kind: undefined, status: 'idle', items: [], e
 const IDLE_DETAIL: DetailSlice = { status: 'idle', group: undefined, tracks: [], sort: undefined, error: undefined };
 const IDLE_SEARCH: SearchSlice = { status: 'idle', query: '', results: [], total: 0, error: undefined };
 
-export function createLibraryStore(bridge: NovaBridge, options: LibraryStoreOptions = {}): LibraryStoreApi {
+export function createLibraryStore(bridge: RaagBridge, options: LibraryStoreOptions = {}): LibraryStoreApi {
   const searchDebounceMs = options.searchDebounceMs ?? 200;
   const searchLimit = options.searchLimit ?? 500;
 

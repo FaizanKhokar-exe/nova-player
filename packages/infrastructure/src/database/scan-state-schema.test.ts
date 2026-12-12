@@ -27,7 +27,7 @@ function insertV1(db: ReturnType<typeof openDatabase>, id: string, sourcePath: s
 
 describe('migration 2: scan state + path key', () => {
   it('upgrades a version-1 database in place, keeping every row and column value', () => {
-    const filePath = path.join(dir, 'nova.db');
+    const filePath = path.join(dir, 'raag.db');
     const v1 = openDatabase({ filePath, migrations: [initialSchemaMigration] });
     insertV1(v1, ID_A, 'C:\\Music\\a.mp3');
     insertV1(v1, ID_B, 'C:\\Music\\b.mp3');
@@ -50,7 +50,7 @@ describe('migration 2: scan state + path key', () => {
   });
 
   it('keeps the dedup index and enforces the new unique path key', () => {
-    const db = openDatabase({ filePath: path.join(dir, 'nova.db') });
+    const db = openDatabase({ filePath: path.join(dir, 'raag.db') });
     try {
       const plan = (db.connection.prepare('EXPLAIN QUERY PLAN SELECT id FROM tracks WHERE dedup_key = ?').all('k') as { detail: string }[])
         .map((p) => p.detail)
@@ -69,7 +69,7 @@ describe('migration 2: scan state + path key', () => {
   });
 
   it('a failing upgrade rolls back completely and leaves the v1 table and its rows intact', () => {
-    const filePath = path.join(dir, 'nova.db');
+    const filePath = path.join(dir, 'raag.db');
     const v1 = openDatabase({ filePath, migrations: [initialSchemaMigration] });
     insertV1(v1, ID_A, 'C:\\Music\\a.mp3');
     // A stray table with the migration's temp name makes CREATE TABLE tracks_v2 fail.

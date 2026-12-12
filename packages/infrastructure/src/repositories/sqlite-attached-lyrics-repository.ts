@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3';
-import type { NovaDatabase } from '../database/index.js';
+import type { RaagDatabase } from '../database/index.js';
 
 /**
  * The lyrics text a listener attached to a track (migration 5). Keyed by track id; takes an already-open
@@ -12,7 +12,7 @@ export class SqliteAttachedLyricsRepository {
   private readonly remove: Database.Statement<[string]>;
   private readonly now: () => number;
 
-  constructor(database: NovaDatabase, options: { readonly now?: () => number } = {}) {
+  constructor(database: RaagDatabase, options: { readonly now?: () => number } = {}) {
     const db = database.connection;
     this.now = options.now ?? Date.now;
     this.selectText = db.prepare('SELECT lrc_text FROM attached_lyrics WHERE track_id = ?');

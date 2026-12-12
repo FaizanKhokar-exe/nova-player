@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { TrackRepositoryError, type TrackRepository } from '@nova/domain';
+import { TrackRepositoryError, type TrackRepository } from '@raag/domain';
 import { afterEach, describe, expect, it } from 'vitest';
 import { FileSystemError } from '../filesystem/file-system-error.js';
 import type { FileSystem } from '../filesystem/file-system.js';

@@ -1,4 +1,4 @@
-import type { IpcResult, PlaybackCommandResultDto, PlaybackOutcomeDto, PlaybackStateDto, RepeatModeDto, TrackDto } from '@nova/shared';
+import type { IpcResult, PlaybackCommandResultDto, PlaybackOutcomeDto, PlaybackStateDto, RepeatModeDto, TrackDto } from '@raag/shared';
 import { createFakeBridge, failure, ID, result, track, type FakeBridge } from '../library/test-support.js';
 import type { AudioLike } from './playback-store.js';
 
@@ -154,7 +154,7 @@ export class FakeAudio extends EventTarget implements AudioLike {
 
 /* ------------------------------ DTO builders ------------------------------ */
 
-export const mediaUrlFor = (t: TrackDto): string => `nova-media://track/${t.id}`;
+export const mediaUrlFor = (t: TrackDto): string => `raag-media://track/${t.id}`;
 
 export function playbackState(overrides: Omit<Partial<PlaybackStateDto>, 'current'> & { current?: TrackDto | undefined } = {}): PlaybackStateDto {
   const { current: currentTrack, ...rest } = overrides;

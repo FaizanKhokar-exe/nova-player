@@ -1,5 +1,5 @@
-import { createTrack, createTrackId, searchTracks, type Track } from '@nova/domain';
-import type { ScanJobProgress, ScanJobResult, ScanState, WatcherStatusView } from '@nova/infrastructure';
+import { createTrack, createTrackId, searchTracks, type Track } from '@raag/domain';
+import type { ScanJobProgress, ScanJobResult, ScanState, WatcherStatusView } from '@raag/infrastructure';
 import { describe, expect, it } from 'vitest';
 import {
   toRootDto,

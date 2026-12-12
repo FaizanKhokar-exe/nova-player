@@ -1,10 +1,10 @@
-import { parseTrackId, type TrackId } from '@nova/domain';
+import { parseTrackId, type TrackId } from '@raag/domain';
 
-export const NOVA_MEDIA_SCHEME = 'nova-media';
+export const RAAG_MEDIA_SCHEME = 'raag-media';
 
-/** Host of the library-track URL shape: `nova-media://track/<TrackId>`. */
+/** Host of the library-track URL shape: `raag-media://track/<TrackId>`. */
 export const TRACK_MEDIA_HOST = 'track';
-/** Host of the Phase 0 spike URL shape: `nova-media://local/<absolute path>`. */
+/** Host of the Phase 0 spike URL shape: `raag-media://local/<absolute path>`. */
 export const LOCAL_MEDIA_HOST = 'local';
 
 /** The only query a track URL may carry is `?v=<1-9 digits>`: a cache key, never data (see below). */
@@ -24,15 +24,15 @@ export const MAX_SOURCE_VERSION = 999_999_999;
  * ignored when serving; version 0 has no query at all.
  */
 export function buildTrackMediaUrl(trackId: TrackId, version = 0): string {
-  const base = `${NOVA_MEDIA_SCHEME}://${TRACK_MEDIA_HOST}/${trackId}`;
+  const base = `${RAAG_MEDIA_SCHEME}://${TRACK_MEDIA_HOST}/${trackId}`;
   return version > 0 ? `${base}?v=${Math.min(Math.floor(version), MAX_SOURCE_VERSION)}` : base;
 }
 
 /** The Phase 0 spike's path-based URL. Servable only from the fixed
  *  `allowedRoots` the protocol was configured with (the fixtures folder in a
  *  development build; nothing in a packaged one). */
-export function buildNovaMediaUrl(absoluteFilePath: string): string {
-  return `${NOVA_MEDIA_SCHEME}://${LOCAL_MEDIA_HOST}${encodeURIComponent(absoluteFilePath).replace(/%2F/g, '/')}`;
+export function buildRaagMediaUrl(absoluteFilePath: string): string {
+  return `${RAAG_MEDIA_SCHEME}://${LOCAL_MEDIA_HOST}${encodeURIComponent(absoluteFilePath).replace(/%2F/g, '/')}`;
 }
 
 export type MediaUrlRejection =
@@ -59,14 +59,14 @@ export type ParsedMediaUrl =
  * permitted query is exactly `?v=<1-9 digits>`, the cache key described on
  * `buildTrackMediaUrl`. Every other query is invalid.
  */
-export function parseNovaMediaUrl(rawUrl: string): ParsedMediaUrl {
+export function parseRaagMediaUrl(rawUrl: string): ParsedMediaUrl {
   let url: URL;
   try {
     url = new URL(rawUrl);
   } catch {
     return { kind: 'invalid', reason: 'unparseable' };
   }
-  if (url.protocol !== `${NOVA_MEDIA_SCHEME}:`) return { kind: 'invalid', reason: 'wrong-scheme' };
+  if (url.protocol !== `${RAAG_MEDIA_SCHEME}:`) return { kind: 'invalid', reason: 'wrong-scheme' };
   if (url.username !== '' || url.password !== '' || url.port !== '') return { kind: 'invalid', reason: 'credentials-or-port' };
   if (url.hash !== '') return { kind: 'invalid', reason: 'query-or-fragment' };
 

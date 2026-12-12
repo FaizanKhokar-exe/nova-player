@@ -5,8 +5,8 @@ import { test, expect } from '@playwright/test';
 import { launchApp } from './helpers.js';
 
 /**
- * RAAG (the rebrand of Nova Player) in the real Electron app: the name people see, the about page, the once-per-version intro,
- * and - the part that must never break - the profile folder staying where the old app put it, so existing libraries survive.
+ * RAAG in the real Electron app: the name people see, the about page, the once-per-version intro, and - the part that must never
+ * break - the one-time copy of an old "Nova Player" profile into "RAAG Player", so existing libraries survive the rename.
  * What a container cannot show: the Windows installer, the taskbar icon, how the animation feels on a real screen.
  */
 let sandbox: string;
@@ -25,13 +25,26 @@ test('the window and sidebar say RAAG', async () => {
   await app.close();
 });
 
-test('without --user-data-dir the profile stays in the folder the old "Nova Player" app used', async () => {
+test('a fresh install keeps its profile in the "RAAG Player" folder', async () => {
   const config = path.join(sandbox, 'config');
   fs.mkdirSync(config);
   const { app } = await launchApp({ env: { XDG_CONFIG_HOME: config, APPDATA: config } });
   const userData = await app.evaluate(({ app: electronApp }) => electronApp.getPath('userData'));
-  expect(path.basename(userData)).toBe('Nova Player');
+  expect(path.basename(userData)).toBe('RAAG Player');
   expect(userData.startsWith(config)).toBe(true);
+  await app.close();
+});
+
+test('an old "Nova Player" profile is copied once into "RAAG Player" (the old folder stays as a backup)', async () => {
+  const config = path.join(sandbox, 'config');
+  const old = path.join(config, 'Nova Player');
+  fs.mkdirSync(old, { recursive: true });
+  fs.writeFileSync(path.join(old, 'marker.txt'), 'from the old app');
+  const { app } = await launchApp({ env: { XDG_CONFIG_HOME: config, APPDATA: config } });
+  const userData = await app.evaluate(({ app: electronApp }) => electronApp.getPath('userData'));
+  expect(path.basename(userData)).toBe('RAAG Player');
+  expect(fs.readFileSync(path.join(userData, 'marker.txt'), 'utf8')).toBe('from the old app');
+  expect(fs.existsSync(path.join(old, 'marker.txt'))).toBe(true);
   await app.close();
 });
 

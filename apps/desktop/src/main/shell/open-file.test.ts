@@ -29,8 +29,8 @@ function setup(options: { tracks?: { id: string; sourcePath: string }[]; roots?:
 
 describe('audioPathFromArgs', () => {
   it('finds the audio file among flags and the program path', () => {
-    expect(audioPathFromArgs(['/app/nova', '--flag', '/music/a.mp3'], isAudio)).toBe('/music/a.mp3');
-    expect(audioPathFromArgs(['/app/nova', 'relative.mp3', '--x=1'], isAudio)).toBeUndefined();
+    expect(audioPathFromArgs(['/app/raag', '--flag', '/music/a.mp3'], isAudio)).toBe('/music/a.mp3');
+    expect(audioPathFromArgs(['/app/raag', 'relative.mp3', '--x=1'], isAudio)).toBeUndefined();
     expect(audioPathFromArgs([], isAudio)).toBeUndefined();
   });
 });

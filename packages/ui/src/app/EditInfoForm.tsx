@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { IpcResult, LyricsCandidateDto, LyricsSearchResultDto, TrackDto } from '@nova/shared';
+import type { IpcResult, LyricsCandidateDto, LyricsSearchResultDto, TrackDto } from '@raag/shared';
 import { Icon } from '../theme/Icon.js';
 import { suggestNames } from './name-clean.js';
 import { usePrefs, useServices } from './services.js';

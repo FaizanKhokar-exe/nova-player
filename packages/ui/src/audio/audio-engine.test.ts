@@ -257,3 +257,63 @@ describe('beat analyzer on phonk-style tracks (huge steady 808 bass, cowbell on 
     expect(hits).toBeGreaterThanOrEqual(7);
   });
 });
+
+/** A fake context that also has the 8D nodes. */
+function spatialContext() {
+  const base = fakeContext();
+  const log: string[] = [];
+  const param = (name: string) => ({ _name: name, value: 0, setTargetAtTime(target: number) { (this as { value: number }).value = target; } });
+  const node = () => ({ connect: (next: unknown) => next, disconnect: (next?: unknown) => { log.push(`disconnect:${next === undefined ? 'all' : 'one'}`); } });
+  const panner = { ...node(), panningModel: '', distanceModel: '', refDistance: 0, rolloffFactor: 0, positionX: param('x'), positionY: param('y'), positionZ: param('z') };
+  const oscillators: { frequency: { value: number }; started: boolean }[] = [];
+  const context: AudioContextLike = {
+    ...base.context,
+    currentTime: 0,
+    createGain: () => ({ ...node(), gain: param('g') }),
+    createPanner: () => panner,
+    createOscillator: () => { const o = { ...node(), type: 'sine', frequency: param('f'), started: false, setPeriodicWave: () => undefined, start() { o.started = true; }, stop: () => undefined }; oscillators.push(o); return o; },
+    createConvolver: () => ({ ...node(), buffer: undefined }),
+    createBuffer: (_channels: number, length: number) => { const data = [new Float32Array(length), new Float32Array(length)]; return { getChannelData: (c: number) => data[c] as Float32Array }; },
+    createPeriodicWave: () => ({}),
+  };
+  return { ...base, context, panner, oscillators, log };
+}
+
+describe('8D audio in the engine', () => {
+  it('builds an HRTF panner at the orbit distance, driven by two running oscillators, and reports itself available', () => {
+    const fake = spatialContext();
+    const engine = createAudioEngine({ element: {}, createContext: () => fake.context });
+    engine.connect();
+    expect(engine.spatialAvailable).toBe(true);
+    expect(fake.panner.panningModel).toBe('HRTF');
+    expect(fake.panner.refDistance).toBe(2);
+    expect(fake.oscillators).toHaveLength(2);
+    expect(fake.oscillators.every((o) => o.started)).toBe(true);
+  });
+  it('speed is the oscillators\' frequency and changes live', () => {
+    const fake = spatialContext();
+    const engine = createAudioEngine({ element: {}, createContext: () => fake.context });
+    engine.connect();
+    engine.setSpatial({ enabled: true, secondsPerTurn: 8, width: 0.7, room: 0.3, direction: 'clockwise' });
+    expect(fake.oscillators[0]?.frequency.value).toBeCloseTo(1 / 8);
+    engine.setSpatial({ enabled: true, secondsPerTurn: 20, width: 0.7, room: 0.3, direction: 'counter' });
+    expect(fake.oscillators[1]?.frequency.value).toBeCloseTo(1 / 20);
+  });
+  it('settings given before the graph exists are applied when it is built; turning it off unplugs the branch after the crossfade', async () => {
+    const fake = spatialContext();
+    const engine = createAudioEngine({ element: {}, createContext: () => fake.context });
+    engine.setSpatial({ enabled: true, secondsPerTurn: 10, width: 1, room: 0, direction: 'clockwise' });
+    engine.connect();
+    expect(fake.oscillators[0]?.frequency.value).toBeCloseTo(0.1);
+    engine.setSpatial({ enabled: false, secondsPerTurn: 10, width: 1, room: 0, direction: 'clockwise' });
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    expect(fake.log).toContain('disconnect:one');
+  });
+  it('a browser without the 8D nodes keeps everything else working', () => {
+    const fake = fakeContext();
+    const engine = createAudioEngine({ element: {}, createContext: () => fake.context });
+    expect(engine.connect()).toBe(true);
+    expect(engine.spatialAvailable).toBe(false);
+    expect(() => engine.setSpatial({ enabled: true, secondsPerTurn: 10, width: 1, room: 0, direction: 'clockwise' })).not.toThrow();
+  });
+});

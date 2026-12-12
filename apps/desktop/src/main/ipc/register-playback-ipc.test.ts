@@ -2,10 +2,10 @@ import {
   createPlaybackApplication,
   type PlaybackApplication,
   type PlaybackApplicationEvent,
-} from '@nova/infrastructure';
-import { IPC_INVOKE_CHANNELS, type IpcEventChannel, type IpcEventPayload, type IpcResult, type PlaybackIpcContract } from '@nova/shared';
-import { selectGroup, sortTracks, type PersistedPlaybackSession, type Track } from '@nova/domain';
-import { LibraryApplicationError, TrackSidecarError, type ArtworkResult, type AttachLyricsResult, type LyricsResult } from '@nova/infrastructure';
+} from '@raag/infrastructure';
+import { IPC_INVOKE_CHANNELS, type IpcEventChannel, type IpcEventPayload, type IpcResult, type PlaybackIpcContract } from '@raag/shared';
+import { selectGroup, sortTracks, type PersistedPlaybackSession, type Track } from '@raag/domain';
+import { LibraryApplicationError, TrackSidecarError, type ArtworkResult, type AttachLyricsResult, type LyricsResult } from '@raag/infrastructure';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { makeTrack } from '../../../../../packages/infrastructure/src/repositories/test-tracks.js';
 import type { IpcRegistrar } from './register-library-ipc.js';
@@ -161,7 +161,7 @@ describe('the handlers', () => {
 
   it('playTrack: starts the track and returns the state with an opaque media URL', async () => {
     const result = await h.call('playback:playTrack', { trackId: h.tracks[1]!.id });
-    expect(result).toMatchObject({ ok: true, value: { outcome: 'started', state: { queueLength: 4, queueIndex: 1, current: { mediaUrl: `nova-media://track/${h.tracks[1]!.id}` } } } });
+    expect(result).toMatchObject({ ok: true, value: { outcome: 'started', state: { queueLength: 4, queueIndex: 1, current: { mediaUrl: `raag-media://track/${h.tracks[1]!.id}` } } } });
   });
 
   it('playTrack: an unknown track is a typed track-not-found error, not a crash', async () => {
@@ -251,7 +251,7 @@ describe('bridgePlaybackEvents', () => {
 describe('Phase 5: queue view, editing and group playback', () => {
   const key = async (kind: 'album' | 'artist' | 'genre'): Promise<string> => {
     // the group keys are produced by the domain; ask it the same way the application does
-    const { groupTracks } = await import('@nova/domain');
+    const { groupTracks } = await import('@raag/domain');
     return groupTracks([...h.library.values()], kind)[0]!.key;
   };
 

@@ -1,4 +1,4 @@
-import type { ArtworkDto, AttachLyricsResultDto, GroupKindDto, LyricsDto, PlaybackStateDto, TrackDto, TrackSortDto } from '@nova/shared';
+import type { ArtworkDto, AttachLyricsResultDto, GroupKindDto, LyricsDto, PlaybackStateDto, TrackDto, TrackSortDto } from '@raag/shared';
 import { createLibraryStore, type LibraryStoreApi } from './library-store.js';
 import { createNowPlayingStore, type NowPlayingStoreApi } from '../nowplaying/now-playing-store.js';
 import { createPlaybackStore, type PlaybackStoreApi } from '../playback/playback-store.js';

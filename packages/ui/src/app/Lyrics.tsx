@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import type { LyricLineDto } from '@nova/shared';
+import type { LyricLineDto } from '@raag/shared';
 import { activeLyricIndex, lyricSeekMs } from '../nowplaying/lyric-sync.js';
 import { useNowPlaying, useNowPlayingStoreApi } from '../nowplaying/NowPlayingStoreProvider.js';
 import { useScrubMs } from './scrub.js';

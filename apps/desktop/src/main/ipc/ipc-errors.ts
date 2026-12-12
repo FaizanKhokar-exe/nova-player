@@ -1,5 +1,5 @@
-import { CollectionsApplicationError, FileSystemError, LibraryApplicationError, PlaybackApplicationError, ScanError, TrackSidecarError } from '@nova/infrastructure';
-import type { IpcError, IpcErrorCode } from '@nova/shared';
+import { CollectionsApplicationError, FileSystemError, LibraryApplicationError, PlaybackApplicationError, ScanError, TrackSidecarError } from '@raag/infrastructure';
+import type { IpcError, IpcErrorCode } from '@raag/shared';
 import { InvalidRequestError } from './validation.js';
 
 /** Raised for a call that did not come from the application's own window. */
@@ -47,6 +47,6 @@ export function toIpcError(error: unknown, operation: string, log: (message: str
     return make('filesystem-error', FILESYSTEM_MESSAGES[error.code] ?? FILESYSTEM_MESSAGES['io-error']!);
   }
 
-  log(`[nova] unexpected error in ${operation}`, error);
+  log(`[raag] unexpected error in ${operation}`, error);
   return make('internal', INTERNAL_MESSAGE);
 }

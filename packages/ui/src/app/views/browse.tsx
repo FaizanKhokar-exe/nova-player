@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import type { GroupDto, GroupKindDto, PlaybackContextDto } from '@nova/shared';
+import type { GroupDto, GroupKindDto, PlaybackContextDto } from '@raag/shared';
 import { formatDuration, formatTotal, plural } from '../../library/format.js';
 import { useLibraryStore } from '../../library/LibraryStoreProvider.js';
 import { addFolderAndScan, useActions } from '../actions.js';

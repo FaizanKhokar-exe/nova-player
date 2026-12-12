@@ -1,7 +1,7 @@
 import path from 'node:path';
-import { LibraryRootRepositoryError, type LibraryRoot } from '@nova/domain';
+import { LibraryRootRepositoryError, type LibraryRoot } from '@raag/domain';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { IN_MEMORY_DATABASE, MIGRATIONS, openDatabase, type NovaDatabase } from '../database/index.js';
+import { IN_MEMORY_DATABASE, MIGRATIONS, openDatabase, type RaagDatabase } from '../database/index.js';
 import { makeTempDir, removeDir } from '../database/test-helpers.js';
 import { SqliteLibraryRootRepository } from './sqlite-library-root-repository.js';
 
@@ -10,7 +10,7 @@ const ID_A = '123e4567-e89b-42d3-a456-426614174000';
 const ID_B = '223e4567-e89b-42d3-a456-426614174000';
 const root = (id: string, p: string, addedAtMs = 1000): LibraryRoot => ({ id, path: p, addedAtMs });
 
-let db: NovaDatabase;
+let db: RaagDatabase;
 let repo: SqliteLibraryRootRepository;
 beforeEach(() => {
   db = openDatabase({ filePath: IN_MEMORY_DATABASE });
@@ -82,7 +82,7 @@ describe('SqliteLibraryRootRepository', () => {
   it('persists across closing and reopening the database file', () => {
     const dir = makeTempDir();
     try {
-      const file = path.join(dir, 'nova.db');
+      const file = path.join(dir, 'raag.db');
       const first = openDatabase({ filePath: file });
       new SqliteLibraryRootRepository(first, exact).insert(root(ID_A, '/persisted', 42));
       first.close();

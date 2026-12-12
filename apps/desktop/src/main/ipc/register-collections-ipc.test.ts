@@ -1,6 +1,6 @@
-import type { CollectionsApplication, PlaybackApplication, TrackThumbnails, WallpaperStore } from '@nova/infrastructure';
-import { CollectionsApplicationError } from '@nova/infrastructure';
-import { IPC_INVOKE_CHANNELS } from '@nova/shared';
+import type { CollectionsApplication, PlaybackApplication, TrackThumbnails, WallpaperStore } from '@raag/infrastructure';
+import { CollectionsApplicationError } from '@raag/infrastructure';
+import { IPC_INVOKE_CHANNELS } from '@raag/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { makeTrack } from '../../../../../packages/infrastructure/src/repositories/test-tracks.js';
 import { registerCollectionsIpc } from './register-collections-ipc.js';

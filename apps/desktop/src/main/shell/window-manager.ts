@@ -88,7 +88,7 @@ export function createWindowManager(dependencies: WindowManagerDependencies): Wi
         if (!target.isVisible()) target.show();
         target.focus();
       } catch (error) {
-        log('[nova] could not bring the window to the front:', error);
+        log('[raag] could not bring the window to the front:', error);
       }
       return target;
     },

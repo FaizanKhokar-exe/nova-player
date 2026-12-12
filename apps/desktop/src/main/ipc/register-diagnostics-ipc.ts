@@ -1,4 +1,4 @@
-import type { IpcContract } from '@nova/shared';
+import type { IpcContract } from '@raag/shared';
 import { ForbiddenSenderError } from './ipc-errors.js';
 import { InvalidRequestError, isRecord, rejectUnknownKeys, validateNoRequest } from './validation.js';
 import type { IpcRegistrar } from './register-library-ipc.js';

@@ -1,16 +1,16 @@
-import { pinLegacyProfile } from './legacy-profile.js';
+import { ensureDatabaseName, migrateLegacyProfile } from './legacy-profile.js';
 import { app, BrowserWindow, dialog, ipcMain, net, type IpcMainInvokeEvent, type OpenDialogOptions } from 'electron';
 import path from 'node:path';
 import fsPromises from 'node:fs/promises';
-import { parseTrackId } from '@nova/domain';
+import { parseTrackId } from '@raag/domain';
 import electronUpdater from 'electron-updater';
 import { createUpdateService, type UpdaterPort } from './updater/update-service.js';
 import fsSync from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { PLAYLIST_LIMITS, WALLPAPER_LIMITS } from '@nova/shared';
+import { PLAYLIST_LIMITS, WALLPAPER_LIMITS } from '@raag/shared';
 import {
-  registerNovaMediaSchemeAsPrivileged,
-  registerNovaMediaProtocolHandler,
+  registerRaagMediaSchemeAsPrivileged,
+  registerRaagMediaProtocolHandler,
   createLibraryApplication,
   createLibraryServices,
   createMediaAccess,
@@ -30,9 +30,9 @@ import {
   type LibraryApplication,
   type LibraryServices,
   type PlaybackApplication,
-  buildNovaMediaUrl,
-  type NovaMediaRequestInfo,
-} from '@nova/infrastructure';
+  buildRaagMediaUrl,
+  type RaagMediaRequestInfo,
+} from '@raag/infrastructure';
 import { is } from '@electron-toolkit/utils';
 import { createFatalErrorHandler, createShutdownCoordinator, installProcessErrorPolicy } from './lifecycle.js';
 import { registerDiagnosticsIpc } from './ipc/register-diagnostics-ipc.js';
@@ -50,10 +50,10 @@ import { audioPathFromArgs, createFileOpener } from './shell/open-file.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // Phase 0 spike only (the `diagnostics:getSeekSpikeMediaUrl` channel and its
-// `nova-media://local/<path>` URL shape): the test fixtures directory, and
+// `raag-media://local/<path>` URL shape): the test fixtures directory, and
 // only in an unpackaged development run - a packaged app serves no path-based
 // URL at all. Library playback does NOT use this: it goes through opaque
-// `nova-media://track/<TrackId>` URLs authorized against the registered roots.
+// `raag-media://track/<TrackId>` URLs authorized against the registered roots.
 const fixturesRoot = path.resolve(__dirname, '../../../../tests/fixtures');
 
 /**
@@ -70,7 +70,7 @@ let stopHistoryRecorder: (() => void) | undefined;
 /** Phase 7: the desktop shell (the one window, tray, media keys). Created once at startup; disposed on quit. */
 let appShell: AppShell | undefined;
 
-// v0.11.3: "Open with Nova Player" / double-click on an audio file. Requests that arrive before the app has started wait here.
+// v0.11.3: "Open with RAAG Player" / double-click on an audio file. Requests that arrive before the app has started wait here.
 const isAudioPath = (filePath: string): boolean => SUPPORTED_AUDIO_EXTENSIONS.has(path.extname(filePath).toLowerCase());
 let openHandler: ((filePath: string) => void) | undefined;
 const waitingOpens: string[] = [];
@@ -84,19 +84,20 @@ if (launchFile !== undefined) waitingOpens.push(launchFile);
 /** The persistent library database lives in the per-user app data folder -
  *  never in the project/install directory. */
 function libraryDatabasePath(): string {
-  return path.join(app.getPath('userData'), 'library', 'nova.db');
+  return ensureDatabaseName(path.join(app.getPath('userData'), 'library')); // a pre-0.25 `nova.db` is renamed once
 }
 
 /**
- * Must run before app.whenReady() - see nova-media-protocol.ts for why.
+ * Must run before app.whenReady() - see raag-media-protocol.ts for why.
  */
-registerNovaMediaSchemeAsPrivileged();
+registerRaagMediaSchemeAsPrivileged();
 
-// RAAG rebrand: keep the profile folder the app was always using (see legacy-profile.ts) BEFORE anything reads `userData`.
-pinLegacyProfile({
+// v0.25.0: the profile folder is "RAAG Player"; an install made as "Nova Player" is copied over once (see legacy-profile.ts) BEFORE anything reads `userData`.
+migrateLegacyProfile({
   hasUserDataSwitch: () => app.commandLine.hasSwitch('user-data-dir'),
   appData: () => app.getPath('appData'),
   setUserData: (folder) => app.setPath('userData', folder),
+  log: (message, error) => console.error(message, error),
 });
 
 // Phase 7: one running RAAG Player per user-data folder. A second launch must not open a second
@@ -134,7 +135,7 @@ function registerIpcHandlers(): void {
       ? undefined
       : () => {
           const absolutePath = path.join(fixturesRoot, 'seek-spike.mp3');
-          return { url: buildNovaMediaUrl(absolutePath), absolutePath };
+          return { url: buildRaagMediaUrl(absolutePath), absolutePath };
         },
   });
 }
@@ -164,11 +165,11 @@ async function pickLyricsFile(): Promise<string | undefined> {
 }
 
 /**
- * The online lyrics-text provider (v0.12.0). A test hook (`NOVA_LYRICS_FIXTURE` = a JSON file in LRCLIB's shape) swaps in
+ * The online lyrics-text provider (v0.12.0). A test hook (`RAAG_LYRICS_FIXTURE` = a JSON file in LRCLIB's shape) swaps in
  * a canned answer, but never in a packaged app: a shipped build can only ever talk to lrclib.net.
  */
 function lyricsProvider() {
-  const fixture = process.env.NOVA_LYRICS_FIXTURE;
+  const fixture = process.env.RAAG_LYRICS_FIXTURE;
   if (!app.isPackaged && fixture !== undefined && fixture !== '') return createFixtureProvider(fsSync.readFileSync(fixture, 'utf8'));
   return createLrclibProvider(
     createPinnedFetchText((url, init) => net.fetch(url, init)),
@@ -278,7 +279,7 @@ async function cleanup(): Promise<void> {
   playback?.dispose(); // every playback write is already committed; this just stops its events
   await application?.dispose(); // aborts the running scan, stops the watcher
   await services?.close();
-  if (services !== undefined) console.log('[nova] library closed cleanly');
+  if (services !== undefined) console.log('[raag] library closed cleanly');
 }
 
 const shutdownCoordinator = createShutdownCoordinator({ cleanup, quit: () => app.quit(), log: logError });
@@ -295,9 +296,9 @@ installProcessErrorPolicy(process, fatalErrors);
 /** Describes what the library repaired while opening; the user's files are never touched by it. */
 function logLibraryDiagnostic(event: LibraryServicesDiagnostic): void {
   if (event.kind === 'unreadable-tracks-removed') {
-    console.warn(`[nova] ${event.rows.length} stored track record(s) could not be read and were removed; the next scan re-adds them from their files:`, event.rows);
+    console.warn(`[raag] ${event.rows.length} stored track record(s) could not be read and were removed; the next scan re-adds them from their files:`, event.rows);
   } else {
-    logError('[nova] stored track records could not be read and the automatic repair failed:', event.error);
+    logError('[raag] stored track records could not be read and the automatic repair failed:', event.error);
   }
 }
 
@@ -309,22 +310,22 @@ function startApplication(): void {
     // A library that cannot be opened (corrupt file, newer-version database,
     // unwritable folder) must be reported, not silently ignored or half-run.
     const detail = error instanceof Error ? error.message : String(error);
-    console.error('[nova] could not open the library database:', error);
+    console.error('[raag] could not open the library database:', error);
     dialog.showErrorBox('RAAG Player cannot open its library', `${detail}\n\nThe database is at:\n${libraryDatabasePath()}`);
     app.exit(1);
     return;
   }
 
   registerIpcHandlers();
-  // Test hook only (like `NOVA_STARTUP_SYNC`): fails the start AFTER the database is open and the first handlers are
+  // Test hook only (like `RAAG_STARTUP_SYNC`): fails the start AFTER the database is open and the first handlers are
   // registered, so the real-Electron specs can prove that a half-started app is closed cleanly and exits non-zero.
-  if (process.env.NOVA_E2E_FAIL_STARTUP === '1') throw new Error('induced startup failure (NOVA_E2E_FAIL_STARTUP)');
+  if (process.env.RAAG_E2E_FAIL_STARTUP === '1') throw new Error('induced startup failure (RAAG_E2E_FAIL_STARTUP)');
 
   // The one application service over the Phase 2 services; the IPC handlers
   // (and nothing else) call it. Its events reach the renderer as DTOs.
   libraryApplication = createLibraryApplication({
     services: libraryServices,
-    onInternalError: (error) => logError('[nova] contained internal error:', error),
+    onInternalError: (error) => logError('[raag] contained internal error:', error),
   });
 
   // Phase 4. Media access is decided here, per request, against the roots
@@ -334,13 +335,13 @@ function startApplication(): void {
     libraryRootRepository: libraryServices.libraryRootRepository,
     fileSystem: libraryServices.fileSystem,
   });
-  registerNovaMediaProtocolHandler({
+  registerRaagMediaProtocolHandler({
     mediaAccess,
     allowedRoots: app.isPackaged ? [] : [fixturesRoot],
-    onError: (error) => logError('[nova-media] unexpected failure while serving a request:', error),
-    onRequest: ({ requestedPath, rangeHeader, allowed, responseStatus, denial }: NovaMediaRequestInfo) => {
+    onError: (error) => logError('[raag-media] unexpected failure while serving a request:', error),
+    onRequest: ({ requestedPath, rangeHeader, allowed, responseStatus, denial }: RaagMediaRequestInfo) => {
       // Refusals only (never a per-range chatter line); `requestedPath` is an opaque id for library tracks.
-      if (!allowed) console.warn(`[nova-media] refused ${requestedPath || '(invalid request)'} status=${responseStatus} reason=${denial} range=${rangeHeader ?? '(none)'}`);
+      if (!allowed) console.warn(`[raag-media] refused ${requestedPath || '(invalid request)'} status=${responseStatus} reason=${denial} range=${rangeHeader ?? '(none)'}`);
     },
   });
 
@@ -365,9 +366,9 @@ function startApplication(): void {
   const trackThumbnails = createTrackThumbnails({
     sidecars: trackSidecars,
     resizer: createNativeImageResizer(),
-    onError: (error) => logError('[nova] thumbnail failure:', error),
+    onError: (error) => logError('[raag] thumbnail failure:', error),
   });
-  const wallpaperStore = createWallpaperStore(createWallpaperPorts(wallpaperDirectory(app.getPath('userData')), (error) => logError('[nova] wallpaper failure:', error)));
+  const wallpaperStore = createWallpaperStore(createWallpaperPorts(wallpaperDirectory(app.getPath('userData')), (error) => logError('[raag] wallpaper failure:', error)));
 
   playbackApplication = createPlaybackApplication({
     trackRepository: libraryServices.trackRepository,
@@ -375,7 +376,7 @@ function startApplication(): void {
     library: libraryApplication,
     mediaAccess,
     collections: collectionsApplication,
-    onInternalError: (error) => logError('[nova] contained playback error:', error),
+    onInternalError: (error) => logError('[raag] contained playback error:', error),
   });
 
   registerLibraryIpc({
@@ -437,7 +438,7 @@ function startApplication(): void {
   stopHistoryRecorder = createHistoryRecorder({
     playback: playbackApplication,
     record: (trackId) => collectionsApplication.recordPlay(trackId),
-    onError: (error) => logError('[nova] could not record a play:', error),
+    onError: (error) => logError('[raag] could not record a play:', error),
   });
 
   // Playback follows the library, never the other way round: whenever the
@@ -455,26 +456,26 @@ function startApplication(): void {
   // reaches the player through the typed `shell:command` event - never by touching the audio directly.
   appShell = createElectronShell({ mainDir: __dirname, log: logError, playbackEvents: playbackApplication });
   appShell.start();
-  if (process.env.NOVA_E2E_SHELL_HOOKS === '1') {
+  if (process.env.RAAG_E2E_SHELL_HOOKS === '1') {
     // Test hook only (main-process globals, unreachable from the renderer): the shell, and a promise that settles
     // when the window has really been shown for the first time (`isVisible()` alone is true before that on some platforms).
-    const hooks = globalThis as { __novaShell?: AppShell; __novaWindowReady?: Promise<void> };
-    hooks.__novaShell = appShell;
+    const hooks = globalThis as { __raagShell?: AppShell; __raagWindowReady?: Promise<void> };
+    hooks.__raagShell = appShell;
     const first = appShell.windows.current() as BrowserWindow | undefined;
-    hooks.__novaWindowReady = new Promise<void>((resolve) => (first === undefined ? resolve() : void first.once('ready-to-show', () => resolve())));
+    hooks.__raagWindowReady = new Promise<void>((resolve) => (first === undefined ? resolve() : void first.once('ready-to-show', () => resolve())));
   }
 
   // Phase 5 launch policy (see `LibraryApplication.startup`): watch the registered folders and run
   // one incremental reconciliation scan over the ones that are reachable. It starts AFTER the window
   // exists and runs in the background, so the UI is usable immediately; progress arrives as events.
-  // `NOVA_STARTUP_SYNC=off` is a test hook only (it keeps the older E2E specs, which drive scanning by
+  // `RAAG_STARTUP_SYNC=off` is a test hook only (it keeps the older E2E specs, which drive scanning by
   // hand, deterministic); there is no user-facing setting - the settings system is later work.
-  if (process.env.NOVA_STARTUP_SYNC !== 'off') {
+  if (process.env.RAAG_STARTUP_SYNC !== 'off') {
     const library = libraryApplication;
     void library
       .startup()
-      .then((report) => console.log(`[nova] startup sync: roots=${report.rootCount} available=${report.availableRoots} watching=${report.watching} scan=${report.scanStarted}`))
-      .catch((error: unknown) => logError('[nova] startup sync failed:', error));
+      .then((report) => console.log(`[raag] startup sync: roots=${report.rootCount} available=${report.availableRoots} watching=${report.watching} scan=${report.scanStarted}`))
+      .catch((error: unknown) => logError('[raag] startup sync failed:', error));
   }
 
   // Opening an audio file from the OS: find it in the library (or add its folder), then tell the player to play it.
@@ -539,7 +540,7 @@ function startApplication(): void {
   void rendererReady.then(() => {
     openHandler = (filePath) =>
       void fileOpener.open(filePath).then((outcome) => {
-        if (outcome !== 'playing' && outcome !== 'not-in-library') logError(`[nova] opening a file from the system: ${outcome}`, new Error(outcome));
+        if (outcome !== 'playing' && outcome !== 'not-in-library') logError(`[raag] opening a file from the system: ${outcome}`, new Error(outcome));
       });
     for (const filePath of waitingOpens.splice(0)) openHandler(filePath);
   });

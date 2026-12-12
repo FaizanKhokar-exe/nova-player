@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createTrack, createTrackId, type RawTrackMetadata } from '@nova/domain';
+import { createTrack, createTrackId, type RawTrackMetadata } from '@raag/domain';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FileSystemError, type FileSystemErrorCode } from '../filesystem/file-system-error.js';
 import { createMusicMetadataReader, type MetadataReadResult } from './music-metadata-reader.js';
@@ -20,7 +20,7 @@ async function readOk(filePath: string): Promise<RawTrackMetadata> {
 
 let tmp: string;
 beforeEach(() => {
-  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nova-meta-test-'));
+  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'raag-meta-test-'));
 });
 afterEach(() => {
   fs.rmSync(tmp, { recursive: true, force: true });

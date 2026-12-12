@@ -9,7 +9,7 @@ export interface UpdateStatusDto {
   readonly currentVersion: string;
   /** The newer version, once one is found. */
   readonly version?: string;
-  /** The real size of THIS update's download (only the changed parts when Nova Player can do that). Known once the download starts; never the whole installer's size. */
+  /** The real size of THIS update's download (only the changed parts when RAAG Player can do that). Known once the download starts; never the whole installer's size. */
   readonly totalBytes?: number;
   readonly sizeKind?: 'update';
   /** "What's new": the release notes as plain text (no markup), when the release has any. */

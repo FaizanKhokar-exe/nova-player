@@ -7,13 +7,13 @@ import { makeSandbox, waitPlaying, audioOf, placeLyrics, openQueue, queueTitles,
 import { artworkWavBytes } from './media-fixtures.js';
 
 /**
- * Nova Player 2 in the real Electron app: the rebuilt UI end to end (library, thumbnails, favourites, playlists,
+ * RAAG Player in the real Electron app: the rebuilt UI end to end (library, thumbnails, favourites, playlists,
  * lyrics + Lyrics Mode, real spectrum, speed/sleep/EQ, wallpaper limits). No fixed sleeps: every wait is on a UI or
  * media condition. Audible output is not verifiable here (no sound device); "plays" means Chromium decoded the file
- * and its media clock advanced. Set NOVA_SHOTS=<dir> to also write screenshots.
+ * and its media clock advanced. Set RAAG_SHOTS=<dir> to also write screenshots.
  */
 
-const SHOTS = process.env['NOVA_SHOTS'];
+const SHOTS = process.env['RAAG_SHOTS'];
 
 const shot = async (page: Page, name: string): Promise<void> => {
   if (SHOTS === undefined) return;
@@ -134,7 +134,7 @@ test('play a song: audio runs, dock shows it, the spectrum draws real data, spee
   // Speed popover changes the real playbackRate.
   await window.getByTestId('player-speed').click();
   await window.getByTestId('speed-popover').getByRole('button', { name: '1.5×' }).click();
-  await expect.poll(() => window.evaluate(() => (document.getElementById('nova-audio') as HTMLAudioElement).playbackRate)).toBe(1.5);
+  await expect.poll(() => window.evaluate(() => (document.getElementById('raag-audio') as HTMLAudioElement).playbackRate)).toBe(1.5);
 
   // Sleep timer: pick one, the button shows it is active.
   await window.getByTestId('player-sleep').click();
@@ -318,7 +318,7 @@ test('settings: equalizer preset, speed and visualizer style apply to the live a
   await first.window.getByTestId('settings-tab-performance').click();
   await first.window.getByRole('group', { name: 'Spectrum style' }).getByRole('button', { name: 'Wave' }).click();
   expect((await audioOf(first.window)).paused).toBe(false); // the graph changed under a playing song without stopping it
-  await expect.poll(() => first.window.evaluate(() => (document.getElementById('nova-audio') as HTMLAudioElement).playbackRate)).toBe(1.25);
+  await expect.poll(() => first.window.evaluate(() => (document.getElementById('raag-audio') as HTMLAudioElement).playbackRate)).toBe(1.25);
   await shot(first.window, '09-settings-audio');
   await first.app.close();
 
@@ -436,14 +436,14 @@ test('keyboard: seek, volume, shuffle, speed and favourite shortcuts', async () 
   const before = (await audioOf(window)).currentTime;
   await window.keyboard.press('Shift+ArrowRight');
   await expect.poll(async () => (await audioOf(window)).currentTime).toBeGreaterThan(before + 10);
-  const volume = await window.evaluate(() => (document.getElementById('nova-audio') as HTMLAudioElement).volume);
+  const volume = await window.evaluate(() => (document.getElementById('raag-audio') as HTMLAudioElement).volume);
   await window.getByTestId('nav-settings').focus(); // focus off the song list, where Up/Down walk the rows
   await window.keyboard.press('ArrowDown');
-  await expect.poll(() => window.evaluate(() => (document.getElementById('nova-audio') as HTMLAudioElement).volume)).toBeLessThan(volume);
+  await expect.poll(() => window.evaluate(() => (document.getElementById('raag-audio') as HTMLAudioElement).volume)).toBeLessThan(volume);
   await window.keyboard.press('s');
   await expect(window.getByTestId('player-shuffle')).toHaveAttribute('aria-pressed', 'true');
   await window.keyboard.press(']');
-  await expect.poll(() => window.evaluate(() => (document.getElementById('nova-audio') as HTMLAudioElement).playbackRate)).toBeGreaterThan(1);
+  await expect.poll(() => window.evaluate(() => (document.getElementById('raag-audio') as HTMLAudioElement).playbackRate)).toBeGreaterThan(1);
   await window.keyboard.press('h');
   await expect(window.getByTestId('player-heart')).toHaveAttribute('aria-pressed', 'true');
   await app.close();
@@ -651,9 +651,9 @@ test('Lyric Studio: find words online (canned answer), estimate timing, stamp, s
     { id: 7, trackName: 'Alpha', artistName: 'Karan', albumName: 'Covers', duration: 30, instrumental: false, plainLyrics: 'first line of the song\nsecond line here\nthird and last line', syncedLyrics: null },
     { id: 8, trackName: 'Alpha (other)', artistName: 'Nobody', albumName: '', duration: 200, instrumental: false, plainLyrics: 'something else' },
   ]));
-  process.env['NOVA_LYRICS_FIXTURE'] = fixture;
+  process.env['RAAG_LYRICS_FIXTURE'] = fixture;
   const { app, window } = await openApp();
-  delete process.env['NOVA_LYRICS_FIXTURE'];
+  delete process.env['RAAG_LYRICS_FIXTURE'];
   await rowFor(window, 'Alpha').locator('.nx-row-title').click();
   await waitPlaying(window);
 
@@ -731,7 +731,7 @@ test('Lyric Studio: a song that already has lyrics can be re-opened to fix or re
   await window.getByTestId('studio-save').click();
   await expect(window.getByTestId('studio-save-result')).toContainText('Saved', { timeout: 10_000 });
   expect(fs.existsSync(`${mine}.bak`)).toBe(false);
-  expect(fs.readdirSync(path.dirname(mine)).filter((f) => /\.(lrc|bak|nova-tmp)$/i.test(f))).toEqual([path.basename(mine)]);
+  expect(fs.readdirSync(path.dirname(mine)).filter((f) => /\.(lrc|bak|raag-tmp)$/i.test(f))).toEqual([path.basename(mine)]);
   expect(fs.readFileSync(mine, 'utf8')).not.toBe(original);
   // "estimate again" is offered too
   await window.getByTestId('studio-back').click();
@@ -852,6 +852,37 @@ test('equalizer opens from the player bar, and a song name can be corrected and 
   await window.getByTestId('player-edit-info').click();
   await window.getByTestId('edit-reset').click();
   await expect(window.getByTestId('player-title')).toHaveText('Alpha');
+  await app.close();
+});
+
+test('equalizer draws a live curve, keeps your own presets; 8D audio switches and persists', async () => {
+  const { app, window } = await openApp();
+  await window.getByTestId('player-eq').click();
+  await expect(window.getByTestId('eq-curve')).toBeVisible();
+  const before = await window.getByTestId('eq-curve').locator('.nx-eq-line').getAttribute('d');
+  await window.getByRole('button', { name: 'Hip-hop' }).click();
+  await expect.poll(async () => window.getByTestId('eq-curve').locator('.nx-eq-line').getAttribute('d')).not.toBe(before);
+  await window.getByTestId('eqpop-band-3').fill('4');
+  await window.getByTestId('eqpop-save').click();
+  await window.getByTestId('eqpop-name').fill('My night mix');
+  await window.getByTestId('eqpop-save-confirm').click();
+  await expect(window.getByTestId('eqpop-mine')).toHaveText('My night mix');
+  await window.getByTestId('eqpop-reset').click();
+  await window.getByTestId('eqpop-mine').click();
+  await expect(window.getByTestId('eqpop-band-3')).toHaveValue('4');
+  await window.getByRole('button', { name: 'Delete preset My night mix' }).click();
+  await expect(window.getByTestId('eqpop-mine')).toHaveCount(0);
+
+  await window.getByTestId('eqpop-tab-8d').click();
+  await expect(window.getByTestId('spatialpop-panel')).toBeVisible();
+  await window.getByTestId('spatialpop-switch').click();
+  await expect(window.getByTestId('spatialpop-switch')).toHaveAttribute('aria-checked', 'true');
+  await window.getByRole('button', { name: 'Swirl' }).click();
+  await expect(window.getByTestId('spatialpop-speed')).toHaveValue('6');
+  await window.keyboard.press('Escape');
+  await window.getByTestId('nav-settings').click();
+  await window.getByTestId('settings-tab-playback').click();
+  await expect(window.getByTestId('spatial-switch')).toHaveAttribute('aria-checked', 'true');
   await app.close();
 });
 

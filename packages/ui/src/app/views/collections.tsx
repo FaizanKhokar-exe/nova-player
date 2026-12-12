@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import type { ListSourceDto, PlaybackContextDto } from '@nova/shared';
+import type { ListSourceDto, PlaybackContextDto } from '@raag/shared';
 import { formatDuration, plural } from '../../library/format.js';
 import { useCollections } from '../../collections/CollectionsStoreProvider.js';
 import { useActions } from '../actions.js';

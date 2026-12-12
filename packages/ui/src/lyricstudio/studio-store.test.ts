@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { NovaBridge } from '@nova/shared';
+import type { RaagBridge } from '@raag/shared';
 import type { PlaybackStoreApi } from '../playback/playback-store.js';
 import { createStudioStore } from './studio-store.js';
 import { synthSong } from './synthetic.js';
@@ -43,7 +43,7 @@ function harness(options: { signal?: boolean; live?: number } = {}) {
       if (channel === 'lyrics:search') return { ok: true, value: { status: 'ok', title: 'Moon', artist: 'Someone', candidates: [{ id: 1, title: 'Moon', artist: 'Someone', album: '', instrumental: false, plain: LYRICS.join('\n'), syncedLines: [{ timeMs: 2000, text: 'hello darling come to me' }, { timeMs: 5000, text: 'I have been waiting' }, { timeMs: 8000, text: 'under the silver moon tonight' }, { timeMs: 12000, text: 'hold me' }], match: 1 }] } };
       return { ok: true, value: { outcome: 'saved-beside' } };
     },
-  } as unknown as NovaBridge;
+  } as unknown as RaagBridge;
   const saved = vi.fn();
   const store = createStudioStore(bridge, playback, saved);
   return { store, calls, saved, holds, truth: s.truth, setLive: (v: number) => void (live = v) };
@@ -218,7 +218,7 @@ describe('reopening on a song that already has lyrics', () => {
   it('preloads them, can fix their timing, or estimate again from the audio', async () => {
     const h = harness();
     const existing = [{ timeMs: 1000, text: 'hello darling come to me' }, { timeMs: 4000, text: 'I have been waiting' }, { timeMs: 6000, text: '' }, { timeMs: 9000, text: 'hold me' }];
-    const store = createStudioStore({ invoke: async () => ({ ok: true, value: {} }) } as unknown as NovaBridge, { getState: () => ({ session: { current: { track: { id: TRACK, title: 'Moon', artist: 'S' } } }, engine: { durationMs: 20000, playing: false }, monoSignal: async () => undefined, livePositionMs: () => 0, seekMs: vi.fn(), togglePlay: vi.fn(), setHoldTrack: () => undefined }) } as unknown as PlaybackStoreApi, () => undefined, () => existing);
+    const store = createStudioStore({ invoke: async () => ({ ok: true, value: {} }) } as unknown as RaagBridge, { getState: () => ({ session: { current: { track: { id: TRACK, title: 'Moon', artist: 'S' } } }, engine: { durationMs: 20000, playing: false }, monoSignal: async () => undefined, livePositionMs: () => 0, seekMs: vi.fn(), togglePlay: vi.fn(), setHoldTrack: () => undefined }) } as unknown as PlaybackStoreApi, () => undefined, () => existing);
     store.getState().openStudio();
     expect(store.getState()).toMatchObject({ hasExisting: true, startFromSynced: true });
     expect(store.getState().text.split('\n')).toEqual(['hello darling come to me', 'I have been waiting', 'hold me']);

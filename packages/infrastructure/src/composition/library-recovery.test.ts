@@ -28,10 +28,10 @@ let dbPath: string;
 const opened: LibraryServices[] = [];
 
 beforeEach(() => {
-  dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'nova-recovery-')));
+  dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'raag-recovery-')));
   library = path.join(dir, 'Music');
   fs.mkdirSync(library);
-  dbPath = path.join(dir, 'userData', 'nova.db');
+  dbPath = path.join(dir, 'userData', 'raag.db');
 });
 afterEach(async () => {
   for (const services of opened.splice(0)) await services.close();

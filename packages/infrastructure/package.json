@@ -1,5 +1,5 @@
 {
-  "name": "@nova/infrastructure",
+  "name": "@raag/infrastructure",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -10,8 +10,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@nova/domain": "workspace:*",
-    "@nova/shared": "workspace:*",
+    "@raag/domain": "workspace:*",
+    "@raag/shared": "workspace:*",
     "better-sqlite3": "13.0.3",
     "music-metadata": "11.16.1"
   },

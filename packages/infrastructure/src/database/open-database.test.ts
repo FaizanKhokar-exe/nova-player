@@ -17,7 +17,7 @@ afterEach(() => {
 
 describe('openDatabase', () => {
   it('creates the database file (and missing parent folders) and migrates it', () => {
-    const filePath = path.join(dir, 'nested', 'deeper', 'nova.db');
+    const filePath = path.join(dir, 'nested', 'deeper', 'raag.db');
     const db = openDatabase({ filePath });
     try {
       expect(fs.existsSync(filePath)).toBe(true);
@@ -36,7 +36,7 @@ describe('openDatabase', () => {
   });
 
   it('enables foreign key enforcement, and WAL for file databases', () => {
-    const db = openDatabase({ filePath: path.join(dir, 'nova.db') });
+    const db = openDatabase({ filePath: path.join(dir, 'raag.db') });
     try {
       expect(db.connection.pragma('foreign_keys', { simple: true })).toBe(1);
       expect(db.connection.pragma('journal_mode', { simple: true })).toBe('wal');
@@ -46,7 +46,7 @@ describe('openDatabase', () => {
   });
 
   it('can be opened repeatedly against the same file without re-running migrations', () => {
-    const filePath = path.join(dir, 'nova.db');
+    const filePath = path.join(dir, 'raag.db');
     const first = openDatabase({ filePath });
     const appliedAt = first.connection.prepare('SELECT applied_at FROM schema_migrations').all();
     first.close();
@@ -61,7 +61,7 @@ describe('openDatabase', () => {
   });
 
   it('persists data written through the foundation across close/reopen', () => {
-    const filePath = path.join(dir, 'nova.db');
+    const filePath = path.join(dir, 'raag.db');
     const first = openDatabase({ filePath });
     first.connection.exec('CREATE TABLE scratch (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
     first.connection.prepare('INSERT INTO scratch (k, v) VALUES (?, ?)').run('hello', 'world');
@@ -77,7 +77,7 @@ describe('openDatabase', () => {
 
   describe('close', () => {
     it('closes the connection and is idempotent', () => {
-      const db = openDatabase({ filePath: path.join(dir, 'nova.db') });
+      const db = openDatabase({ filePath: path.join(dir, 'raag.db') });
       db.close();
       expect(db.isOpen).toBe(false);
       expect(() => db.close()).not.toThrow();
@@ -85,7 +85,7 @@ describe('openDatabase', () => {
     });
 
     it('checkpoints and removes the WAL side files, leaving one self-contained file', () => {
-      const filePath = path.join(dir, 'nova.db');
+      const filePath = path.join(dir, 'raag.db');
       const db = openDatabase({ filePath });
       db.connection.exec('CREATE TABLE t (x INTEGER)');
       db.connection.exec('INSERT INTO t VALUES (1)');
@@ -95,7 +95,7 @@ describe('openDatabase', () => {
     });
 
     it('releases the file so it can be deleted immediately after close', () => {
-      const filePath = path.join(dir, 'nova.db');
+      const filePath = path.join(dir, 'raag.db');
       openDatabase({ filePath }).close();
       expect(() => fs.rmSync(filePath)).not.toThrow();
     });
@@ -103,7 +103,7 @@ describe('openDatabase', () => {
 
   describe('failed opens do not leak a connection or half-migrate', () => {
     it('propagates a migration failure and leaves the file at the last good version', () => {
-      const filePath = path.join(dir, 'nova.db');
+      const filePath = path.join(dir, 'raag.db');
       const failing: Migration = {
         version: MIGRATIONS.length + 1,
         name: 'explodes',

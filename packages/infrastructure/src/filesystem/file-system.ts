@@ -30,7 +30,7 @@ export interface DirectoryEntry {
 }
 
 /**
- * The filesystem boundary for Nova Player's infrastructure. Deliberately
+ * The filesystem boundary for RAAG Player's infrastructure. Deliberately
  * small: exactly what library scanning, metadata reading and folder
  * watching will ask of the disk. It has no write operations and no
  * byte-reading - `music-metadata` opens files itself.

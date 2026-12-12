@@ -40,7 +40,7 @@ function refusalFor(refusal: OpenRefusal): Response {
     case 'forbidden':
       return text(403, 'Forbidden');
     case 'changed':
-      return text(403, 'Forbidden', { 'X-Nova-Media-Denial': 'outside-root' });
+      return text(403, 'Forbidden', { 'X-RAAG-Media-Denial': 'outside-root' });
     case 'failed':
       return text(500, 'The file could not be opened');
   }

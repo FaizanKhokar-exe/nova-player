@@ -1,4 +1,4 @@
-import { FileSystemError, LibraryApplicationError, ScanError } from '@nova/infrastructure';
+import { FileSystemError, LibraryApplicationError, ScanError } from '@raag/infrastructure';
 import { describe, expect, it } from 'vitest';
 import { ForbiddenSenderError, INTERNAL_MESSAGE, toIpcError } from './ipc-errors.js';
 import { InvalidRequestError } from './validation.js';

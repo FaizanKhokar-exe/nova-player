@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SHELL_COMMANDS } from '@nova/shared';
+import { SHELL_COMMANDS } from '@raag/shared';
 import { buildThumbarButtons } from './thumbar.js';
 
 describe('buildThumbarButtons', () => {

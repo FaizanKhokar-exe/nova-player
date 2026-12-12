@@ -1,4 +1,4 @@
-import type { NovaBridge } from '@nova/shared';
+import type { RaagBridge } from '@raag/shared';
 import { describe, expect, it } from 'vitest';
 import { createThumbnailCache, type ThumbnailState } from './thumbnail-cache.js';
 
@@ -12,7 +12,7 @@ function setup(concurrency = 2) {
         pending.push({ trackId: request.trackId, resolve });
       }),
     subscribe: () => () => undefined,
-  } as unknown as NovaBridge;
+  } as unknown as RaagBridge;
   const cache = createThumbnailCache(bridge, { concurrency, maxEntries: 16 });
   const found = (trackId: string) => pending.find((p) => p.trackId === trackId)!.resolve({ ok: true, value: { status: 'found', dataUrl: `data:${trackId}` } });
   return { cache, requested, found, pending };
@@ -59,7 +59,7 @@ describe('thumbnail cache', () => {
     expect(t.requested).toEqual(['first']); // 'gone' was never sent
   });
   it('treats a failed fetch as no cover and survives clear()', async () => {
-    const bridge = { invoke: async () => { throw new Error('boom'); }, subscribe: () => () => undefined } as unknown as NovaBridge;
+    const bridge = { invoke: async () => { throw new Error('boom'); }, subscribe: () => () => undefined } as unknown as RaagBridge;
     const cache = createThumbnailCache(bridge);
     const seen: ThumbnailState[] = [];
     cache.want('x', 'md', (s) => seen.push(s));

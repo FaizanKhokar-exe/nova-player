@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3';
-import { LibraryRootRepositoryError, type LibraryRoot, type LibraryRootRepository } from '@nova/domain';
-import type { NovaDatabase } from '../database/index.js';
+import { LibraryRootRepositoryError, type LibraryRoot, type LibraryRootRepository } from '@raag/domain';
+import type { RaagDatabase } from '../database/index.js';
 import { pathComparisonKey } from '../filesystem/index.js';
 import type { PathKeyFunction } from './track-row-mapping.js';
 
@@ -30,7 +30,7 @@ function translateWriteError(error: unknown): never {
 }
 
 /** SQLite implementation of the domain's `LibraryRootRepository` port. Takes
- *  an already-open `NovaDatabase`; never opens or closes a connection. */
+ *  an already-open `RaagDatabase`; never opens or closes a connection. */
 export class SqliteLibraryRootRepository implements LibraryRootRepository {
   private readonly pathKey: PathKeyFunction;
   private readonly selectAll: Database.Statement<[]>;
@@ -38,7 +38,7 @@ export class SqliteLibraryRootRepository implements LibraryRootRepository {
   private readonly insertRoot: Database.Statement;
   private readonly deleteRoot: Database.Statement<[string]>;
 
-  constructor(database: NovaDatabase, options: SqliteLibraryRootRepositoryOptions = {}) {
+  constructor(database: RaagDatabase, options: SqliteLibraryRootRepositoryOptions = {}) {
     const db = database.connection;
     this.pathKey = options.pathKey ?? ((path) => pathComparisonKey(path));
     this.selectAll = db.prepare('SELECT id, path, added_at_ms FROM library_roots ORDER BY added_at_ms, id');

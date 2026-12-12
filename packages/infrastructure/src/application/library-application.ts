@@ -10,7 +10,7 @@ import {
   type SearchResult,
   type Track,
   type TrackSort,
-} from '@nova/domain';
+} from '@raag/domain';
 import { FileSystemError } from '../filesystem/file-system-error.js';
 import { isPathWithin, pathComparisonKey } from '../filesystem/path-policy.js';
 import type { FolderWatcher, FolderWatcherDependencies } from '../watching/folder-watcher.js';

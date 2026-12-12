@@ -12,6 +12,8 @@ function setup() {
     resume: () => void engineCalls.push('resume'),
     setEqEnabled: (e: boolean) => void engineCalls.push(`enabled:${e}`),
     setGains: (g: readonly number[]) => void engineCalls.push(`gains:${g[0]}`),
+    setSpatial: () => undefined,
+    spatialAvailable: false,
   } as unknown as AudioEngine;
   const prefs = createPrefsStore(undefined);
   const pause = vi.fn();

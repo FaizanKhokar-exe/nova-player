@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { IN_MEMORY_DATABASE, MIGRATIONS, openDatabase, type NovaDatabase } from '../database/index.js';
+import { IN_MEMORY_DATABASE, MIGRATIONS, openDatabase, type RaagDatabase } from '../database/index.js';
 import { makeTempDir, removeDir } from '../database/test-helpers.js';
 import { SqliteFavoritesRepository } from './sqlite-favorites-repository.js';
 import { MAX_HISTORY_ROWS, SqliteHistoryRepository } from './sqlite-history-repository.js';
@@ -8,7 +8,7 @@ import { SqlitePlaylistRepository, pickCoverTrackIds } from './sqlite-playlist-r
 import { SqliteTrackRepository } from './sqlite-track-repository.js';
 import { EXACT_PATH_KEYS, makeRecord } from './test-tracks.js';
 
-let db: NovaDatabase;
+let db: RaagDatabase;
 let tracks: SqliteTrackRepository;
 let clock = 1000;
 let idCounter = 0;

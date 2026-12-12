@@ -1,5 +1,6 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { EQ_BANDS, EQ_PRESETS, clampDb } from '../audio/eq-presets.js';
+import { SPATIAL_DEFAULT, sanitizeSpatial, type SpatialConfig } from '../audio/spatial.js';
 
 /**
  * The viewer's own preferences that are not the colour theme: equaliser, playback speed, spectrum, performance
@@ -28,10 +29,22 @@ export const SPEEDS = [0.5, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2] as const;
 export const WALLPAPER_DIM_RANGE = { min: 0, max: 90 } as const;
 export const WALLPAPER_BLUR_RANGE = { min: 0, max: 40 } as const;
 
+/** A preset the listener saved from the equaliser sliders. */
+export interface EqCustomPreset {
+  readonly id: string;
+  readonly name: string;
+  readonly gains: readonly number[];
+}
+export const EQ_CUSTOM_LIMIT = 12;
+
 export interface Prefs {
   readonly sidebarCollapsed: boolean;
   readonly eqEnabled: boolean;
   readonly eqGains: readonly number[];
+  /** Presets the listener saved (at most EQ_CUSTOM_LIMIT). */
+  readonly eqCustom: readonly EqCustomPreset[];
+  /** 8D audio (live, headphones). */
+  readonly spatial: SpatialConfig;
   readonly speed: number;
   readonly visualizer: VisualizerStyle;
   /** Show the live spectrum in the player bar. */
@@ -74,6 +87,11 @@ export interface PrefsActions {
   setEqEnabled(value: boolean): void;
   setEqGains(gains: readonly number[]): void;
   setEqBand(index: number, db: number): void;
+  /** Saves the current sliders under a name (a new preset, or replaces one with the same name). `false` when the name is empty or the list is full. */
+  saveEqPreset(name: string): boolean;
+  deleteEqPreset(id: string): void;
+  /** Changes some 8D settings; every value is clamped. */
+  setSpatial(change: Partial<SpatialConfig>): void;
   setSpeed(speed: number): void;
   setVisualizer(style: VisualizerStyle): void;
   setDockSpectrum(value: boolean): void;
@@ -109,6 +127,8 @@ export const DEFAULT_PREFS: Prefs = {
   sidebarCollapsed: false,
   eqEnabled: false,
   eqGains: EQ_PRESETS[0]!.gains,
+  eqCustom: [],
+  spatial: SPATIAL_DEFAULT,
   speed: 1,
   visualizer: 'bars',
   dockSpectrum: true,
@@ -135,7 +155,9 @@ export const DEFAULT_PREFS: Prefs = {
   shortcutOverrides: {},
 };
 
-const KEY = 'nova.prefs.v1';
+const KEY = 'raag.prefs.v1';
+/** The key before v0.25.0 (RAAG was Nova): read once when the new key is empty, so nobody loses their settings. */
+const LEGACY_KEY = 'nova.prefs.v1';
 type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 
 function defaultStorage(): StorageLike | undefined {
@@ -164,6 +186,21 @@ function sanitizeOverrides(raw: unknown): ShortcutOverrides {
   return out;
 }
 
+function sanitizeCustom(raw: unknown): readonly EqCustomPreset[] {
+  if (!Array.isArray(raw)) return [];
+  const out: EqCustomPreset[] = [];
+  for (const entry of raw) {
+    if (out.length >= EQ_CUSTOM_LIMIT || typeof entry !== 'object' || entry === null) continue;
+    const e = entry as Record<string, unknown>;
+    const name = typeof e['name'] === 'string' ? e['name'].trim().slice(0, 24) : '';
+    const id = typeof e['id'] === 'string' && /^[a-z0-9-]{1,40}$/.test(e['id']) ? e['id'] : '';
+    const gains = e['gains'];
+    if (name === '' || id === '' || !Array.isArray(gains) || gains.length !== EQ_BANDS.length || !gains.every((g) => typeof g === 'number')) continue;
+    out.push({ id, name, gains: (gains as number[]).map(clampDb) });
+  }
+  return out;
+}
+
 function sanitize(raw: unknown): Prefs {
   const p = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
   const gains = Array.isArray(p.eqGains) && p.eqGains.length === EQ_BANDS.length && p.eqGains.every((g) => typeof g === 'number') ? (p.eqGains as number[]).map(clampDb) : DEFAULT_PREFS.eqGains;
@@ -172,6 +209,8 @@ function sanitize(raw: unknown): Prefs {
     sidebarCollapsed: p.sidebarCollapsed === true,
     eqEnabled: p.eqEnabled === true,
     eqGains: gains,
+    eqCustom: sanitizeCustom(p.eqCustom),
+    spatial: sanitizeSpatial(p.spatial),
     speed: typeof p.speed === 'number' ? snapSpeed(p.speed) : DEFAULT_PREFS.speed,
     visualizer: oneOf(p.visualizer, ['bars', 'wave'], DEFAULT_PREFS.visualizer),
     dockSpectrum: typeof p.dockSpectrum === 'boolean' ? p.dockSpectrum : DEFAULT_PREFS.dockSpectrum,
@@ -202,7 +241,7 @@ function sanitize(raw: unknown): Prefs {
 
 function load(storage: StorageLike | undefined): Prefs {
   try {
-    const raw = storage?.getItem(KEY);
+    const raw = storage?.getItem(KEY) ?? storage?.getItem(LEGACY_KEY);
     return raw === null || raw === undefined ? DEFAULT_PREFS : sanitize(JSON.parse(raw));
   } catch {
     return DEFAULT_PREFS;
@@ -221,6 +260,19 @@ export function createPrefsStore(storage: StorageLike | undefined = defaultStora
       next[index] = clampDb(db);
       set({ eqGains: next });
     },
+    saveEqPreset: (name) => {
+      const clean = name.trim().slice(0, 24);
+      if (clean === '') return false;
+      const existing = get().eqCustom.find((item) => item.name.toLowerCase() === clean.toLowerCase());
+      if (existing === undefined && get().eqCustom.length >= EQ_CUSTOM_LIMIT) return false;
+      const gains = get().eqGains;
+      const id = existing?.id ?? `my-${Date.now().toString(36)}`;
+      const entry: EqCustomPreset = { id, name: existing?.name ?? clean, gains };
+      set({ eqCustom: existing === undefined ? [...get().eqCustom, entry] : get().eqCustom.map((item) => (item.id === id ? entry : item)) });
+      return true;
+    },
+    deleteEqPreset: (id) => set({ eqCustom: get().eqCustom.filter((item) => item.id !== id) }),
+    setSpatial: (change) => set({ spatial: sanitizeSpatial({ ...get().spatial, ...change }) }),
     setSpeed: (speed) => set({ speed: snapSpeed(speed) }),
     setVisualizer: (visualizer) => set({ visualizer }),
     setDockSpectrum: (dockSpectrum) => set({ dockSpectrum }),
@@ -258,6 +310,8 @@ export function createPrefsStore(storage: StorageLike | undefined = defaultStora
         sidebarCollapsed: s.sidebarCollapsed,
         eqEnabled: s.eqEnabled,
         eqGains: s.eqGains,
+        eqCustom: s.eqCustom,
+        spatial: s.spatial,
         speed: s.speed,
         visualizer: s.visualizer,
         dockSpectrum: s.dockSpectrum,

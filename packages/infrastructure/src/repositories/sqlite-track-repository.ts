@@ -8,8 +8,8 @@ import {
   type TrackId,
   type TrackRecord,
   type TrackRepository,
-} from '@nova/domain';
-import type { NovaDatabase } from '../database/index.js';
+} from '@raag/domain';
+import type { RaagDatabase } from '../database/index.js';
 import { pathComparisonKey } from '../filesystem/index.js';
 import { rowToTrack, trackToRowParams, TRACK_COLUMNS, type PathKeyFunction, type TrackRow } from './track-row-mapping.js';
 
@@ -78,7 +78,7 @@ function withEdit(track: Track, edit: EditRow | undefined): Track {
 /**
  * The SQLite implementation of the domain's `TrackRepository` port.
  *
- * It is handed an already-open `NovaDatabase` (Phase 2A) and never opens,
+ * It is handed an already-open `RaagDatabase` (Phase 2A) and never opens,
  * owns or closes a connection - the caller that opened the database closes
  * it. All statements are prepared once, here, so a schema that doesn't match
  * fails immediately at construction rather than on first use.
@@ -97,7 +97,7 @@ export class SqliteTrackRepository implements TrackRepository {
     | { readonly selectAll: Database.Statement<[]>; readonly selectOne: Database.Statement<[string]>; readonly upsert: Database.Statement; readonly remove: Database.Statement<[string]> }
     | undefined;
 
-  constructor(database: NovaDatabase, options: SqliteTrackRepositoryOptions = {}) {
+  constructor(database: RaagDatabase, options: SqliteTrackRepositoryOptions = {}) {
     const db = database.connection;
     this.connection = db;
     this.pathKey = options.pathKey ?? ((sourcePath) => pathComparisonKey(sourcePath));

@@ -2,7 +2,7 @@ import { HeartButton } from './parts.js';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useStore } from 'zustand';
-import type { PlaybackContextDto, TrackDto, TrackSortDto, TrackSortFieldDto } from '@nova/shared';
+import type { PlaybackContextDto, TrackDto, TrackSortDto, TrackSortFieldDto } from '@raag/shared';
 import { formatDuration } from '../library/format.js';
 import { Icon } from '../theme/Icon.js';
 import { useActions, type TrackMenuOptions } from './actions.js';

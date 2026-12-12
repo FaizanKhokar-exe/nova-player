@@ -1,4 +1,4 @@
-import type { UpdateStatusDto } from '@nova/shared';
+import type { UpdateStatusDto } from '@raag/shared';
 
 interface UpdateInfoLike {
   version: string;

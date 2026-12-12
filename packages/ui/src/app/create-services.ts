@@ -1,6 +1,6 @@
 import { createIntroStore } from '../brand/intro-store.js';
 import { createUpdateStore } from './update-store.js';
-import type { NovaBridge } from '@nova/shared';
+import type { RaagBridge } from '@raag/shared';
 import { createAudioControls, type AudioElementLike } from '../audio/audio-controls.js';
 import { createAudioEngine } from '../audio/audio-engine.js';
 import { createCollectionsStore } from '../collections/collections-store.js';
@@ -24,7 +24,7 @@ import { createUiStore } from './ui-store.js';
 /** A frame is shown one display refresh after it is computed. */
 const DISPLAY_LEAD_SECONDS = 0.016;
 
-export function createAppServices(bridge: NovaBridge, audio: AudioLike & AudioElementLike): AppServices {
+export function createAppServices(bridge: RaagBridge, audio: AudioLike & AudioElementLike): AppServices {
   const library = createLibraryStore(bridge);
   const playback = createPlaybackStore(bridge, audio);
   const nowPlaying = createNowPlayingStore(bridge, playback);

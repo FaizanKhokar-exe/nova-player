@@ -1,4 +1,4 @@
-import type { ShellCommand } from '@nova/shared';
+import type { ShellCommand } from '@raag/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { createCommandDispatcher, type CommandTarget } from './command-dispatcher.js';
 

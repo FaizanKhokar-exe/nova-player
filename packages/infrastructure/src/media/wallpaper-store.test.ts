@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WALLPAPER_LIMITS } from '@nova/shared';
+import { WALLPAPER_LIMITS } from '@raag/shared';
 import { readImageHeader } from './image-header.js';
 import { createWallpaperStore, type WallpaperPorts } from './wallpaper-store.js';
 

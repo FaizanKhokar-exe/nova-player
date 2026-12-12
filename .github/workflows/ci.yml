@@ -80,5 +80,5 @@ jobs:
           done
           exit 1
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm --filter @nova/desktop run build
+      - run: pnpm --filter @raag/desktop run build
       - run: xvfb-run -a pnpm exec playwright test

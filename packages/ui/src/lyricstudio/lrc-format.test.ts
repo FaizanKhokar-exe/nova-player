@@ -22,7 +22,7 @@ describe('buildLrc / formatLrcTime', () => {
     expect(formatLrcTime(3_725_000)).toBe('62:05.00');
   });
   it('builds a non-decreasing .lrc with a clean header', () => {
-    const text = buildLrc([{ timeMs: 1000, text: 'a' }, { timeMs: 500, text: 'b' }, { timeMs: 3200, text: 'c' }], { ti: 'My ]Song', by: 'Nova', bad_key: 'x', ar: ' ' });
-    expect(text).toBe('[ti:My Song]\n[by:Nova]\n[00:01.00]a\n[00:01.00]b\n[00:03.20]c\n');
+    const text = buildLrc([{ timeMs: 1000, text: 'a' }, { timeMs: 500, text: 'b' }, { timeMs: 3200, text: 'c' }], { ti: 'My ]Song', by: 'RAAG', bad_key: 'x', ar: ' ' });
+    expect(text).toBe('[ti:My Song]\n[by:RAAG]\n[00:01.00]a\n[00:01.00]b\n[00:03.20]c\n');
   });
 });

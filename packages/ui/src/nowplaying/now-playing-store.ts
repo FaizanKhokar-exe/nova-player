@@ -1,5 +1,5 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import type { ArtworkDto, AttachLyricsResultDto, IpcResult, LyricLineDto, LyricsStatusDto, NovaBridge } from '@nova/shared';
+import type { ArtworkDto, AttachLyricsResultDto, IpcResult, LyricLineDto, LyricsStatusDto, RaagBridge } from '@raag/shared';
 import type { PlaybackStoreApi } from '../playback/playback-store.js';
 
 /**
@@ -83,7 +83,7 @@ const ARTWORK_MESSAGES = {
 } as const;
 const UNREACHABLE = 'Could not reach the application. Try restarting RAAG Player.';
 
-export function createNowPlayingStore(bridge: NovaBridge, playback: PlaybackStoreApi): NowPlayingStoreApi {
+export function createNowPlayingStore(bridge: RaagBridge, playback: PlaybackStoreApi): NowPlayingStoreApi {
   let connections = 0;
   let unsubscribe: (() => void) | undefined;
   let lyricsSequence = 0;

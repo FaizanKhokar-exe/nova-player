@@ -40,7 +40,9 @@ export interface ThemeState {
 }
 export type ThemeStoreApi = StoreApi<ThemeState>;
 
-const KEY = 'nova.theme.v1';
+const KEY = 'raag.theme.v1';
+/** The key before v0.25.0 (RAAG was Nova): read once when the new key is empty. */
+const LEGACY_KEY = 'nova.theme.v1';
 export const LYRICS_SIZE_RANGE = { min: 22, max: 52 } as const;
 type Persisted = Pick<ThemeState, 'mode' | 'accent' | 'customColor' | 'reduceMotion' | 'lyricsSize' | 'mood'>;
 const DEFAULTS: Persisted = { mode: 'dark', accent: 'dynamic', customColor: '#5b8cff', reduceMotion: false, lyricsSize: 34, mood: 'tinted' };
@@ -57,7 +59,7 @@ function defaultStorage(): StorageLike | undefined {
 
 function load(storage: StorageLike | undefined): Persisted {
   try {
-    const raw = storage?.getItem(KEY);
+    const raw = storage?.getItem(KEY) ?? storage?.getItem(LEGACY_KEY);
     if (raw === null || raw === undefined) return DEFAULTS;
     const parsed = JSON.parse(raw) as Partial<Persisted>;
     const known = new Set<string>(['dynamic', 'custom', ...SWATCHES.map((s) => s.id)]);

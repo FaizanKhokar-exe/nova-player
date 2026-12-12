@@ -165,3 +165,39 @@ export function relativeLuminance({ r, g, b }: Rgb): number {
 export function onAccentFor(primary: Rgb): string {
   return relativeLuminance(primary) > 0.46 ? '#101014' : '#ffffff';
 }
+
+
+/**
+ * The tonal ramp of the main accent: a lighter `tint` and a deeper `shade` of the SAME hue family (the hue drifts a few degrees
+ * towards warm in the light and cool in the shade, like real light). Buttons and bars use tint -> primary -> shade instead of
+ * running from one cover colour to an unrelated one, so a gradient never shows a stray second hue.
+ */
+export function tonalStops(primary: Rgb): { readonly tint: Rgb; readonly shade: Rgb } {
+  const [h, s, l] = rgbToHsl(primary);
+  return {
+    tint: hslToRgb(h - 6, Math.min(1, s * 0.95), Math.min(0.74, l + 0.1)),
+    shade: hslToRgb(h + 8, Math.min(1, s * 1.02), Math.max(0.3, l - 0.14)),
+  };
+}
+
+/** WCAG contrast ratio of two colours (1 to 21). */
+export function contrastRatio(a: Rgb, b: Rgb): number {
+  const la = relativeLuminance(a);
+  const lb = relativeLuminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+/**
+ * The accent as TEXT or an icon on the dark surfaces: if the cover's accent is too dim to read (< 4.5:1 on the panel colour),
+ * it is lifted in lightness until it reads, keeping its hue. Fills and glows keep the true colour.
+ */
+export function readableOnDark(accent: Rgb, surface: Rgb = { r: 15, g: 17, b: 26 }, minimum = 4.5): Rgb {
+  const [h, s, start] = rgbToHsl(accent);
+  let l = start;
+  let colour = accent;
+  for (let step = 0; step < 20 && contrastRatio(colour, surface) < minimum && l < 0.92; step += 1) {
+    l += 0.03;
+    colour = hslToRgb(h, s, l);
+  }
+  return colour;
+}

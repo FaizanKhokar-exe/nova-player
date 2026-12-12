@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import type { ThumbnailSizeDto } from '@nova/shared';
+import type { ThumbnailSizeDto } from '@raag/shared';
 import { GeneratedCover } from '../theme/GeneratedCover.js';
 import type { ThumbnailState } from '../media/thumbnail-cache.js';
 import { useServices } from './services.js';

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { parseByteRange, handleNovaMediaRequest, buildNovaMediaUrl } from './nova-media-protocol.js';
+import { parseByteRange, handleRaagMediaRequest, buildRaagMediaUrl } from './raag-media-protocol.js';
 
 const fixturesDir = path.resolve(fileURLToPath(new URL('.', import.meta.url)), '../../../tests/fixtures');
 const mp3Fixture = path.join(fixturesDir, 'sample-track.mp3');
@@ -61,12 +61,12 @@ describe('parseByteRange (pure)', () => {
   });
 });
 
-describe('handleNovaMediaRequest (integration, real fixture files)', () => {
+describe('handleRaagMediaRequest (integration, real fixture files)', () => {
   const allowedRoots = [fixturesDir];
 
   it('serves a normal request with no Range header as 200, full content, Accept-Ranges advertised', async () => {
-    const request = new Request(buildNovaMediaUrl(mp3Fixture));
-    const response = await handleNovaMediaRequest(request, { allowedRoots });
+    const request = new Request(buildRaagMediaUrl(mp3Fixture));
+    const response = await handleRaagMediaRequest(request, { allowedRoots });
 
     expect(response.status).toBe(200);
     expect(response.headers.get('accept-ranges')).toBe('bytes');
@@ -78,8 +78,8 @@ describe('handleNovaMediaRequest (integration, real fixture files)', () => {
   });
 
   it('serves an open-ended range ("bytes=0-") as 206 with correct Content-Range and full length', async () => {
-    const request = new Request(buildNovaMediaUrl(mp3Fixture), { headers: { Range: 'bytes=0-' } });
-    const response = await handleNovaMediaRequest(request, { allowedRoots });
+    const request = new Request(buildRaagMediaUrl(mp3Fixture), { headers: { Range: 'bytes=0-' } });
+    const response = await handleRaagMediaRequest(request, { allowedRoots });
 
     expect(response.status).toBe(206);
     expect(response.headers.get('content-range')).toBe(`bytes 0-${mp3Size - 1}/${mp3Size}`);
@@ -91,8 +91,8 @@ describe('handleNovaMediaRequest (integration, real fixture files)', () => {
   });
 
   it('serves a bounded range as 206 with the exact requested byte count', async () => {
-    const request = new Request(buildNovaMediaUrl(mp3Fixture), { headers: { Range: 'bytes=10-109' } });
-    const response = await handleNovaMediaRequest(request, { allowedRoots });
+    const request = new Request(buildRaagMediaUrl(mp3Fixture), { headers: { Range: 'bytes=10-109' } });
+    const response = await handleRaagMediaRequest(request, { allowedRoots });
 
     expect(response.status).toBe(206);
     expect(response.headers.get('content-range')).toBe(`bytes 10-109/${mp3Size}`);
@@ -109,10 +109,10 @@ describe('handleNovaMediaRequest (integration, real fixture files)', () => {
 
   it('serves a range extending beyond EOF as 206, clamped to the actual end of the file', async () => {
     const rangeStart = mp3Size - 50;
-    const request = new Request(buildNovaMediaUrl(mp3Fixture), {
+    const request = new Request(buildRaagMediaUrl(mp3Fixture), {
       headers: { Range: `bytes=${rangeStart}-${mp3Size + 10_000}` },
     });
-    const response = await handleNovaMediaRequest(request, { allowedRoots });
+    const response = await handleRaagMediaRequest(request, { allowedRoots });
 
     expect(response.status).toBe(206);
     expect(response.headers.get('content-range')).toBe(`bytes ${rangeStart}-${mp3Size - 1}/${mp3Size}`);
@@ -123,18 +123,18 @@ describe('handleNovaMediaRequest (integration, real fixture files)', () => {
   });
 
   it('returns 416 with a correct Content-Range for an invalid (start > end) range', async () => {
-    const request = new Request(buildNovaMediaUrl(mp3Fixture), { headers: { Range: 'bytes=500-100' } });
-    const response = await handleNovaMediaRequest(request, { allowedRoots });
+    const request = new Request(buildRaagMediaUrl(mp3Fixture), { headers: { Range: 'bytes=500-100' } });
+    const response = await handleRaagMediaRequest(request, { allowedRoots });
 
     expect(response.status).toBe(416);
     expect(response.headers.get('content-range')).toBe(`bytes */${mp3Size}`);
   });
 
   it('returns 416 for a range starting at or beyond the file size', async () => {
-    const request = new Request(buildNovaMediaUrl(mp3Fixture), {
+    const request = new Request(buildRaagMediaUrl(mp3Fixture), {
       headers: { Range: `bytes=${mp3Size}-${mp3Size + 100}` },
     });
-    const response = await handleNovaMediaRequest(request, { allowedRoots });
+    const response = await handleRaagMediaRequest(request, { allowedRoots });
 
     expect(response.status).toBe(416);
     expect(response.headers.get('content-range')).toBe(`bytes */${mp3Size}`);
@@ -142,33 +142,33 @@ describe('handleNovaMediaRequest (integration, real fixture files)', () => {
 
   it('returns 403 for a path outside every allowed root (traversal / out-of-scope)', async () => {
     const outsidePath = path.resolve(fixturesDir, '..', 'not-a-real-secret-file.mp3');
-    const request = new Request(buildNovaMediaUrl(outsidePath));
-    const response = await handleNovaMediaRequest(request, { allowedRoots });
+    const request = new Request(buildRaagMediaUrl(outsidePath));
+    const response = await handleRaagMediaRequest(request, { allowedRoots });
 
     expect(response.status).toBe(403);
   });
 
   it('returns 403 for a path attempting to traverse out via "..' + '"', async () => {
     const traversalAttempt = path.join(fixturesDir, '..', '..', 'etc', 'passwd');
-    const request = new Request(buildNovaMediaUrl(traversalAttempt));
-    const response = await handleNovaMediaRequest(request, { allowedRoots });
+    const request = new Request(buildRaagMediaUrl(traversalAttempt));
+    const response = await handleRaagMediaRequest(request, { allowedRoots });
 
     expect(response.status).toBe(403);
   });
 
   it('returns 404 for a file that does not exist inside an allowed root', async () => {
     const missingPath = path.join(fixturesDir, 'this-file-does-not-exist.mp3');
-    const request = new Request(buildNovaMediaUrl(missingPath));
-    const response = await handleNovaMediaRequest(request, { allowedRoots });
+    const request = new Request(buildRaagMediaUrl(missingPath));
+    const response = await handleRaagMediaRequest(request, { allowedRoots });
 
     expect(response.status).toBe(404);
   });
 
   it('reports every request via the onRequest callback, including the resolved response status', async () => {
     const events: Array<{ allowed: boolean; responseStatus?: number }> = [];
-    const request = new Request(buildNovaMediaUrl(mp3Fixture), { headers: { Range: 'bytes=0-9' } });
+    const request = new Request(buildRaagMediaUrl(mp3Fixture), { headers: { Range: 'bytes=0-9' } });
 
-    await handleNovaMediaRequest(request, {
+    await handleRaagMediaRequest(request, {
       allowedRoots,
       onRequest: (info) => events.push(info),
     });
@@ -182,7 +182,7 @@ describe('handleNovaMediaRequest (integration, real fixture files)', () => {
 describe('allowed-root containment (shared path policy)', () => {
   const root = path.resolve(fixturesDir);
   const respond = async (requestedPath: string): Promise<number> =>
-    (await handleNovaMediaRequest(new Request(buildNovaMediaUrl(requestedPath)), { allowedRoots: [root] })).status;
+    (await handleRaagMediaRequest(new Request(buildRaagMediaUrl(requestedPath)), { allowedRoots: [root] })).status;
 
   it('serves a file inside the root', async () => {
     expect(await respond(mp3Fixture)).toBe(200);
@@ -194,13 +194,13 @@ describe('allowed-root containment (shared path policy)', () => {
   });
 
   it('refuses a path containing a NUL character instead of crashing', async () => {
-    const response = await handleNovaMediaRequest(new Request(`nova-media://local${path.join(root, 'a')}%00.mp3`), { allowedRoots: [root] });
+    const response = await handleRaagMediaRequest(new Request(`raag-media://local${path.join(root, 'a')}%00.mp3`), { allowedRoots: [root] });
     expect([403, 404]).toContain(response.status);
   });
 
   it('accepts a root given with a trailing separator or un-normalised segments', async () => {
     const messyRoot = `${root}${path.sep}.${path.sep}`;
-    const response = await handleNovaMediaRequest(new Request(buildNovaMediaUrl(mp3Fixture)), { allowedRoots: [messyRoot] });
+    const response = await handleRaagMediaRequest(new Request(buildRaagMediaUrl(mp3Fixture)), { allowedRoots: [messyRoot] });
     expect(response.status).toBe(200);
   });
 });

@@ -1,23 +1,23 @@
 import { protocol } from 'electron';
-import { handleNovaMediaRequest, type NovaMediaProtocolOptions } from './media/handle-media-request.js';
-import { NOVA_MEDIA_SCHEME } from './media/media-url.js';
+import { handleRaagMediaRequest, type RaagMediaProtocolOptions } from './media/handle-media-request.js';
+import { RAAG_MEDIA_SCHEME } from './media/media-url.js';
 
 /**
- * The `nova-media://` protocol: the ONE way audio bytes reach the renderer.
+ * The `raag-media://` protocol: the ONE way audio bytes reach the renderer.
  *
  * Phase 4 turned it from a fixtures-only spike into the library's media
  * boundary without adding a second mechanism:
- *  - `nova-media://track/<TrackId>` - an opaque id; the main process resolves
+ *  - `raag-media://track/<TrackId>` - an opaque id; the main process resolves
  *    it to a file inside a currently registered library folder (see
  *    `media/media-access.ts`) or refuses.
- *  - `nova-media://local/<path>` - the Phase 0 spike shape, served only from an
+ *  - `raag-media://local/<path>` - the Phase 0 spike shape, served only from an
  *    explicit `allowedRoots` list (the fixtures folder in development builds).
  * HTTP semantics (Range/206/416/HEAD) live in `media/serve-media-file.ts`.
  */
-export { NOVA_MEDIA_SCHEME } from './media/media-url.js';
-export { buildNovaMediaUrl, buildTrackMediaUrl, parseNovaMediaUrl, type ParsedMediaUrl } from './media/media-url.js';
+export { RAAG_MEDIA_SCHEME } from './media/media-url.js';
+export { buildRaagMediaUrl, buildTrackMediaUrl, parseRaagMediaUrl, type ParsedMediaUrl } from './media/media-url.js';
 export { parseByteRange, type ByteRangeResult } from './media/byte-range.js';
-export { handleNovaMediaRequest, type NovaMediaProtocolOptions, type NovaMediaRequestInfo } from './media/handle-media-request.js';
+export { handleRaagMediaRequest, type RaagMediaProtocolOptions, type RaagMediaRequestInfo } from './media/handle-media-request.js';
 
 /**
  * Must be called synchronously at module load time, before `app.whenReady()`.
@@ -30,10 +30,10 @@ export { handleNovaMediaRequest, type NovaMediaProtocolOptions, type NovaMediaRe
  * net.fetch() on a file:// URL does not set 206/Content-Range/Accept-Ranges);
  * they are implemented by hand in `serveMediaFile`.
  */
-export function registerNovaMediaSchemeAsPrivileged(): void {
+export function registerRaagMediaSchemeAsPrivileged(): void {
   protocol.registerSchemesAsPrivileged([
     {
-      scheme: NOVA_MEDIA_SCHEME,
+      scheme: RAAG_MEDIA_SCHEME,
       privileges: {
         standard: true,
         secure: true,
@@ -49,6 +49,6 @@ export function registerNovaMediaSchemeAsPrivileged(): void {
 }
 
 /** Must be called after `app.whenReady()`. */
-export function registerNovaMediaProtocolHandler(options: NovaMediaProtocolOptions): void {
-  protocol.handle(NOVA_MEDIA_SCHEME, (request) => handleNovaMediaRequest(request, options));
+export function registerRaagMediaProtocolHandler(options: RaagMediaProtocolOptions): void {
+  protocol.handle(RAAG_MEDIA_SCHEME, (request) => handleRaagMediaRequest(request, options));
 }

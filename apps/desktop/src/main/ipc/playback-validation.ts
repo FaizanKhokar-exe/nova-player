@@ -1,4 +1,4 @@
-import { isValidTrackId } from '@nova/domain';
+import { isValidTrackId } from '@raag/domain';
 import type {
   TrackRefRequest,
   DiagnoseSourceRequest,
@@ -12,7 +12,7 @@ import type {
   TrackFinishedRequest,
   EditTrackInfoRequest, LyricsSearchRequest,
   SaveLyricsRequest,
-} from '@nova/shared';
+} from '@raag/shared';
 import { validateGroupRef } from './browse-validation.js';
 import { validateListSource } from './collections-validation.js';
 import { InvalidRequestError, MAX_QUERY_LENGTH, isRecord, rejectUnknownKeys, validateSort } from './validation.js';

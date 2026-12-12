@@ -1,4 +1,4 @@
-import { normalizeWhitespace, parseTrackId, type Track, type TrackId, type TrackRepository } from '@nova/domain';
+import { normalizeWhitespace, parseTrackId, type Track, type TrackId, type TrackRepository } from '@raag/domain';
 import type { SqliteFavoritesRepository } from '../repositories/sqlite-favorites-repository.js';
 import type { SqliteHistoryRepository } from '../repositories/sqlite-history-repository.js';
 import type { PlaylistLimits, PlaylistRow, SqlitePlaylistRepository } from '../repositories/sqlite-playlist-repository.js';

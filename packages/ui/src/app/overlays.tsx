@@ -265,9 +265,11 @@ export function ModalLayer() {
 
 import { EditInfoForm } from './EditInfoForm.js';
 import { EqualizerPanel } from './EqualizerPanel.js';
+import { SpatialPanel } from './SpatialPanel.js';
 
 export function PopoverLayer() {
   const popover = useUi((s) => s.popover);
+  const [soundTab, setSoundTab] = useState<'eq' | 'spatial'>('eq');
   const { ui, prefs, audioControls } = useServices();
   const speed = usePrefs((s) => s.speed);
   const sleep = useAudioControls((s) => s.sleep);
@@ -286,8 +288,11 @@ export function PopoverLayer() {
   if (popover.kind === 'eq') {
     return (
       <div ref={ref} className="nx-popover nx-popover--eq" role="dialog" aria-label="Equalizer" style={{ ...style, maxWidth: 'calc(100vw - 16px)' }} data-testid="eq-popover">
-        <div className="nx-menu-title" style={{ padding: '2px 4px 10px' }}>Equalizer</div>
-        <EqualizerPanel testIdPrefix="eqpop" />
+        <div className="nx-chips" role="tablist" aria-label="Sound" style={{ padding: '2px 4px 10px' }}>
+          <button type="button" role="tab" aria-selected={soundTab === 'eq'} className="nx-pill" data-testid="eqpop-tab-eq" onClick={() => setSoundTab('eq')}>Equalizer</button>
+          <button type="button" role="tab" aria-selected={soundTab === 'spatial'} className="nx-pill" data-testid="eqpop-tab-8d" onClick={() => setSoundTab('spatial')}>8D audio</button>
+        </div>
+        {soundTab === 'eq' ? <EqualizerPanel testIdPrefix="eqpop" /> : <SpatialPanel testIdPrefix="spatialpop" />}
       </div>
     );
   }

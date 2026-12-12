@@ -3,7 +3,7 @@ import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
 import { useNowPlayingStoreApi } from '../nowplaying/NowPlayingStoreProvider.js';
 import { MOOD_PROPERTY_NAMES, moodProperties, type MoodMode } from './mood.js';
-import { accentsFromDataUrl, DEFAULT_ACCENTS, onAccentFor, type Accents, type Rgb } from './palette.js';
+import { accentsFromDataUrl, DEFAULT_ACCENTS, onAccentFor, readableOnDark, tonalStops, type Accents, type Rgb } from './palette.js';
 import { fixedAccents, type ThemeState, type ThemeStoreApi } from './theme-store.js';
 
 const ThemeContext = createContext<ThemeStoreApi | undefined>(undefined);
@@ -40,6 +40,12 @@ const apply = (a: Accents) => {
   const root = document.documentElement;
   root.style.setProperty('--accent-deep-rgb', `${deep.r}, ${deep.g}, ${deep.b}`);
   root.style.setProperty('--on-accent', onAccentFor(a.primary));
+  // Tonal ramp for fills (buttons, bars, play) and a text-safe accent for icons/labels on dark surfaces.
+  const tones = tonalStops(a.primary);
+  set('tint', tones.tint);
+  set('shade', tones.shade);
+  const readable = readableOnDark(a.primary);
+  root.style.setProperty('--accent-text', `rgb(${readable.r}, ${readable.g}, ${readable.b})`);
   // Mood: surfaces take the cover's hue (or are released back to the stylesheet when off).
   const props = moodProperties(a, activeMood.mood, activeMood.theme);
   for (const name of MOOD_PROPERTY_NAMES) {

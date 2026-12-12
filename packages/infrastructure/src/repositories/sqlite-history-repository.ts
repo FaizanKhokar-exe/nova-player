@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3';
-import type { NovaDatabase } from '../database/index.js';
+import type { RaagDatabase } from '../database/index.js';
 
 /** Most rows the history keeps; recording past it prunes the oldest. */
 export const MAX_HISTORY_ROWS = 200;
@@ -24,7 +24,7 @@ export class SqliteHistoryRepository {
   /** Plays within one millisecond must still have a strict order ("most recent first"), so a time never repeats. */
   private lastAtMs = 0;
 
-  constructor(database: NovaDatabase, options: { readonly now?: () => number } = {}) {
+  constructor(database: RaagDatabase, options: { readonly now?: () => number } = {}) {
     const db = database.connection;
     this.now = options.now ?? Date.now;
     this.upsert = db.prepare(`

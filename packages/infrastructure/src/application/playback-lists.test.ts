@@ -1,4 +1,4 @@
-import { sortTracks, type PersistedPlaybackSession, type Track, type TrackId } from '@nova/domain';
+import { sortTracks, type PersistedPlaybackSession, type Track, type TrackId } from '@raag/domain';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { makeTrack } from '../repositories/test-tracks.js';
 import { CollectionsApplicationError, type ListSource } from './collections-application.js';

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { QueueItemDto } from '@nova/shared';
+import type { QueueItemDto } from '@raag/shared';
 import { formatDuration, plural } from '../library/format.js';
 import { usePlaybackStore } from '../playback/PlaybackStoreProvider.js';
 import { Icon } from '../theme/Icon.js';

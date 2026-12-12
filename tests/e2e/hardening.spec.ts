@@ -27,7 +27,7 @@ let music: string;
 let userData: string;
 
 test.beforeEach(() => {
-  sandbox = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'nova-e2e-hardening-')));
+  sandbox = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'raag-e2e-hardening-')));
   music = path.join(sandbox, 'Music');
   userData = path.join(sandbox, 'userData');
 });
@@ -36,7 +36,7 @@ test.afterEach(() => {
 });
 
 const audioTime = (page: Page): Promise<number> =>
-  page.evaluate(() => (document.getElementById('nova-audio') as HTMLAudioElement).currentTime);
+  page.evaluate(() => (document.getElementById('raag-audio') as HTMLAudioElement).currentTime);
 
 async function openLibrary(trackCount: number, seconds: number): Promise<{ app: ElectronApplication; window: Page }> {
   for (let i = 1; i <= trackCount; i += 1) writeWav(music, `Test Artist - Track ${i}`, seconds);
@@ -113,7 +113,7 @@ test.describe('a damaged library database', () => {
     await app.close();
 
     // Damage done behind the app's back: one row's id is no longer a TrackId (36 characters still pass the table's CHECK).
-    const dbFile = path.join(userData, 'library', 'nova.db');
+    const dbFile = path.join(userData, 'library', 'raag.db');
     const raw = new Database(dbFile);
     try {
       raw.prepare("UPDATE tracks SET id = 'zzzzzzzz-zzzz-zzzz-zzzz-zzzzzzzzzzzz' WHERE source_path LIKE '%Track 2.wav'").run();
@@ -171,10 +171,10 @@ test.describe('fatal errors in the main process end the app in a controlled way'
       await exited;
 
       expect(output.exitCode()).toBe(1);
-      expect(output.text()).toContain(`[nova] FATAL (${kind})`);
+      expect(output.text()).toContain(`[raag] FATAL (${kind})`);
       expect(output.text()).toContain('E2E-ERRORBOX');
-      expect(output.text()).toContain('[nova] library closed cleanly');
-      expect(libraryFolderIsClosed()).toEqual(['nova.db']); // closed, so SQLite removed its WAL files
+      expect(output.text()).toContain('[raag] library closed cleanly');
+      expect(libraryFolderIsClosed()).toEqual(['raag.db']); // closed, so SQLite removed its WAL files
 
       // Nothing was damaged: the next launch works normally.
       const next = await launchApp({ userDataDir: userData });
@@ -188,7 +188,7 @@ test.describe('fatal errors in the main process end the app in a controlled way'
 
   test('a failure while STARTING (after the database is open) closes the library before telling the user, and does not leave a half-started app', async () => {
     const env = Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined));
-    env.NOVA_E2E_FAIL_STARTUP = '1';
+    env.RAAG_E2E_FAIL_STARTUP = '1';
     // Spawned directly: the app never opens a window or answers a debugger while it waits on the error box.
     const child = spawn(electronBinaryPath as unknown as string, [mainEntryPath, '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', `--user-data-dir=${userData}`], { env });
     let output = '';
@@ -196,9 +196,9 @@ test.describe('fatal errors in the main process end the app in a controlled way'
     try {
       // The native error box blocks (it is waiting for the user), so the process is still alive here: what matters
       // is the ORDER - the library was closed cleanly BEFORE the dialog, and no window was ever shown.
-      await expect.poll(() => output, { timeout: 20_000 }).toContain('[nova] library closed cleanly');
-      expect(output).toContain('[nova] FATAL (startup)');
-      expect(libraryFolderIsClosed()).toEqual(['nova.db']);
+      await expect.poll(() => output, { timeout: 20_000 }).toContain('[raag] library closed cleanly');
+      expect(output).toContain('[raag] FATAL (startup)');
+      expect(libraryFolderIsClosed()).toEqual(['raag.db']);
     } finally {
       child.kill('SIGKILL');
     }
@@ -216,7 +216,7 @@ test.describe('fatal errors in the main process end the app in a controlled way'
     await exited;
     expect(output.exitCode()).toBe(0);
     expect(output.text().match(/library closed cleanly/g)).toHaveLength(1);
-    expect(libraryFolderIsClosed()).toEqual(['nova.db']);
+    expect(libraryFolderIsClosed()).toEqual(['raag.db']);
   });
 });
 
@@ -224,7 +224,7 @@ test.describe('fatal errors in the main process end the app in a controlled way'
  * The real window's navigation, link, permission and IPC-sender policy
  * ------------------------------------------------------------------------------------------------ */
 
-type NovaWindow = { nova: { invoke: (channel: string, request?: unknown) => Promise<unknown> } };
+type RaagWindow = { raag: { invoke: (channel: string, request?: unknown) => Promise<unknown> } };
 
 test.describe('window, link and sender policy of the real BrowserWindow', () => {
   test('window.open: only an ordinary web address reaches the OS browser; file:, javascript: and credentialed addresses are dropped; no second window opens', async () => {
@@ -253,7 +253,7 @@ test.describe('window, link and sender policy of the real BrowserWindow', () => 
       // Give a (wrongly) permitted navigation the chance to start before checking.
       await window.waitForTimeout(300);
       expect(window.url()).toBe(home);
-      expect(await window.evaluate(() => typeof (window as unknown as NovaWindow).nova.invoke)).toBe('function');
+      expect(await window.evaluate(() => typeof (window as unknown as RaagWindow).raag.invoke)).toBe('function');
     }
     await app.close();
   });
@@ -287,26 +287,26 @@ test.describe('window, link and sender policy of the real BrowserWindow', () => 
     const page = await stranger;
     await page.waitForLoadState('domcontentloaded');
     const results = await page.evaluate(async () => {
-      const nova = (window as unknown as NovaWindow).nova;
+      const raag = (window as unknown as RaagWindow).raag;
       const out: Record<string, unknown> = {};
-      out.roots = await nova.invoke('library:listRoots');
-      out.pick = await nova.invoke('library:addRoot');
-      out.ping = await nova.invoke('app:ping', { nonce: 'x' }).catch((error: Error) => `rejected: ${error.message}`);
+      out.roots = await raag.invoke('library:listRoots');
+      out.pick = await raag.invoke('library:addRoot');
+      out.ping = await raag.invoke('app:ping', { nonce: 'x' }).catch((error: Error) => `rejected: ${error.message}`);
       return out;
     });
     expect(results.roots).toMatchObject({ ok: false, error: { code: 'forbidden' } });
     expect(results.pick).toMatchObject({ ok: false, error: { code: 'forbidden' } });
     expect(String(results.ping)).toContain('rejected');
     // The real window is still served.
-    expect(await window.evaluate(async () => ((await (window as unknown as NovaWindow).nova.invoke('library:listRoots')) as { ok: boolean }).ok)).toBe(true);
+    expect(await window.evaluate(async () => ((await (window as unknown as RaagWindow).raag.invoke('library:listRoots')) as { ok: boolean }).ok)).toBe(true);
     await app.close();
   });
 
   test('the Phase 0 diagnostic channels validate their requests', async () => {
     const { app, window } = await launchApp({ userDataDir: userData });
     const results = await window.evaluate(async () => {
-      const nova = (window as unknown as NovaWindow).nova;
-      const attempt = (channel: string, request?: unknown) => nova.invoke(channel, request).then(() => 'ok', (error: Error) => `rejected: ${error.message}`);
+      const raag = (window as unknown as RaagWindow).raag;
+      const attempt = (channel: string, request?: unknown) => raag.invoke(channel, request).then(() => 'ok', (error: Error) => `rejected: ${error.message}`);
       return {
         good: await attempt('app:ping', { nonce: 'hello' }),
         extraKey: await attempt('app:ping', { nonce: 'hello', other: 1 }),

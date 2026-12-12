@@ -1,6 +1,6 @@
-import { IPC_EVENT_CHANNELS, IPC_INVOKE_CHANNELS } from '@nova/shared';
+import { IPC_EVENT_CHANNELS, IPC_INVOKE_CHANNELS } from '@raag/shared';
 import { describe, expect, it, vi } from 'vitest';
-import { createNovaBridge, type IpcRendererLike } from './nova-bridge.js';
+import { createRaagBridge, type IpcRendererLike } from './raag-bridge.js';
 
 function fakeIpc() {
   const listeners = new Map<string, Set<(event: unknown, payload: unknown) => void>>();
@@ -22,7 +22,7 @@ function fakeIpc() {
 
 describe('the exposed bridge is exactly the intended narrow API', () => {
   const { ipc } = fakeIpc();
-  const bridge = createNovaBridge(ipc);
+  const bridge = createRaagBridge(ipc);
 
   it('has exactly two members: invoke and subscribe', () => {
     expect(Object.keys(bridge).sort()).toEqual(['invoke', 'subscribe']);
@@ -42,7 +42,7 @@ describe('the exposed bridge is exactly the intended narrow API', () => {
 describe('invoke', () => {
   it('forwards every contract channel to ipc.invoke with the request', async () => {
     const { ipc } = fakeIpc();
-    const bridge = createNovaBridge(ipc);
+    const bridge = createRaagBridge(ipc);
     for (const channel of IPC_INVOKE_CHANNELS) {
       const response = (await bridge.invoke(channel as never, { n: 1 } as never)) as unknown as { echoed: { channel: string; request: unknown } };
       expect(response.echoed).toEqual({ channel, request: { n: 1 } });
@@ -54,7 +54,7 @@ describe('invoke', () => {
     'refuses the unknown channel %j without touching ipcRenderer',
     async (channel) => {
       const { ipc } = fakeIpc();
-      await expect(createNovaBridge(ipc).invoke(channel as never, undefined as never)).rejects.toThrow(/Unknown IPC channel/);
+      await expect(createRaagBridge(ipc).invoke(channel as never, undefined as never)).rejects.toThrow(/Unknown IPC channel/);
       expect(ipc.invoke).not.toHaveBeenCalled();
     },
   );
@@ -69,7 +69,7 @@ describe('subscribe', () => {
   it('delivers ONLY the payload to the listener, never Electron\'s event object', () => {
     const { ipc, emit } = fakeIpc();
     const received: unknown[][] = [];
-    createNovaBridge(ipc).subscribe('library:changed', (...args: unknown[]) => received.push(args));
+    createRaagBridge(ipc).subscribe('library:changed', (...args: unknown[]) => received.push(args));
     emit('library:changed', { reason: 'scan' });
     expect(received).toEqual([[{ reason: 'scan' }]]);
     expect(JSON.stringify(received)).not.toContain('SECRET-WEBCONTENTS');
@@ -78,7 +78,7 @@ describe('subscribe', () => {
   it('returns an unsubscribe function that stops delivery (and is safe to call twice)', () => {
     const { ipc, emit, count } = fakeIpc();
     const listener = vi.fn();
-    const off = createNovaBridge(ipc).subscribe('library:scanProgress', listener);
+    const off = createRaagBridge(ipc).subscribe('library:scanProgress', listener);
     expect(count('library:scanProgress')).toBe(1);
     emit('library:scanProgress', { a: 1 });
     off();
@@ -90,7 +90,7 @@ describe('subscribe', () => {
 
   it('several subscribers are independent', () => {
     const { ipc, emit } = fakeIpc();
-    const bridge = createNovaBridge(ipc);
+    const bridge = createRaagBridge(ipc);
     const a = vi.fn();
     const b = vi.fn();
     const offA = bridge.subscribe('library:changed', a);
@@ -103,18 +103,18 @@ describe('subscribe', () => {
 
   it.each(['library:scanProgress:evil', 'app:ping', 'library:listRoots', '', 'electron-event'])('refuses the non-event channel %j', (channel) => {
     const { ipc, count } = fakeIpc();
-    expect(() => createNovaBridge(ipc).subscribe(channel as never, vi.fn())).toThrow(/Unknown IPC event/);
+    expect(() => createRaagBridge(ipc).subscribe(channel as never, vi.fn())).toThrow(/Unknown IPC event/);
     expect(count(channel)).toBe(0);
   });
 
   it('rejects a non-function listener', () => {
     const { ipc } = fakeIpc();
-    expect(() => createNovaBridge(ipc).subscribe('library:changed', 'nope' as never)).toThrow(TypeError);
+    expect(() => createRaagBridge(ipc).subscribe('library:changed', 'nope' as never)).toThrow(TypeError);
   });
 
   it('every event channel can be subscribed', () => {
     const { ipc, count } = fakeIpc();
-    const bridge = createNovaBridge(ipc);
+    const bridge = createRaagBridge(ipc);
     for (const channel of IPC_EVENT_CHANNELS) bridge.subscribe(channel, vi.fn());
     for (const channel of IPC_EVENT_CHANNELS) expect(count(channel)).toBe(1);
     expect(new Set(IPC_EVENT_CHANNELS).size).toBe(IPC_EVENT_CHANNELS.length);

@@ -6,7 +6,7 @@ import { readFileBounded } from './fs-readers.js';
 
 let dir: string;
 beforeEach(() => {
-  dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'nova-readers-')));
+  dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'raag-readers-')));
 });
 afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
 

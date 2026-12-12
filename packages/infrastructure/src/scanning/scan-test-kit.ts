@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Track, TrackRepository } from '@nova/domain';
-import { openDatabase, type NovaDatabase } from '../database/index.js';
+import type { Track, TrackRepository } from '@raag/domain';
+import { openDatabase, type RaagDatabase } from '../database/index.js';
 import { createNodeFileSystem } from '../filesystem/index.js';
 import type { FileSystem } from '../filesystem/file-system.js';
 import { createMusicMetadataReader, type MetadataReader } from '../metadata/music-metadata-reader.js';
@@ -29,7 +29,7 @@ export interface ScanKit {
   readonly dir: string;
   /** The library root (a real, empty folder to start with). */
   readonly root: string;
-  readonly database: NovaDatabase;
+  readonly database: RaagDatabase;
   readonly repository: TrackRepository;
   readonly fileSystem: FileSystem;
   /** Paths the metadata reader was asked to read, in call order. */
@@ -57,11 +57,11 @@ export interface ScanKitOptions {
 
 /** A throwaway library + database + real scanner, all on the real disk. */
 export function createScanKit(options: ScanKitOptions = {}): ScanKit {
-  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'nova-scan-test-')));
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'raag-scan-test-')));
   const root = path.join(dir, 'library');
   fs.mkdirSync(root);
 
-  const database = openDatabase({ filePath: path.join(dir, 'data', 'nova.db') });
+  const database = openDatabase({ filePath: path.join(dir, 'data', 'raag.db') });
   const repository = options.wrapRepository ? options.wrapRepository(new SqliteTrackRepository(database)) : new SqliteTrackRepository(database);
   const fileSystem = options.wrapFileSystem ? options.wrapFileSystem(createNodeFileSystem()) : createNodeFileSystem();
 

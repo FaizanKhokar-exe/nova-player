@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 /**
  * The media layer is Electron-free by design so its security rules can be
- * tested without an app; only `nova-media-protocol.ts` (one level up) touches
+ * tested without an app; only `raag-media-protocol.ts` (one level up) touches
  * Electron's `protocol`. And the one thing allowed to hand the renderer a
  * media address is built from an opaque id, never a path.
  */

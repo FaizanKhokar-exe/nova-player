@@ -2,7 +2,7 @@ appId: com.novaplayer.desktop
 productName: RAAG Player
 # The installed program file keeps its old name on purpose: the Start-menu / taskbar shortcuts and the "Open with" registration of
 # existing installs point at it, so an in-place update must not move it. Everything people SEE (name, icon, installer) is RAAG.
-executableName: Nova Player
+executableName: RAAG Player
 directories:
   output: dist-installer
   buildResources: build
@@ -10,12 +10,12 @@ directories:
 files:
   - out/**/*
   - package.json
-  # Phase 9: pnpm lists the @nova/* workspace packages and the UI libraries as dependencies of this
+  # Phase 9: pnpm lists the @raag/* workspace packages and the UI libraries as dependencies of this
   # package, so electron-builder would copy them into the asar - including the compiled test files
   # and source maps in each package's `dist/`. None of it is used at runtime: electron-vite has
   # already bundled all of it into out/main, out/preload and out/renderer (only electron,
   # better-sqlite3 and music-metadata stay external - see electron.vite.config.ts).
-  - "!node_modules/@nova/**"
+  - "!node_modules/@raag/**"
   - "!node_modules/react/**"
   - "!node_modules/react-dom/**"
   - "!node_modules/scheduler/**"

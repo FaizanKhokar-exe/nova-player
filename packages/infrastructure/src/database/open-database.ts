@@ -20,7 +20,7 @@ export interface OpenDatabaseOptions {
  * these) - there is no module-level/global instance, and the handle never
  * crosses the IPC boundary to the renderer.
  */
-export interface NovaDatabase {
+export interface RaagDatabase {
   /** The underlying better-sqlite3 connection. Infrastructure-internal. */
   readonly connection: Database.Database;
   readonly filePath: string;
@@ -37,7 +37,7 @@ export interface NovaDatabase {
  * before the error propagates, so a failed open never leaks a handle or
  * leaves the file locked.
  */
-export function openDatabase(options: OpenDatabaseOptions): NovaDatabase {
+export function openDatabase(options: OpenDatabaseOptions): RaagDatabase {
   const { filePath } = options;
   const inMemory = filePath === IN_MEMORY_DATABASE;
 

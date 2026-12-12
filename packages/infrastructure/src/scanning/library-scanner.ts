@@ -8,7 +8,7 @@ import {
   type TrackId,
   type TrackRecord,
   type TrackRepository,
-} from '@nova/domain';
+} from '@raag/domain';
 import { FileSystemError } from '../filesystem/file-system-error.js';
 import type { FileStats, FileSystem } from '../filesystem/file-system.js';
 import { canonicalizePath, isPathWithin, pathComparisonKey, type CanonicalPath, type PathKey } from '../filesystem/path-policy.js';

@@ -23,7 +23,7 @@ function hash(text: string): number {
  */
 export function GeneratedCover({ seed, size = '100%', rounded = 14 }: { seed: string; size?: number | string; rounded?: number }) {
   const id = useId().replace(/:/g, '');
-  const h = hash(seed || 'nova');
+  const h = hash(seed || 'raag');
   const [a, b, c] = PALETTES[h % PALETTES.length] as readonly [string, string, string];
   const angle = (h >> 3) % 360;
   const cx = 20 + ((h >> 7) % 60);

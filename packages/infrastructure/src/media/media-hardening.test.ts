@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { handleNovaMediaRequest, type NovaMediaRequestInfo } from './handle-media-request.js';
+import { handleRaagMediaRequest, type RaagMediaRequestInfo } from './handle-media-request.js';
 import { buildTrackMediaUrl } from './media-url.js';
 import { createMediaKit, mp3Fixture, type MediaKit } from './media-test-kit.js';
 import { serveMediaFile } from './serve-media-file.js';
@@ -20,7 +20,7 @@ const mp3Bytes = fs.readFileSync(mp3Fixture);
 const SECRET = Buffer.from('TOP-SECRET: this file is outside every library folder\n'.repeat(40));
 
 let kit: MediaKit;
-let events: NovaMediaRequestInfo[];
+let events: RaagMediaRequestInfo[];
 beforeEach(() => {
   kit = createMediaKit();
   events = [];
@@ -29,7 +29,7 @@ afterEach(() => kit.close());
 
 const options = (access: Pick<MediaAccess, 'resolveTrack'> = kit.access, extra: { onError?: (error: unknown) => void } = {}) => ({
   mediaAccess: access as MediaAccess,
-  onRequest: (info: NovaMediaRequestInfo) => void events.push(info),
+  onRequest: (info: RaagMediaRequestInfo) => void events.push(info),
   ...extra,
 });
 const bytes = async (response: Response): Promise<Buffer> => Buffer.from(await response.arrayBuffer());
@@ -57,12 +57,12 @@ describe.skipIf(!posix)('time-of-check / time-of-use: the file changes between a
       fs.renameSync(path.join(kit.sandbox, 'music', 'album'), path.join(kit.sandbox, 'music', 'album-moved'));
       fs.symlinkSync(outside, path.join(kit.sandbox, 'music', 'album'));
     };
-    const response = await handleNovaMediaRequest(new Request(buildTrackMediaUrl(track.id)), options(racing(swap)));
+    const response = await handleRaagMediaRequest(new Request(buildTrackMediaUrl(track.id)), options(racing(swap)));
     const body = await bytes(response);
 
     expect(body.includes(Buffer.from('TOP-SECRET'))).toBe(false);
     expect(response.status).toBe(403);
-    expect(response.headers.get('x-nova-media-denial')).toBe('outside-root');
+    expect(response.headers.get('x-raag-media-denial')).toBe('outside-root');
     expect(response.headers.get('cache-control')).toBe('no-store');
     expect(events.at(-1)).toMatchObject({ allowed: true }); // authorization passed; it was the open that refused
   });
@@ -77,7 +77,7 @@ describe.skipIf(!posix)('time-of-check / time-of-use: the file changes between a
       fs.rmSync(path.join(kit.sandbox, 'music', 'song.mp3'));
       fs.symlinkSync(outside, path.join(kit.sandbox, 'music', 'song.mp3'));
     };
-    const response = await handleNovaMediaRequest(
+    const response = await handleRaagMediaRequest(
       new Request(buildTrackMediaUrl(track.id), { headers: { range: 'bytes=0-99' } }),
       options(racing(swap)),
     );
@@ -118,7 +118,7 @@ describe.skipIf(!posix)('time-of-check / time-of-use: the file changes between a
       return handle;
     }) as typeof fs.promises.open;
     try {
-      const response = await handleNovaMediaRequest(new Request(buildTrackMediaUrl(track.id)), options(access));
+      const response = await handleRaagMediaRequest(new Request(buildTrackMediaUrl(track.id)), options(access));
       const body = await bytes(response);
       expect(body.includes(Buffer.from('TOP-SECRET'))).toBe(false);
       expect(response.status).toBe(403);
@@ -130,7 +130,7 @@ describe.skipIf(!posix)('time-of-check / time-of-use: the file changes between a
   it('an ordinary request is unaffected: exact bytes, and the file handle is released afterwards', async () => {
     kit.addRoot('music');
     const track = kit.addTrack('music/song.mp3');
-    const response = await handleNovaMediaRequest(new Request(buildTrackMediaUrl(track.id), { headers: { range: 'bytes=10-19' } }), options());
+    const response = await handleRaagMediaRequest(new Request(buildTrackMediaUrl(track.id), { headers: { range: 'bytes=10-19' } }), options());
     expect(response.status).toBe(206);
     expect((await bytes(response)).equals(mp3Bytes.subarray(10, 20))).toBe(true);
   });
@@ -160,7 +160,7 @@ describe.skipIf(!posix)('special files', () => {
       },
     };
     const outcome = await Promise.race([
-      handleNovaMediaRequest(new Request(buildTrackMediaUrl(track.id)), options(access)).then((response) => response.status),
+      handleRaagMediaRequest(new Request(buildTrackMediaUrl(track.id)), options(access)).then((response) => response.status),
       new Promise<'hung'>((resolve) => setTimeout(() => resolve('hung'), 2000)),
     ]);
     release(file);
@@ -171,12 +171,12 @@ describe.skipIf(!posix)('special files', () => {
   it('serveMediaFile on a directory or a pipe answers 404 instead of opening it', async () => {
     const dir = path.join(kit.sandbox, 'a-dir.mp3');
     fs.mkdirSync(dir);
-    expect((await serveMediaFile(new Request('nova-media://track/x'), { filePath: dir, contentType: 'audio/mpeg' })).status).toBe(404);
+    expect((await serveMediaFile(new Request('raag-media://track/x'), { filePath: dir, contentType: 'audio/mpeg' })).status).toBe(404);
 
     const fifo = path.join(kit.sandbox, 'pipe.mp3');
     execFileSync('mkfifo', [fifo]);
     const outcome = await Promise.race([
-      serveMediaFile(new Request('nova-media://track/x'), { filePath: fifo, contentType: 'audio/mpeg' }).then((response) => response.status),
+      serveMediaFile(new Request('raag-media://track/x'), { filePath: fifo, contentType: 'audio/mpeg' }).then((response) => response.status),
       new Promise<'hung'>((resolve) => setTimeout(() => resolve('hung'), 2000)),
     ]);
     release(fifo);
@@ -206,12 +206,12 @@ describe('unexpected failures are contained, reported and never leak detail', ()
     const errors: unknown[] = [];
     const broken: MediaAccess = {
       async resolveTrack() {
-        throw new Error('The database connection is not open. (C:\\Users\\someone\\AppData\\nova.db)');
+        throw new Error('The database connection is not open. (C:\\Users\\someone\\AppData\\raag.db)');
       },
     };
-    const response = await handleNovaMediaRequest(new Request(url), options(broken, { onError: (error) => errors.push(error) }));
+    const response = await handleRaagMediaRequest(new Request(url), options(broken, { onError: (error) => errors.push(error) }));
     expect(response.status).toBe(500);
-    expect(response.headers.get('x-nova-media-denial')).toBe('internal-error');
+    expect(response.headers.get('x-raag-media-denial')).toBe('internal-error');
     expect(response.headers.get('cache-control')).toBe('no-store');
     const text = await response.text();
     expect(text).not.toContain('database');
@@ -224,7 +224,7 @@ describe('unexpected failures are contained, reported and never leak detail', ()
   it('a throwing onError sink cannot turn the refusal back into a rejection', async () => {
     const url = id();
     const broken: MediaAccess = { resolveTrack: () => Promise.reject(new Error('boom')) };
-    const response = await handleNovaMediaRequest(new Request(url), options(broken, { onError: () => { throw new Error('sink failed'); } }));
+    const response = await handleRaagMediaRequest(new Request(url), options(broken, { onError: () => { throw new Error('sink failed'); } }));
     expect(response.status).toBe(500);
   });
 });

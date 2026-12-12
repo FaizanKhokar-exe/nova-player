@@ -4,6 +4,8 @@ import { useCollections } from '../../collections/CollectionsStoreProvider.js';
 import { useLibraryStore } from '../../library/LibraryStoreProvider.js';
 import { useActions, addFolderAndScan } from '../actions.js';
 import { Cover } from '../Cover.js';
+import { usePlaybackStore } from '../../playback/PlaybackStoreProvider.js';
+import { Icon, type IconName } from '../../theme/Icon.js';
 import { Empty, SectionHead, Tile } from '../parts.js';
 import { useServices } from '../services.js';
 import { GroupTile } from './browse.js';
@@ -13,6 +15,23 @@ function greeting(hour: number): string {
   if (hour < 12) return 'Good morning';
   if (hour < 18) return 'Good afternoon';
   return 'Good evening';
+}
+
+/** A line that invites, by the time of day (kept short: it sits under the greeting). */
+function invitation(hour: number): string {
+  if (hour < 5) return 'The quiet hours suit a slow song.';
+  if (hour < 12) return 'Start the day with something you love.';
+  if (hour < 18) return 'A good song makes the afternoon lighter.';
+  return 'Unwind. Let the evening find its sound.';
+}
+
+function QuickTile({ icon, title, sub, onOpen, testId }: { icon: IconName; title: string; sub: string; onOpen: () => void; testId: string }) {
+  return (
+    <button type="button" className="nx-quick" data-testid={testId} onClick={onOpen}>
+      <span className="nx-quick-icon"><Icon name={icon} size={20} /></span>
+      <span className="nx-quick-text"><span className="nx-quick-title nx-ellipsis">{title}</span><span className="nx-quick-sub nx-ellipsis">{sub}</span></span>
+    </button>
+  );
 }
 
 /** The landing page: where you left off, your favourites, your albums - and a clear first step on an empty library. */
@@ -25,6 +44,8 @@ export function HomeView() {
   const groups = useLibraryStore((s) => s.groups);
   const history = useCollections((s) => s.history);
   const favorites = useCollections((s) => s.favorites);
+  const currentId = usePlaybackStore((s) => s.session?.current?.track.id);
+  const playingNow = usePlaybackStore((s) => s.engine.playing);
 
   useEffect(() => {
     library.getState().setView('albums');
@@ -33,6 +54,13 @@ export function HomeView() {
   }, [library, collections]);
 
   const hasMusic = (summary?.trackCount ?? 0) > 0;
+  const hour = new Date().getHours();
+  const spotlight = history.items[0]?.track;
+  const resume = (): void => {
+    if (spotlight === undefined) return;
+    if (currentId === spotlight.id) playback.getState().togglePlay();
+    else void actions.playList({ kind: 'history' }, { startTrackId: spotlight.id });
+  };
   const albums = groups.kind === 'album' ? groups.items.slice(0, 16) : [];
 
   if (roots.length === 0 && !hasMusic) {
@@ -54,17 +82,48 @@ export function HomeView() {
 
   return (
     <div className="nx-page" data-testid="view-home">
-      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <h1 className="nx-greeting">{greeting(new Date().getHours())}</h1>
-          <span className="nx-muted" data-testid="home-summary">
-            {summary === undefined ? '' : `${plural(summary.trackCount, 'song')} · ${plural(summary.albumCount, 'album')} · ${plural(summary.artistCount, 'artist')}`}
-          </span>
-        </div>
-        <div style={{ display: 'flex', gap: 10 }}>
-          <button type="button" className="nx-btn nx-btn--primary" disabled={tracks.length === 0} data-testid="home-shuffle" onClick={shuffleAll}>Shuffle all</button>
-          <button type="button" className="nx-btn" onClick={() => actions.go({ name: 'songs' })}>Browse songs</button>
-        </div>
+      <header className="nx-home-head">
+        <h1 className="nx-greeting">{greeting(hour)}</h1>
+        <span className="nx-muted" data-testid="home-summary">
+          {summary === undefined ? '' : `${plural(summary.trackCount, 'song')} · ${plural(summary.albumCount, 'album')} · ${plural(summary.artistCount, 'artist')}`}
+        </span>
+        <span className="nx-home-invite">{invitation(hour)}</span>
+      </header>
+
+      <section className="nx-spot" data-testid="home-spotlight" data-playing={spotlight !== undefined && currentId === spotlight.id && playingNow ? 'true' : 'false'}>
+        {spotlight !== undefined ? (
+          <>
+            <div className="nx-spot-art"><Cover trackId={spotlight.id} seed={spotlight.album ?? spotlight.title} size="md" label="" /></div>
+            <div className="nx-spot-body">
+              <span className="nx-hero-kicker">{currentId === spotlight.id ? (playingNow ? 'Playing now' : 'Paused - pick it up') : 'Pick up where you left off'}</span>
+              <h2 className="nx-spot-title nx-clamp-2 nx-text" dir="auto" data-testid="home-spotlight-title">{spotlight.title}</h2>
+              <span className="nx-spot-sub nx-text" dir="auto">{[spotlight.artist, spotlight.album].filter((part) => part !== undefined && part !== '').join(' · ')}</span>
+              <div className="nx-spot-actions">
+                <button type="button" className="nx-btn nx-btn--primary nx-btn--lg" data-testid="home-resume" onClick={resume}>
+                  <Icon name={currentId === spotlight.id && playingNow ? 'pause' : 'play'} size={19} /> {currentId === spotlight.id ? (playingNow ? 'Pause' : 'Resume') : 'Play'}
+                </button>
+                <button type="button" className="nx-btn nx-btn--lg" disabled={tracks.length === 0} data-testid="home-shuffle" onClick={shuffleAll}><Icon name="shuffle" size={18} /> Shuffle all</button>
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="nx-spot-body nx-spot-body--solo">
+            <span className="nx-hero-kicker">Nothing played yet</span>
+            <h2 className="nx-spot-title">Your music is ready.</h2>
+            <span className="nx-spot-sub">Press play and let RAAG choose - every song in your library is in the mix.</span>
+            <div className="nx-spot-actions">
+              <button type="button" className="nx-btn nx-btn--primary nx-btn--lg" disabled={tracks.length === 0} data-testid="home-shuffle" onClick={shuffleAll}><Icon name="shuffle" size={18} /> Shuffle all</button>
+              <button type="button" className="nx-btn nx-btn--lg" onClick={() => actions.go({ name: 'songs' })}>Browse songs</button>
+            </div>
+          </div>
+        )}
+      </section>
+
+      <div className="nx-quick-row" data-testid="home-quick">
+        <QuickTile testId="quick-favorites" icon="heart" title="Favorites" sub={favorites.tracks.length === 0 ? 'Heart the songs you love' : plural(favorites.tracks.length, 'song')} onOpen={() => actions.go({ name: 'favorites' })} />
+        <QuickTile testId="quick-recents" icon="clock" title="Recently played" sub={history.items.length === 0 ? 'Nothing yet' : `${plural(history.items.length, 'song')} lately`} onOpen={() => actions.go({ name: 'recents' })} />
+        <QuickTile testId="quick-albums" icon="disc" title="Albums" sub={summary === undefined ? '' : plural(summary.albumCount, 'album')} onOpen={() => actions.go({ name: 'albums' })} />
+        <QuickTile testId="quick-artists" icon="artists" title="Artists" sub={summary === undefined ? '' : plural(summary.artistCount, 'artist')} onOpen={() => actions.go({ name: 'artists' })} />
       </div>
 
       {history.items.length > 0 && (

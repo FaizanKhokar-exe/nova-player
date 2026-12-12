@@ -1,7 +1,7 @@
 import path from 'node:path';
 
 /**
- * "Open with Nova Player" (v0.11.3). Windows starts the app with the file's path as an argument (or hands it to the running
+ * "Open with RAAG Player" (v0.11.3). Windows starts the app with the file's path as an argument (or hands it to the running
  * instance as a second launch); this turns that path into "play this track":
  *  1. the file must be a supported audio file that exists;
  *  2. if the library already has it, that track plays;
@@ -96,7 +96,7 @@ export function createFileOpener(dependencies: FileOpenerDependencies): { open(r
         if (added === undefined) return 'not-found';
         return play(added) ? 'playing' : 'failed';
       } catch (error) {
-        log('[nova] could not open the file:', error);
+        log('[raag] could not open the file:', error);
         return 'failed';
       }
     },

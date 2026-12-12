@@ -1,4 +1,4 @@
-import type { ShellCommand } from '@nova/shared';
+import type { ShellCommand } from '@raag/shared';
 
 /** One entry of the tray menu, in a form independent of Electron's `Menu`. */
 export type TrayMenuItem =
@@ -67,7 +67,7 @@ export function createTrayController(dependencies: TrayControllerDependencies): 
         return true;
       } catch (error) {
         // No tray (an unsupported desktop, a missing icon) must not stop the app: the window just closes normally.
-        log('[nova] the system tray is unavailable:', error);
+        log('[raag] the system tray is unavailable:', error);
         tray = undefined;
         items = [];
         return false;
@@ -83,7 +83,7 @@ export function createTrayController(dependencies: TrayControllerDependencies): 
       try {
         current.destroy();
       } catch (error) {
-        log('[nova] could not remove the tray icon:', error);
+        log('[raag] could not remove the tray icon:', error);
       }
     },
   };

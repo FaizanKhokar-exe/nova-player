@@ -1,4 +1,4 @@
-import { SHELL_COMMANDS, type ShellCommand, type ShellCommandEvent } from '@nova/shared';
+import { SHELL_COMMANDS, type ShellCommand, type ShellCommandEvent } from '@raag/shared';
 
 export interface CommandTarget {
   isDestroyed(): boolean;
@@ -23,7 +23,7 @@ export function createCommandDispatcher(options: {
       target.send('shell:command', { command });
       return true;
     } catch (error) {
-      options.log(`[nova] could not deliver the shell command "${command}":`, error);
+      options.log(`[raag] could not deliver the shell command "${command}":`, error);
       return false;
     }
   };
@@ -41,7 +41,7 @@ export function createNotInLibraryDispatcher(options: {
       target.send('shell:command', { command: 'not-in-library', name });
       return true;
     } catch (error) {
-      options.log('[nova] could not tell the player about the file:', error);
+      options.log('[raag] could not tell the player about the file:', error);
       return false;
     }
   };
@@ -59,7 +59,7 @@ export function createTrackOpenDispatcher(options: {
       target.send('shell:command', { command: 'play-track', trackId });
       return true;
     } catch (error) {
-      options.log('[nova] could not tell the player to open the track:', error);
+      options.log('[raag] could not tell the player to open the track:', error);
       return false;
     }
   };

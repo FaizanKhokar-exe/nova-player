@@ -1,5 +1,5 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import type { IpcResult, LyricsCandidateDto, LyricsSearchResultDto, NovaBridge, SaveLyricsResultDto } from '@nova/shared';
+import type { IpcResult, LyricsCandidateDto, LyricsSearchResultDto, RaagBridge, SaveLyricsResultDto } from '@raag/shared';
 import type { PlaybackStoreApi } from '../playback/playback-store.js';
 import { alignLinesAsync, LOW_CONFIDENCE } from './align.js';
 import { calibrateTimes, snapLines } from './calibrate.js';
@@ -97,7 +97,7 @@ const UNREACHABLE = 'Could not reach the application. Try restarting RAAG Player
 const UNDO_LIMIT = 60;
 const PRE_ROLL_MS = 700;
 
-export function createStudioStore(bridge: NovaBridge, playback: PlaybackStoreApi, onSaved: () => void = () => undefined, existingLines: () => readonly TimedLine[] = () => []): StudioStoreApi {
+export function createStudioStore(bridge: RaagBridge, playback: PlaybackStoreApi, onSaved: () => void = () => undefined, existingLines: () => readonly TimedLine[] = () => []): StudioStoreApi {
   let features: VocalFeatures | undefined;
   let weights: number[] = [];
   let token = 0;

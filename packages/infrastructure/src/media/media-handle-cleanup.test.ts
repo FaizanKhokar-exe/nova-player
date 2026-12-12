@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { handleNovaMediaRequest } from './handle-media-request.js';
+import { handleRaagMediaRequest } from './handle-media-request.js';
 import { createMediaKit, mp3Fixture, type MediaKit } from './media-test-kit.js';
 import { buildTrackMediaUrl } from './media-url.js';
 import type { MediaAccess } from './media-access.js';
@@ -38,7 +38,7 @@ describe.skipIf(!hasProcFd)('no file descriptor outlives a media request', () =>
     kit.addRoot('music');
     return buildTrackMediaUrl(kit.addTrack('music/song.mp3').id);
   };
-  const serve = (request: Request, access: Pick<MediaAccess, 'resolveTrack'> = kit.access) => handleNovaMediaRequest(request, { mediaAccess: access as MediaAccess });
+  const serve = (request: Request, access: Pick<MediaAccess, 'resolveTrack'> = kit.access) => handleRaagMediaRequest(request, { mediaAccess: access as MediaAccess });
 
   it('a stream cancelled after one chunk (the user seeks away) releases its file', async () => {
     const address = url();

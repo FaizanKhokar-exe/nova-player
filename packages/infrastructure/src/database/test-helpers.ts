@@ -4,7 +4,7 @@ import path from 'node:path';
 
 /** Creates a unique temp directory for one test's database files. */
 export function makeTempDir(): string {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'nova-db-test-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'raag-db-test-'));
 }
 
 export function removeDir(dir: string): void {

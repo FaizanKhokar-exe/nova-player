@@ -76,3 +76,24 @@ describe('text on accent buttons', () => {
     expect(relativeLuminance({ r: 0, g: 0, b: 0 })).toBe(0);
   });
 });
+
+describe('tonal ramp and readable accent', () => {
+  it('tint is lighter and shade is deeper than the accent, in the same hue family', async () => {
+    const { tonalStops, rgbToHsl } = await import('./palette.js');
+    const primary = { r: 220, g: 60, b: 90 };
+    const { tint, shade } = tonalStops(primary);
+    const [h, , l] = rgbToHsl(primary);
+    expect(rgbToHsl(tint)[2]).toBeGreaterThan(l);
+    expect(rgbToHsl(shade)[2]).toBeLessThan(l);
+    expect(Math.abs(rgbToHsl(tint)[0] - h)).toBeLessThan(12);
+    expect(Math.abs(rgbToHsl(shade)[0] - h)).toBeLessThan(12);
+  });
+  it('a dim cover accent is lifted until it reads on the dark surface, a bright one is left alone', async () => {
+    const { readableOnDark, contrastRatio } = await import('./palette.js');
+    const surface = { r: 15, g: 17, b: 26 };
+    const dim = { r: 40, g: 20, b: 120 };
+    expect(contrastRatio(readableOnDark(dim), surface)).toBeGreaterThanOrEqual(4.5);
+    const bright = { r: 120, g: 200, b: 255 };
+    expect(readableOnDark(bright)).toEqual(bright);
+  });
+});

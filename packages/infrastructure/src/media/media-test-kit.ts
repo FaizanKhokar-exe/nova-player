@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Track } from '@nova/domain';
+import type { Track } from '@raag/domain';
 import { IN_MEMORY_DATABASE, openDatabase } from '../database/index.js';
 import { createNodeFileSystem } from '../filesystem/node-file-system.js';
 import { SqliteLibraryRootRepository } from '../repositories/sqlite-library-root-repository.js';
@@ -35,7 +35,7 @@ export interface MediaKit {
 }
 
 export function createMediaKit(): MediaKit {
-  const sandbox = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'nova-media-test-')));
+  const sandbox = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'raag-media-test-')));
   const database = openDatabase({ filePath: IN_MEMORY_DATABASE });
   const trackRepository = new SqliteTrackRepository(database);
   const libraryRootRepository = new SqliteLibraryRootRepository(database);

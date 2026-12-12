@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3';
-import type { NovaDatabase } from '../database/index.js';
+import type { RaagDatabase } from '../database/index.js';
 
 /**
  * The listener's favourite tracks (migration 6). Keyed by track id; takes an already-open database and
@@ -12,7 +12,7 @@ export class SqliteFavoritesRepository {
   private readonly exists: Database.Statement<[string]>;
   private readonly now: () => number;
 
-  constructor(database: NovaDatabase, options: { readonly now?: () => number } = {}) {
+  constructor(database: RaagDatabase, options: { readonly now?: () => number } = {}) {
     const db = database.connection;
     this.now = options.now ?? Date.now;
     // Favouriting a favourite keeps its ORIGINAL time: the list is "newest first", and a repeated click must not reorder it.

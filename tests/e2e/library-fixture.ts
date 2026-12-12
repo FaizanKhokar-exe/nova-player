@@ -32,7 +32,7 @@ export interface AudioSnapshot {
 }
 export const audioOf = (page: Page): Promise<AudioSnapshot> =>
   page.evaluate(() => {
-    const a = document.getElementById('nova-audio') as HTMLAudioElement;
+    const a = document.getElementById('raag-audio') as HTMLAudioElement;
     return { src: a.src, paused: a.paused, currentTime: a.currentTime };
   });
 export async function waitPlaying(page: Page): Promise<void> {
@@ -67,7 +67,7 @@ export interface Sandbox {
 }
 
 export function makeSandbox(): Sandbox {
-  const sandbox = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'nova-e2e-lib-')));
+  const sandbox = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'raag-e2e-lib-')));
   const music = path.join(sandbox, 'Music');
   for (const f of FIXTURE) writeTaggedWav(music, f.title, f.seconds, f);
   return { sandbox, music, userData: path.join(sandbox, 'userData') };

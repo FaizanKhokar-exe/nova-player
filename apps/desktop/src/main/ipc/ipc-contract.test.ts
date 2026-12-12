@@ -7,12 +7,12 @@ import type {
   IpcResponse,
   IpcResult,
   ListTracksResponse,
-  NovaBridge,
+  RaagBridge,
   ScanProgressDto,
   SearchTracksResponse,
   StartScanResponse,
   TrackDto,
-} from '@nova/shared';
+} from '@raag/shared';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
 /**
@@ -46,7 +46,7 @@ describe('IPC contract types', () => {
   });
 
   it('the bridge is invoke + subscribe, and subscribe is typed per event', () => {
-    expectTypeOf<keyof NovaBridge>().toEqualTypeOf<'invoke' | 'subscribe'>();
+    expectTypeOf<keyof RaagBridge>().toEqualTypeOf<'invoke' | 'subscribe'>();
     expectTypeOf<IpcEventContract['library:scanProgress']>().toEqualTypeOf<ScanProgressDto>();
     expectTypeOf<IpcEventContract['library:changed']>().toEqualTypeOf<{ readonly reason: 'scan' | 'watcher' | 'root-added' | 'root-removed' | 'tags-edited' }>();
     expectTypeOf<keyof IpcEventContract>().toEqualTypeOf<

@@ -9,7 +9,7 @@ import { pickFolders } from '../e2e/helpers.js';
 
 /**
  * Phase 9: the packaged app (app.asar + app.asar.unpacked + extraResources), launched exactly as a
- * user's machine would launch it - no `NOVA_*` test hooks, the real startup sync, and a real
+ * user's machine would launch it - no `RAAG_*` test hooks, the real startup sync, and a real
  * library folder added through the UI. It proves what a source-tree E2E run cannot: that the
  * asar contains everything the app needs, that better-sqlite3 loads from app.asar.unpacked, and
  * that the page URL / trusted-sender checks hold inside app.asar.
@@ -19,11 +19,11 @@ import { pickFolders } from '../e2e/helpers.js';
  */
 const here = path.dirname(fileURLToPath(import.meta.url));
 const desktopRoot = path.resolve(here, '../../apps/desktop');
-const executable = process.env.NOVA_PACKAGED_EXECUTABLE ?? path.join(desktopRoot, 'dist-installer/linux-unpacked/@novadesktop');
+const executable = process.env.RAAG_PACKAGED_EXECUTABLE ?? path.join(desktopRoot, 'dist-installer/linux-unpacked/@raagdesktop');
 
 let box: Sandbox;
 test.beforeAll(() => {
-  if (!fs.existsSync(executable)) throw new Error(`No packaged app at ${executable}. Run: pnpm --filter @nova/desktop run build:unpack`);
+  if (!fs.existsSync(executable)) throw new Error(`No packaged app at ${executable}. Run: pnpm --filter @raag/desktop run build:unpack`);
 });
 test.beforeEach(() => {
   box = makeSandbox();
@@ -34,7 +34,7 @@ test.afterEach(() => {
 
 async function launchPackaged(): Promise<{ app: ElectronApplication; window: Page }> {
   const env = Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined));
-  for (const hook of ['NOVA_STARTUP_SYNC', 'NOVA_E2E_SHELL_HOOKS', 'NOVA_E2E_FAIL_STARTUP']) delete env[hook];
+  for (const hook of ['RAAG_STARTUP_SYNC', 'RAAG_E2E_SHELL_HOOKS', 'RAAG_E2E_FAIL_STARTUP']) delete env[hook];
   const app = await electron.launch({
     env,
     executablePath: executable,
@@ -58,8 +58,8 @@ test('the packaged app is really packaged, loads from app.asar and finds its shi
       version: electronApp.getVersion(),
     }));
     expect(facts.isPackaged).toBe(true);
-    // The product name decides the user-data folder (RAAG Player keeps %APPDATA%\Nova Player on Windows, pinned in main/legacy-profile.ts); without
-    // `productName` in package.json Electron would use the scoped npm name "@nova/desktop".
+    // The product name decides the user-data folder (RAAG Player keeps %APPDATA%\RAAG Player on Windows, pinned in main/legacy-profile.ts); without
+    // `productName` in package.json Electron would use the scoped npm name "@raag/desktop".
     expect(facts.name).toBe('RAAG Player');
     expect(facts.version).toBe((JSON.parse(fs.readFileSync(path.join(desktopRoot, 'package.json'), 'utf8')) as { version: string }).version);
     expect(facts.appPath.endsWith('app.asar')).toBe(true);
@@ -86,7 +86,7 @@ test('the packaged app scans a real folder, plays a track, and keeps the library
     await alpha.hover();
     await alpha.getByRole('button', { name: 'Play Alpha' }).click();
     await waitPlaying(window);
-    expect((await audioOf(window)).src.startsWith('nova-media://track/')).toBe(true);
+    expect((await audioOf(window)).src.startsWith('raag-media://track/')).toBe(true);
     await expect(window.getByTestId('player-title')).toHaveText('Alpha');
   } finally {
     await app.close();
@@ -96,7 +96,7 @@ test('the packaged app scans a real folder, plays a track, and keeps the library
   ({ app, window } = await launchPackaged());
   try {
     await expect(count(window, 'tracks')).toHaveText(String(FIXTURE.length), { timeout: 30_000 });
-    const db = path.join(box.userData, 'nova-player.db');
+    const db = path.join(box.userData, 'raag-player.db');
     expect(fs.existsSync(db) || fs.readdirSync(box.userData).some((n) => n.endsWith('.db')), 'a database file in the user-data folder').toBe(true);
   } finally {
     await app.close();

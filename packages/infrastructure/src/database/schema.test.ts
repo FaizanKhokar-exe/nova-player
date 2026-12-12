@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { IN_MEMORY_DATABASE, openDatabase, type NovaDatabase } from './open-database.js';
+import { IN_MEMORY_DATABASE, openDatabase, type RaagDatabase } from './open-database.js';
 
-let db: NovaDatabase;
+let db: RaagDatabase;
 beforeEach(() => {
   db = openDatabase({ filePath: IN_MEMORY_DATABASE });
 });

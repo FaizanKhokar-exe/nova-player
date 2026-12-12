@@ -3,7 +3,7 @@ import { DEFAULT_PREFS, createPrefsStore, snapSpeed } from './prefs-store.js';
 
 const memory = (initial?: string) => {
   const data = new Map<string, string>();
-  if (initial !== undefined) data.set('nova.prefs.v1', initial);
+  if (initial !== undefined) data.set('raag.prefs.v1', initial);
   return { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), data };
 };
 
@@ -99,5 +99,49 @@ describe('prefs store', () => {
     expect(store.getState().beatOffsetMs).toBe(-150);
     store.getState().setBeatOffsetMs(Number.NaN);
     expect(store.getState().beatOffsetMs).toBe(0);
+  });
+});
+
+describe('settings saved before v0.25.0 (under the old key) still load', () => {
+  it('reads nova.prefs.v1 when raag.prefs.v1 is empty', () => {
+    const data = new Map<string, string>([['nova.prefs.v1', JSON.stringify({ visualizer: 'wave' })]]);
+    const store = createPrefsStore({ getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v) });
+    expect(store.getState().visualizer).toBe('wave');
+  });
+});
+
+describe('saved equaliser presets and 8D settings', () => {
+  const memory = () => {
+    const data = new Map<string, string>();
+    return { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
+  };
+  it('saves the current sliders under a name, replaces a same-named one, deletes, and caps the list', () => {
+    const store = createPrefsStore(memory());
+    store.getState().setEqBand(0, 5);
+    expect(store.getState().saveEqPreset('  ')).toBe(false);
+    expect(store.getState().saveEqPreset('Car')).toBe(true);
+    store.getState().setEqBand(0, 7);
+    expect(store.getState().saveEqPreset('car')).toBe(true);
+    expect(store.getState().eqCustom).toHaveLength(1);
+    expect(store.getState().eqCustom[0]?.gains[0]).toBe(7);
+    store.getState().deleteEqPreset(store.getState().eqCustom[0]?.id ?? '');
+    expect(store.getState().eqCustom).toHaveLength(0);
+    for (let i = 0; i < 14; i += 1) store.getState().saveEqPreset(`P${i}`);
+    expect(store.getState().eqCustom).toHaveLength(12);
+  });
+  it('saved presets and 8D settings survive a restart, and junk in storage is ignored', () => {
+    const storage = memory();
+    const first = createPrefsStore(storage);
+    first.getState().setEqBand(2, 4);
+    first.getState().saveEqPreset('Night');
+    first.getState().setSpatial({ enabled: true, secondsPerTurn: 9, direction: 'counter' });
+    const second = createPrefsStore(storage);
+    expect(second.getState().eqCustom[0]?.name).toBe('Night');
+    expect(second.getState().spatial).toMatchObject({ enabled: true, secondsPerTurn: 9, direction: 'counter' });
+    storage.setItem('raag.prefs.v1', JSON.stringify({ eqCustom: [{ id: 'x y', name: 'bad', gains: [1] }, 5], spatial: { secondsPerTurn: 'fast', width: 9 } }));
+    const third = createPrefsStore(storage);
+    expect(third.getState().eqCustom).toEqual([]);
+    expect(third.getState().spatial.width).toBe(1);
+    expect(third.getState().spatial.secondsPerTurn).toBe(12);
   });
 });

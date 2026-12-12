@@ -1,11 +1,11 @@
-import { EMPTY_QUEUE, createTrackId, type QueueState, type TrackId } from '@nova/domain';
+import { EMPTY_QUEUE, createTrackId, type QueueState, type TrackId } from '@raag/domain';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { IN_MEMORY_DATABASE, MIGRATIONS, openDatabase, type NovaDatabase } from '../database/index.js';
+import { IN_MEMORY_DATABASE, MIGRATIONS, openDatabase, type RaagDatabase } from '../database/index.js';
 import { makeTempDir, removeDir } from '../database/test-helpers.js';
 import { PlaybackSessionCorruptError, SqlitePlaybackSessionRepository } from './sqlite-playback-session-repository.js';
 import path from 'node:path';
 
-let db: NovaDatabase;
+let db: RaagDatabase;
 let repo: SqlitePlaybackSessionRepository;
 let clock = 1000;
 beforeEach(() => {

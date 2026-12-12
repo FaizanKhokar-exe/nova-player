@@ -61,7 +61,7 @@ export function createShutdownCoordinator(options: ShutdownCoordinatorOptions): 
         ]);
       } catch (error) {
         // A cleanup that failed or hung must never trap the user in an app that cannot quit.
-        log('[nova] error while shutting down:', error);
+        log('[raag] error while shutting down:', error);
       } finally {
         if (timer !== undefined) clearTimeout(timer);
         finished = true;
@@ -138,20 +138,20 @@ export function createFatalErrorHandler(options: FatalErrorHandlerOptions): Fata
     },
     async handle(kind, error) {
       if (handling) {
-        safeLog(`[nova] another fatal error (${kind}) while already shutting down:`, error);
+        safeLog(`[raag] another fatal error (${kind}) while already shutting down:`, error);
         return;
       }
       handling = true;
-      safeLog(`[nova] FATAL (${kind}):`, error);
+      safeLog(`[raag] FATAL (${kind}):`, error);
       try {
         await shutdown(); // close the library first, so the database is never left mid-write behind an open dialog
       } catch (shutdownError) {
-        safeLog('[nova] the library could not be closed cleanly after a fatal error:', shutdownError);
+        safeLog('[raag] the library could not be closed cleanly after a fatal error:', shutdownError);
       }
       try {
         showError('RAAG Player', `${HEADLINES[kind]}\n\n${messageOf(error)}\n\nYour music files are untouched. Start RAAG Player again to continue.`);
       } catch (dialogError) {
-        safeLog('[nova] could not show the error dialog:', dialogError);
+        safeLog('[raag] could not show the error dialog:', dialogError);
       }
       exit(1);
     },

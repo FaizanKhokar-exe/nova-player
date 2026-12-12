@@ -1,5 +1,5 @@
-import { isSortDirection, isTrackSortField } from '@nova/domain';
-import type { RemoveRootRequest, StartScanRequest, TrackSortDto } from '@nova/shared';
+import { isSortDirection, isTrackSortField } from '@raag/domain';
+import type { RemoveRootRequest, StartScanRequest, TrackSortDto } from '@raag/shared';
 
 /** The renderer is untrusted: TypeScript types are erased at runtime, so every
  *  request is checked here, at the trust boundary, before it reaches the

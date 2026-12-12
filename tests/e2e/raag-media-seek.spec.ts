@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { launchApp } from './helpers.js';
 
-interface NovaMediaResponseRecord {
+interface RaagMediaResponseRecord {
   url: string;
   status: number;
   requestRange: string | null;
@@ -18,12 +18,12 @@ interface NovaMediaResponseRecord {
  * it does slice the response body - so every request "succeeded" but the
  * browser never learned the resource was actually range-seekable. The
  * protocol handler now constructs these HTTP semantics by hand (see
- * nova-media-protocol.ts). This test exercises the REAL renderer/audio
+ * raag-media-protocol.ts). This test exercises the REAL renderer/audio
  * pipeline end to end - a real <audio> element, real network responses
  * inspected via Playwright's page.on('response'), real seeking, and a real
  * attempt at continued playback - not a Node-side call into the handler
  * function (that logic is covered separately and more exhaustively by
- * nova-media-protocol.test.ts's unit/integration tests).
+ * raag-media-protocol.test.ts's unit/integration tests).
  *
  * One honest scope note: this container has no real audio output hardware.
  * Chromium is given a dummy/null audio sink. `audio.play()` and subsequent
@@ -32,14 +32,14 @@ interface NovaMediaResponseRecord {
  * from advancing, that would show up as a real, reported test failure here,
  * not something silently skipped.
  */
-test('nova-media:// serves real 206 range responses and supports seeking + continued playback', async () => {
+test('raag-media:// serves real 206 range responses and supports seeking + continued playback', async () => {
   const { app, window } = await launchApp();
 
-  const novaMediaResponses: NovaMediaResponseRecord[] = [];
+  const raagMediaResponses: RaagMediaResponseRecord[] = [];
   window.on('response', (response) => {
-    if (response.url().startsWith('nova-media://')) {
+    if (response.url().startsWith('raag-media://')) {
       const req = response.request();
-      novaMediaResponses.push({
+      raagMediaResponses.push({
         url: response.url(),
         status: response.status(),
         requestRange: req.headers()['range'] ?? null,
@@ -51,7 +51,7 @@ test('nova-media:// serves real 206 range responses and supports seeking + conti
   });
 
   const { url: mediaUrl, absolutePath } = await window.evaluate(() =>
-    window.nova.invoke('diagnostics:getSeekSpikeMediaUrl', undefined),
+    window.raag.invoke('diagnostics:getSeekSpikeMediaUrl', undefined),
   );
   expect(absolutePath.endsWith('seek-spike.mp3')).toBe(true);
 
@@ -70,7 +70,7 @@ test('nova-media:// serves real 206 range responses and supports seeking + conti
         { once: true },
       );
       document.body.appendChild(audio);
-      (window as unknown as { __novaSpikeAudio: HTMLAudioElement }).__novaSpikeAudio = audio;
+      (window as unknown as { __raagSpikeAudio: HTMLAudioElement }).__raagSpikeAudio = audio;
     });
   }, mediaUrl);
 
@@ -80,7 +80,7 @@ test('nova-media:// serves real 206 range responses and supports seeking + conti
   expect(duration).toBeLessThan(70);
 
   await window.waitForTimeout(200);
-  const responsesAfterLoad = [...novaMediaResponses];
+  const responsesAfterLoad = [...raagMediaResponses];
   expect(responsesAfterLoad.length).toBeGreaterThan(0);
 
   // The real fix under test: the initial load's response(s) must actually
@@ -96,7 +96,7 @@ test('nova-media:// serves real 206 range responses and supports seeking + conti
   const seekTarget = duration - 5;
   await window.evaluate(async (target) => {
     return new Promise<void>((resolve, reject) => {
-      const audio = (window as unknown as { __novaSpikeAudio: HTMLAudioElement }).__novaSpikeAudio;
+      const audio = (window as unknown as { __raagSpikeAudio: HTMLAudioElement }).__raagSpikeAudio;
       audio.addEventListener('seeked', () => resolve(), { once: true });
       audio.addEventListener('error', () => reject(new Error('seek failed')), { once: true });
       audio.currentTime = target;
@@ -105,9 +105,9 @@ test('nova-media:// serves real 206 range responses and supports seeking + conti
 
   await window.waitForTimeout(500);
 
-  expect(novaMediaResponses.length).toBeGreaterThan(responsesAfterLoad.length);
+  expect(raagMediaResponses.length).toBeGreaterThan(responsesAfterLoad.length);
 
-  const newResponsesAfterSeek = novaMediaResponses.slice(responsesAfterLoad.length);
+  const newResponsesAfterSeek = raagMediaResponses.slice(responsesAfterLoad.length);
   const seekRangedResponses = newResponsesAfterSeek.filter((r) => r.requestRange !== null);
   const seekPartialContentResponses = newResponsesAfterSeek.filter((r) => r.status === 206);
 
@@ -126,7 +126,7 @@ test('nova-media:// serves real 206 range responses and supports seeking + conti
 
   // --- Verify playback actually continues after seeking ---
   const playbackResult = await window.evaluate(async () => {
-    const audio = (window as unknown as { __novaSpikeAudio: HTMLAudioElement }).__novaSpikeAudio;
+    const audio = (window as unknown as { __raagSpikeAudio: HTMLAudioElement }).__raagSpikeAudio;
     const timeBeforePlay = audio.currentTime;
     try {
       await audio.play();
@@ -143,8 +143,8 @@ test('nova-media:// serves real 206 range responses and supports seeking + conti
     };
   });
 
-  console.log('[nova-media spike] playback result:', JSON.stringify(playbackResult, null, 2));
-  console.log('[nova-media spike] all responses:', JSON.stringify(novaMediaResponses, null, 2));
+  console.log('[raag-media spike] playback result:', JSON.stringify(playbackResult, null, 2));
+  console.log('[raag-media spike] all responses:', JSON.stringify(raagMediaResponses, null, 2));
 
   expect(playbackResult.playCallSucceeded).toBe(true);
   expect(playbackResult.paused).toBe(false);

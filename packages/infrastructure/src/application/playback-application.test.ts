@@ -1,6 +1,6 @@
-import { EMPTY_QUEUE, PREVIOUS_RESTART_THRESHOLD_MS, createTrackId, fisherYatesShuffle, selectGroup, sortTracks, type PersistedPlaybackSession, type PlaybackSessionRepository, type RandomSource, type Track, type TrackId } from '@nova/domain';
+import { EMPTY_QUEUE, PREVIOUS_RESTART_THRESHOLD_MS, createTrackId, fisherYatesShuffle, selectGroup, sortTracks, type PersistedPlaybackSession, type PlaybackSessionRepository, type RandomSource, type Track, type TrackId } from '@raag/domain';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { IN_MEMORY_DATABASE, openDatabase, type NovaDatabase } from '../database/index.js';
+import { IN_MEMORY_DATABASE, openDatabase, type RaagDatabase } from '../database/index.js';
 import type { MediaDenial } from '../media/media-access.js';
 import { SqlitePlaybackSessionRepository } from '../repositories/sqlite-playback-session-repository.js';
 import { makeTrack } from '../repositories/test-tracks.js';
@@ -123,7 +123,7 @@ describe('playTrack', () => {
   it('hands the renderer an opaque media URL built from the id alone', () => {
     const k = kit();
     const state = k.app.playTrack({ trackId: k.tracks[0]!.id }).state;
-    expect(state.current?.mediaUrl).toBe(`nova-media://track/${k.tracks[0]!.id}`);
+    expect(state.current?.mediaUrl).toBe(`raag-media://track/${k.tracks[0]!.id}`);
   });
 
   it('queues a SEARCH result list when played from search (the list the user sees)', () => {
@@ -507,7 +507,7 @@ describe('persistence: restoring a session at startup', () => {
 
   it('works end-to-end over the real SQLite repository', () => {
     const k = kit(4);
-    const db: NovaDatabase = openDatabase({ filePath: IN_MEMORY_DATABASE });
+    const db: RaagDatabase = openDatabase({ filePath: IN_MEMORY_DATABASE });
     try {
       const real = new SqlitePlaybackSessionRepository(db);
       const make = () =>
@@ -621,12 +621,12 @@ describe('media address versioning (a retry after a failure must be a fresh requ
   it('starts unversioned, and diagnosing a failure bumps the version in the current track\'s address', async () => {
     const k = kit();
     k.app.playTrack({ trackId: k.tracks[0]!.id });
-    expect(k.app.getState().current?.mediaUrl).toBe(`nova-media://track/${k.tracks[0]!.id}`);
+    expect(k.app.getState().current?.mediaUrl).toBe(`raag-media://track/${k.tracks[0]!.id}`);
     k.denials.set(k.tracks[0]!.id, 'root-unavailable');
     await k.app.diagnoseSource(k.tracks[0]!.id);
-    expect(k.app.getState().current?.mediaUrl).toBe(`nova-media://track/${k.tracks[0]!.id}?v=1`);
+    expect(k.app.getState().current?.mediaUrl).toBe(`raag-media://track/${k.tracks[0]!.id}?v=1`);
     await k.app.diagnoseSource(k.tracks[0]!.id);
-    expect(k.app.getState().current?.mediaUrl).toBe(`nova-media://track/${k.tracks[0]!.id}?v=2`);
+    expect(k.app.getState().current?.mediaUrl).toBe(`raag-media://track/${k.tracks[0]!.id}?v=2`);
   });
 
   it('bumps even when main can open the file (a decoder failure is retried fresh too) and never changes the revision', async () => {
@@ -677,7 +677,7 @@ function albumKit() {
   return { k, a1, a2, a3, b1, b2, keyOf };
 }
 
-import { groupTracks } from '@nova/domain';
+import { groupTracks } from '@raag/domain';
 function selectKey(k: Kit, kind: 'album' | 'artist' | 'genre', name: string): string | undefined {
   return groupTracks([...k.library.values()], kind).find((g) => g.name === name)?.key;
 }

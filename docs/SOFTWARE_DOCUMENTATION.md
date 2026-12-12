@@ -1,6 +1,6 @@
-# RAAG Player 2 — Software Documentation
+# RAAG Player — Software Documentation
 
-Version 0.24.0 · for the owner / future contributors · written so we can sit down and decide **what to build next**.
+Version 0.26.0 · for the owner / future contributors · written so we can sit down and decide **what to build next**.
 
 > Honesty box: the app has been built and tested on **Linux (automated tests, a virtual display, synthetic audio)**. It has **not been run on a real Windows machine by a person**, the installer is **unsigned**, and **timing/beat quality on real music has never been measured** — only on synthetic signals. Sections marked ⚠ say where that matters.
 
@@ -61,9 +61,9 @@ Rules enforced by tests (so they cannot rot):
 One shared animation loop; beat analyzer turns FFT bins into `bass/mid/treble/level/beat/pulse`. Beat rule (v0.15): auto-gain (quiet tracks lifted up to ≈+18 dB, loud ones untouched) + bass kick + mid snare + **spectral flux** (broadband jumps, so bass-less phone-speaker mixes still pulse).
 
 ### Data
-- SQLite `library/nova.db` in `%APPDATA%\Nova Player` (kept from before the RAAG rename) (8 migrations: tracks, roots, scan state, playback session, collections, attached lyrics, custom media, track edits).
+- SQLite `library/raag.db` in `%APPDATA%\RAAG Player` (kept from before the RAAG rename) (8 migrations: tracks, roots, scan state, playback session, collections, attached lyrics, custom media, track edits).
 - `shell-state.json` window bounds.
-- Preferences in the window's localStorage `nova.prefs.v1`; theme `nova.theme.v1`.
+- Preferences in the window's localStorage `raag.prefs.v1`; theme `raag.theme.v1`.
 - Lyrics: sidecar `<song>.lrc` (user-visible), or inside the DB when the folder is not writable.
 
 ### IPC (≈60 channels, grouped)
@@ -94,7 +94,7 @@ Space play/pause · N/P next/previous · M mute · S shuffle · R repeat · H fa
 
 - Dev stack: Electron 44, React 19, TypeScript 6 (strict), electron-vite, Vitest, Playwright, electron-builder (NSIS), pnpm workspace.
 - Checks: `pnpm exec tsc -b`, eslint, vitest per package, Playwright e2e (needs a rebuild of the renderer first, runs under `xvfb-run`).
-- Windows installer: copy the project into the GitHub repo → Actions → **Windows installer** → artifact `Nova-Player-Setup` (unsigned; see RELEASING.md).
+- Windows installer: copy the project into the GitHub repo → Actions → **Windows installer** → artifact `RAAG-Player-Setup` (unsigned; see RELEASING.md).
 
 ## 8. Privacy
 
@@ -127,11 +127,14 @@ Local only. Network: (1) lyrics search to `lrclib.net` (host-pinned, HTTPS, no r
 
 ## 11. Version history (short)
 
+0.26.0 Equalizer + 8D: live frequency-response curve, 7 more presets, your own saved presets (up to 12), headroom note; 8D audio (HRTF panner orbiting the head, speed/width/room/direction, realtime, no file touched) in Settings > Playback and the player-bar popover tab.
+0.25.0 Rename + redesign: everything inside is RAAG now (`@raag/*`, `raag-media`, `raag.db`, `raag.*` keys, `RAAG Player.exe`, profile folder `RAAG Player`); an old `Nova Player` profile is copied once (nothing deleted) and `nova.db` renamed; app id `com.novaplayer.desktop` kept so updates replace the old install. New Home (spotlight, quick tiles), Songs banner, tonal dynamic theming (`--accent-tint/-shade/-text`), sidebar footer back to its original look.
+
 0.24.0 Fixes: gradient-dot on buttons, Open-with for a song outside the library shows a how-to message (no folder added), lyrics follow a live clock and the seek thumb while dragging + drift between lines + closing fade, Now Playing top bar reacts to the mouse only, spectrum Ring removed (Bars/Wave) and redraws at once on a style change while paused, queue polish, sidebar fits short windows, Recently played refreshes in real time.
 
 0.23.0 Polish: beat particles stay spread (home columns + leash, middle never empty), Now Playing top bar hides when idle and returns on hovering the top edge, no native × in search, cover is not beat-driven, no spectrum flash switching to Visualizer, lyrics letter case works on any source case (`app/lyrics-case.ts`), Lyric Studio rewrites the SAME `.lrc` (no `.bak`/second file), opening a song from the system retries until the player plays it.
 
-0.22.0 RAAG rebrand: new name, emblem, wordmark, icons, installer sidebar, About page, once-per-version intro animation (`brand/`, `packages/ui/src/brand/`, `@nova/shared` `brand.ts`); the profile folder `%APPDATA%\\Nova Player`, app id, `nova.db`, storage keys and the update channel are deliberately unchanged (`main/legacy-profile.ts`). Also: one-click Check & download, differential-size-only display, What's new, lazy Settings / Lyric Studio, sideways-scroll fix.
+0.22.0 RAAG rebrand: new name, emblem, wordmark, icons, installer sidebar, About page, once-per-version intro animation (`brand/`, `packages/ui/src/brand/`, `@raag/shared` `brand.ts`); the profile folder `%APPDATA%\\RAAG Player`, app id, `raag.db`, storage keys and the update channel are deliberately unchanged (`main/legacy-profile.ts`). Also: one-click Check & download, differential-size-only display, What's new, lazy Settings / Lyric Studio, sideways-scroll fix.
 
 0.21.1 Lyrics Mode particles are the only beat-reactive visual: `visuals/LyricsParticles.tsx` (canvas, sprite-stamped glow, shake + flare on beat), `floaters.ts` (model), `colour-ease.ts`, `artwork-colours.ts`; prefs `lyricsParticles`, `lyricsParticleIntensity`, `lyricsBeatStrength`, `lyricsParticleDensity`, `lyricsGlowStrength` (old `lyricsBackdrop`, `beatIntensity`, `nowPlayingVisual` removed; "Still" backdrop migrates to particles off). The beat map is analysed only while Lyrics Mode is open with particles on.
 

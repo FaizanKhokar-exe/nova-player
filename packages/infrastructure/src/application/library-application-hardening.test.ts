@@ -26,8 +26,8 @@ let services: LibraryServices;
 let app: LibraryApplication | undefined;
 
 beforeEach(() => {
-  dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'nova-app-hardening-')));
-  services = createLibraryServices({ databasePath: path.join(dir, 'data', 'nova.db') });
+  dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'raag-app-hardening-')));
+  services = createLibraryServices({ databasePath: path.join(dir, 'data', 'raag.db') });
 });
 afterEach(async () => {
   await app?.dispose();

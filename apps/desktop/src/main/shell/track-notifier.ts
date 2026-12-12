@@ -1,4 +1,4 @@
-import type { PlaybackApplicationEvent } from '@nova/infrastructure';
+import type { PlaybackApplicationEvent } from '@raag/infrastructure';
 
 export interface NotificationContent {
   readonly title: string;
@@ -80,7 +80,7 @@ export function createTrackNotifier(options: {
     try {
       if (!shouldNotify() || !port.isSupported()) return;
     } catch (error) {
-      log('[nova] could not decide whether to show a track notification:', error);
+      log('[raag] could not decide whether to show a track notification:', error);
       return;
     }
     const content = describeTrack(track);
@@ -90,7 +90,7 @@ export function createTrackNotifier(options: {
       remember({ content, outcome: 'shown' });
     } catch (error) {
       remember({ content, outcome: 'failed' });
-      log('[nova] the track notification could not be shown:', error);
+      log('[raag] the track notification could not be shown:', error);
     }
   }
 

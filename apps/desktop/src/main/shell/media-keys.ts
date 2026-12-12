@@ -1,4 +1,4 @@
-import type { ShellCommand } from '@nova/shared';
+import type { ShellCommand } from '@raag/shared';
 
 /** The OS media keys Electron can register as global shortcuts, and the player command each one is. */
 export const MEDIA_KEY_BINDINGS = [
@@ -46,11 +46,11 @@ export function createMediaKeys(options: {
           if (globalShortcut.register(accelerator, () => dispatch(command))) registered.push(accelerator);
           else {
             failed.push(accelerator);
-            log(`[nova] media key ${accelerator} is unavailable (another application may own it):`, undefined);
+            log(`[raag] media key ${accelerator} is unavailable (another application may own it):`, undefined);
           }
         } catch (error) {
           failed.push(accelerator);
-          log(`[nova] media key ${accelerator} could not be registered:`, error);
+          log(`[raag] media key ${accelerator} could not be registered:`, error);
         }
       }
       owned = registered;
@@ -64,7 +64,7 @@ export function createMediaKeys(options: {
         try {
           globalShortcut.unregister(accelerator);
         } catch (error) {
-          log(`[nova] could not release media key ${accelerator}:`, error);
+          log(`[raag] could not release media key ${accelerator}:`, error);
         }
       }
     },

@@ -1,5 +1,5 @@
-import type { LibraryApplication, LibraryApplicationEvent } from '@nova/infrastructure';
-import type { IpcEventChannel, IpcEventPayload, IpcResponse, IpcResult, LibraryIpcContract } from '@nova/shared';
+import type { LibraryApplication, LibraryApplicationEvent } from '@raag/infrastructure';
+import type { IpcEventChannel, IpcEventPayload, IpcResponse, IpcResult, LibraryIpcContract } from '@raag/shared';
 import {
   toRootDto,
   toScanProgressDto,

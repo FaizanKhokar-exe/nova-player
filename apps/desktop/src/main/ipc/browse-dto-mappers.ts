@@ -1,6 +1,6 @@
-import type { LibraryGroup } from '@nova/domain';
-import type { LibrarySummary, QueueView } from '@nova/infrastructure';
-import type { GroupDto, LibrarySummaryDto, QueueDto } from '@nova/shared';
+import type { LibraryGroup } from '@raag/domain';
+import type { LibrarySummary, QueueView } from '@raag/infrastructure';
+import type { GroupDto, LibrarySummaryDto, QueueDto } from '@raag/shared';
 import { toTrackDto } from './dto-mappers.js';
 
 /** The browse/queue side of the renderer boundary: field by field, absent keys instead of undefined, no paths. */

@@ -1,12 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { handleNovaMediaRequest, type NovaMediaRequestInfo } from './handle-media-request.js';
-import { buildNovaMediaUrl, buildTrackMediaUrl } from './media-url.js';
+import { handleRaagMediaRequest, type RaagMediaRequestInfo } from './handle-media-request.js';
+import { buildRaagMediaUrl, buildTrackMediaUrl } from './media-url.js';
 import { createMediaKit, fixturesDir, flacFixture, mp3Fixture, type MediaKit } from './media-test-kit.js';
 
 let kit: MediaKit;
-let events: NovaMediaRequestInfo[];
+let events: RaagMediaRequestInfo[];
 beforeEach(() => {
   kit = createMediaKit();
   events = [];
@@ -16,7 +16,7 @@ afterEach(() => kit.close());
 const mp3Bytes = fs.readFileSync(mp3Fixture);
 const mp3Size = mp3Bytes.length;
 
-const options = () => ({ mediaAccess: kit.access, onRequest: (info: NovaMediaRequestInfo) => void events.push(info) });
+const options = () => ({ mediaAccess: kit.access, onRequest: (info: RaagMediaRequestInfo) => void events.push(info) });
 const bytes = async (response: Response): Promise<Buffer> => Buffer.from(await response.arrayBuffer());
 
 function setup() {
@@ -26,7 +26,7 @@ function setup() {
 }
 
 function get(url: string, headers: Record<string, string> = {}, method = 'GET'): Promise<Response> {
-  return handleNovaMediaRequest(new Request(url, { method, headers }), options());
+  return handleRaagMediaRequest(new Request(url, { method, headers }), options());
 }
 
 describe('serving a library track', () => {
@@ -233,7 +233,7 @@ describe('methods', () => {
 
   it.each(['POST', 'PUT', 'DELETE', 'PATCH'])('refuses %s with 405 and an Allow header, before touching anything', async (method) => {
     const { url } = setup();
-    const response = await handleNovaMediaRequest(new Request(url, { method, body: method === 'DELETE' ? null : 'x' }), options());
+    const response = await handleRaagMediaRequest(new Request(url, { method, body: method === 'DELETE' ? null : 'x' }), options());
     expect(response.status).toBe(405);
     expect(response.headers.get('allow')).toBe('GET, HEAD');
     expect(events[0]).toMatchObject({ allowed: false, responseStatus: 405 });
@@ -242,12 +242,12 @@ describe('methods', () => {
 
 describe('refusing what must not be served', () => {
   it.each([
-    ['an unknown track id', () => `nova-media://track/${crypto.randomUUID()}`, 404],
-    ['a malformed id', () => 'nova-media://track/not-a-uuid', 400],
-    ['an id with a traversal tail', () => `nova-media://track/${crypto.randomUUID()}/../../etc/passwd`, 400],
-    ['an unknown host', () => `nova-media://elsewhere/${crypto.randomUUID()}`, 400],
-    ['a query string', () => `nova-media://track/${crypto.randomUUID()}?x=1`, 400],
-    ['a port', () => `nova-media://track:99/${crypto.randomUUID()}`, 400],
+    ['an unknown track id', () => `raag-media://track/${crypto.randomUUID()}`, 404],
+    ['a malformed id', () => 'raag-media://track/not-a-uuid', 400],
+    ['an id with a traversal tail', () => `raag-media://track/${crypto.randomUUID()}/../../etc/passwd`, 400],
+    ['an unknown host', () => `raag-media://elsewhere/${crypto.randomUUID()}`, 400],
+    ['a query string', () => `raag-media://track/${crypto.randomUUID()}?x=1`, 400],
+    ['a port', () => `raag-media://track:99/${crypto.randomUUID()}`, 400],
   ])('%s -> $2', async (_name, url, status) => {
     setup();
     const response = await get(url());
@@ -257,8 +257,8 @@ describe('refusing what must not be served', () => {
   });
 
   it.each([
-    ['an unknown track', () => `nova-media://track/${crypto.randomUUID()}`],
-    ['a malformed URL', () => 'nova-media://track/nope'],
+    ['an unknown track', () => `raag-media://track/${crypto.randomUUID()}`],
+    ['a malformed URL', () => 'raag-media://track/nope'],
     ['an unavailable folder', () => 'unavailable'],
   ])('a refusal is never cacheable (%s): a drive plugged back in must be seen at once', async (_name, url) => {
     const { track } = setup();
@@ -275,7 +275,7 @@ describe('refusing what must not be served', () => {
 
   it('a 405 and a vanished file are not cacheable either', async () => {
     const { track, url } = setup();
-    const post = await handleNovaMediaRequest(new Request(url, { method: 'POST', body: 'x' }), options());
+    const post = await handleRaagMediaRequest(new Request(url, { method: 'POST', body: 'x' }), options());
     expect(post.headers.get('cache-control')).toBe('no-store');
     fs.rmSync(track.sourcePath);
     // the file is gone but the record is not: access resolves "missing" before any open
@@ -290,7 +290,7 @@ describe('refusing what must not be served', () => {
     kit.libraryRootRepository.delete(root.id);
     const response = await get(url);
     expect(response.status).toBe(403);
-    expect(response.headers.get('x-nova-media-denial')).toBe('root-not-registered');
+    expect(response.headers.get('x-raag-media-denial')).toBe('root-not-registered');
   });
 
   it('answers 503 for a track whose root is unavailable, and recovers when it returns', async () => {
@@ -300,7 +300,7 @@ describe('refusing what must not be served', () => {
     fs.renameSync(root.path, `${root.path}-gone`);
     const down = await get(url);
     expect(down.status).toBe(503);
-    expect(down.headers.get('x-nova-media-denial')).toBe('root-unavailable');
+    expect(down.headers.get('x-raag-media-denial')).toBe('root-unavailable');
     fs.renameSync(`${root.path}-gone`, root.path);
     const up = await get(url);
     expect(up.status).toBe(200);
@@ -312,7 +312,7 @@ describe('refusing what must not be served', () => {
     fs.rmSync(track.sourcePath);
     const response = await get(url);
     expect(response.status).toBe(404);
-    expect(response.headers.get('x-nova-media-denial')).toBe('file-missing');
+    expect(response.headers.get('x-raag-media-denial')).toBe('file-missing');
   });
 
   it('answers 403 for a symlink that escapes the library, and never returns its bytes', async () => {
@@ -325,7 +325,7 @@ describe('refusing what must not be served', () => {
 
     const response = await get(buildTrackMediaUrl(track.id), { Range: 'bytes=0-5' });
     expect(response.status).toBe(403);
-    expect(response.headers.get('x-nova-media-denial')).toBe('outside-root');
+    expect(response.headers.get('x-raag-media-denial')).toBe('outside-root');
     expect(await response.text()).not.toContain('TOP-SECRET');
   });
 
@@ -338,7 +338,7 @@ describe('refusing what must not be served', () => {
 
   it('serves no track at all when no access policy is configured (fails closed)', async () => {
     const { url } = setup();
-    const response = await handleNovaMediaRequest(new Request(url), {});
+    const response = await handleRaagMediaRequest(new Request(url), {});
     expect(response.status).toBe(403);
   });
 
@@ -354,9 +354,9 @@ describe('refusing what must not be served', () => {
   });
 });
 
-describe('the Phase 0 spike URL shape (nova-media://local/<path>)', () => {
+describe('the Phase 0 spike URL shape (raag-media://local/<path>)', () => {
   const spike = (allowedRoots: readonly string[], file: string, headers: Record<string, string> = {}) =>
-    handleNovaMediaRequest(new Request(buildNovaMediaUrl(file), { headers }), { allowedRoots, onRequest: (info) => void events.push(info) });
+    handleRaagMediaRequest(new Request(buildRaagMediaUrl(file), { headers }), { allowedRoots, onRequest: (info) => void events.push(info) });
 
   it('serves a file inside an explicitly allowed root, with ranges', async () => {
     const response = await spike([fixturesDir], mp3Fixture, { Range: 'bytes=0-9' });
@@ -367,7 +367,7 @@ describe('the Phase 0 spike URL shape (nova-media://local/<path>)', () => {
 
   it('serves NOTHING when no root is configured (a packaged app)', async () => {
     expect((await spike([], mp3Fixture)).status).toBe(403);
-    expect((await handleNovaMediaRequest(new Request(buildNovaMediaUrl(mp3Fixture)), {})).status).toBe(403);
+    expect((await handleRaagMediaRequest(new Request(buildRaagMediaUrl(mp3Fixture)), {})).status).toBe(403);
   });
 
   it('refuses a path outside the allowed roots, including sibling-prefix and ".." escapes', async () => {
@@ -411,17 +411,17 @@ describe('Phase 11: CORS for the audio analyser', () => {
 
   it('refusals carry them too, so a failed load is reported as a media error rather than an opaque CORS failure', async () => {
     kit.addRoot('music');
-    const missing = await get(`nova-media://track/${crypto.randomUUID()}`);
+    const missing = await get(`raag-media://track/${crypto.randomUUID()}`);
     expect(missing.status).toBe(404);
     cors(missing);
-    const post = await handleNovaMediaRequest(new Request(buildNovaMediaUrl(mp3Fixture), { method: 'POST', body: 'x' }), options());
+    const post = await handleRaagMediaRequest(new Request(buildRaagMediaUrl(mp3Fixture), { method: 'POST', body: 'x' }), options());
     expect(post.status).toBe(405);
     cors(post);
   });
 
   it('answers a preflight with 204 and the allowed method/header, without resolving any track', async () => {
     kit.addRoot('music');
-    const response = await get(`nova-media://track/${crypto.randomUUID()}`, { 'Access-Control-Request-Method': 'GET', 'Access-Control-Request-Headers': 'range' }, 'OPTIONS');
+    const response = await get(`raag-media://track/${crypto.randomUUID()}`, { 'Access-Control-Request-Method': 'GET', 'Access-Control-Request-Headers': 'range' }, 'OPTIONS');
     expect(response.status).toBe(204);
     cors(response);
     expect(response.headers.get('access-control-allow-methods')).toBe('GET, HEAD, OPTIONS');
@@ -430,7 +430,7 @@ describe('Phase 11: CORS for the audio analyser', () => {
   });
 
   it('does not change what is served: an unregistered path is still refused', async () => {
-    const response = await get(buildNovaMediaUrl(mp3Fixture)); // no allowedRoots in options()
+    const response = await get(buildRaagMediaUrl(mp3Fixture)); // no allowedRoots in options()
     expect(response.status).toBe(403);
   });
 });

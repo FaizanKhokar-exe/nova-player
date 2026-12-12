@@ -1,4 +1,4 @@
-import { WALLPAPER_LIMITS } from '@nova/shared';
+import { WALLPAPER_LIMITS } from '@raag/shared';
 import { readImageHeader, detectImageType } from './image-header.js';
 
 /**

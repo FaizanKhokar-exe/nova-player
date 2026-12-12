@@ -1,5 +1,5 @@
 import Database from 'better-sqlite3';
-import type { DatabaseDiagnosticsResponse } from '@nova/shared';
+import type { DatabaseDiagnosticsResponse } from '@raag/shared';
 
 /**
  * Phase 0 diagnostic only.

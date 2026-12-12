@@ -1,8 +1,8 @@
 /**
- * The product's identity, in one place (RAAG, formerly Nova Player). The window, tray, About page, intro and error dialogs read
- * these; the artwork lives in packages/ui/src/brand and brand/. Internal identifiers (the `@nova/*` package names, the `nova-media`
- * scheme, `nova.db`, storage keys, the app id) deliberately keep their old names: renaming them would orphan existing users' data
- * and break updates, and no user ever sees them.
+ * The product's identity, in one place (RAAG Player, called Nova Player before v0.25.0). The window, tray, About page, intro and error
+ * dialogs read these; the artwork lives in packages/ui/src/brand and brand/. Since v0.25.0 every internal name says RAAG too
+ * (`@raag/*`, `raag-media`, `raag.db`, `raag.*` keys, the profile folder); the old names survive only as the LEGACY_* constants below,
+ * which the one-time migration reads. The installer's app id (`com.novaplayer.desktop`) stays so an update replaces the old install.
  */
 export const BRAND_NAME = 'RAAG';
 export const PRODUCT_NAME = 'RAAG Player';
@@ -19,9 +19,6 @@ export const BRAND_COLOURS = {
   black: '#101014',
 } as const;
 
-/**
- * Electron derives the profile folder (library database, settings, caches) from the product name. The product was called
- * "Nova Player" when every existing install created its folder, so the folder keeps that name for ever: changing it would make
- * the renamed app start with an empty library.
- */
+/** The profile folder and database file every install made before v0.25.0 uses; read only by the one-time migration (`main/legacy-profile.ts`). */
 export const LEGACY_PROFILE_FOLDER = 'Nova Player';
+export const LEGACY_DB_FILE = 'nova.db';

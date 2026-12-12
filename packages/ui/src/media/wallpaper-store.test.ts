@@ -1,8 +1,8 @@
-import type { NovaBridge } from '@nova/shared';
+import type { RaagBridge } from '@raag/shared';
 import { describe, expect, it } from 'vitest';
 import { createWallpaperStore } from './wallpaper-store.js';
 
-const bridgeOf = (handlers: Record<string, () => unknown>) => ({ invoke: async (c: string) => { const h = handlers[c]; if (!h) throw new Error('x'); return h(); }, subscribe: () => () => undefined }) as unknown as NovaBridge;
+const bridgeOf = (handlers: Record<string, () => unknown>) => ({ invoke: async (c: string) => { const h = handlers[c]; if (!h) throw new Error('x'); return h(); }, subscribe: () => () => undefined }) as unknown as RaagBridge;
 const set1 = { status: 'set', dataUrl: 'data:image/jpeg;base64,AA', width: 1920, height: 1080 } as const;
 
 describe('wallpaper store', () => {

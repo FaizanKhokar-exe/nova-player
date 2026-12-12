@@ -7,7 +7,7 @@ left off).
 
 Everything stays on your machine. See [Privacy and data](#privacy-and-data).
 
-> **Release status (read this first).** Version 0.24.0 (polish on top of the RAAG rebrand of the "Nova Player 2" redesign) is a **release candidate**. It has been
+> **Release status (read this first).** Version 0.26.0 (Equalizer + 8D audio on top of the RAAG rebrand) is a **release candidate**. It has been
 > built into a Windows installer and exercised in a Linux test environment (see
 > [Release status in detail](#release-status-in-detail)), but it has **not yet been installed and run
 > on a real Windows machine**, and the installer is **unsigned**. Expect a Windows security warning
@@ -33,7 +33,7 @@ Everything stays on your machine. See [Privacy and data](#privacy-and-data).
   they sit beside the cover: the line being sung fills left to right, lines further away fade and blur. **Lyrics
   Mode** is a separate full-screen layout with the beat-reactive glowing particles behind big lyrics. Each song is studied once in the background (tempo, beat grid, drum hits) as data for the visuals; until then, or when a song cannot be studied, a live detector is used. The lyric list glides smoothly, and **Jump to now** brings you back to the current line after you scroll away.
   Click a line to jump there.
-- **RAAG Player (0.22.0)** - Nova Player is now **RAAG Player**: "Feel every shade of sound." A new musical-R emblem and wordmark (champagne gold, warm ivory, deep charcoal), a new app and installer icon, a short silent intro animation that plays once after installing or updating (Settings -> About replays it), a new About page (the emblem in the sidebar and About follows your theme colour, like the rest of the interface), and a *Champagne* accent colour. Your library, playlists, settings and lyrics are untouched: the data folder, app id and update channel are unchanged on purpose. The brand artwork and how to regenerate it are in `brand/`.
+- **RAAG Player (0.22.0)** - RAAG Player is now **RAAG Player**: "Feel every shade of sound." A new musical-R emblem and wordmark (champagne gold, warm ivory, deep charcoal), a new app and installer icon, a short silent intro animation that plays once after installing or updating (Settings -> About replays it), a new About page (the emblem in the sidebar and About follows your theme colour, like the rest of the interface), and a *Champagne* accent colour. Your library, playlists, settings and lyrics are untouched: the data folder, app id and update channel are unchanged on purpose. The brand artwork and how to regenerate it are in `brand/`.
 - **Simpler updates, tidier lyrics buttons (0.21.1)** - Settings -> Updates: one button *Check & download update* does both steps (it still never installs without your click), only the update's own (differential) size is shown instead of the whole installer, and *What's new* shows the release notes as plain text. Lyrics Mode's "Create synced lyrics" and "Attach a .lrc" buttons are the same size and style. Settings and Lyric Studio load on demand, so the window opens a little faster. A closed queue drawer can no longer scroll the page sideways. (The beat engine is exactly as in 0.20.2; an experimental "beat standard" was tried in an unreleased 0.21.0 and removed.)
 - **Lyrics Mode particles (0.21.1)** - the ONLY beat-reactive visual in the app: the original particle look is back: glowing, artwork-coloured particles behind the lyrics drift with the music and burst outward from the centre on every real kick and strong snare (not on a steady metronome), plus a soft glow behind the lyrics; they are contained and never leave the screen. Settings -> Performance: *Lyrics Particle Effects* on/off, *Particle Intensity* Low/Medium/High, *Beat Reaction Strength* slider, *Particle Density* Low/Medium/High, *Glow Strength* slider - all apply immediately and are remembered. Off = plain Lyrics Mode and no beat analysis at all. Now Playing, the Visualizer layout and the player bar have no beat effects (the plain spectrum stays).
 - **Beat engine (0.18.0, now feeding Lyrics Mode only)** - offline analysis of the playing song (kept in memory only, nothing stored or sent) drives particles, the Now Playing cover and glow, and a quiet pulse in the player bar. Styles: Off / Subtle / Balanced / Punchy; *Beat timing* corrects for Bluetooth delay.
@@ -128,7 +128,7 @@ database; your files are untouched.
 Use **Windows Settings -> Apps -> RAAG Player -> Uninstall** (or the *Uninstall RAAG Player*
 entry the installer creates). The installer is configured **not** to delete user data on uninstall
 (`deleteAppDataOnUninstall: false`), so your library database and settings are expected to remain
-in `%APPDATA%\Nova Player` (the folder name is kept from before the rename on purpose). *This uninstall behaviour is configured but has not been run on a real
+in `%APPDATA%\RAAG Player` (the folder name is kept from before the rename on purpose). *This uninstall behaviour is configured but has not been run on a real
 Windows machine.* To remove everything, delete that folder yourself after uninstalling.
 Your music files are never touched by install or uninstall.
 
@@ -137,15 +137,15 @@ Your music files are never touched by install or uninstall.
 What the code does, checked against the source:
 
 - **Local files, read-only.** RAAG Player reads audio files and `.lrc` files inside folders you added.
-  It serves audio to its own window through a private `nova-media://` address that only resolves
+  It serves audio to its own window through a private `raag-media://` address that only resolves
   tracks in your registered folders (requests outside them, links pointing out of them, and
   unknown IDs are refused). It does not write to your music folders.
-- **What it stores**, in `%APPDATA%\Nova Player` (the folder name is kept from before the rename on purpose) (Electron's per-user data folder for this app):
-  `library\nova.db` (a SQLite database: your registered folders, one row of tag data per track, your saved queue/position,
+- **What it stores**, in `%APPDATA%\RAAG Player` (the folder name is kept from before the rename on purpose) (Electron's per-user data folder for this app):
+  `library\raag.db` (a SQLite database: your registered folders, one row of tag data per track, your saved queue/position,
   and the text of any `.lrc` you attached) and `shell-state.json` (window position and size), plus Chromium's own
   profile data for the app window.
 - **Network use is limited and switchable.** There is no telemetry, analytics or crash upload. The only requests are the optional update check (GitHub Releases, can be switched off) and the lyrics/name lookup (only after you consent). The older statement that follows describes the page itself: the page's Content-Security-Policy only allows its own files, `data:` images
-  and the local `nova-media:` audio address, and the main process contains no network calls.
+  and the local `raag-media:` audio address, and the main process contains no network calls.
   (Links, if any ever opened, would be handed to your default browser; the window itself never
   navigates away from the app.)
 - **No secrets, no account, no sign-in.**
@@ -156,7 +156,7 @@ What the code does, checked against the source:
 
 | Check | Result |
 |---|---|
-| Source validation (typecheck, lint, tests, build) | Passed on Linux - see [NOVA_REBUILD_STATUS.md](NOVA_REBUILD_STATUS.md) for exact commands and counts |
+| Source validation (typecheck, lint, tests, build) | Passed on Linux - see [RAAG_REBUILD_STATUS.md](RAAG_REBUILD_STATUS.md) for exact commands and counts |
 | Windows NSIS installer **built** (cross-built on Linux with Wine) | Yes - unsigned |
 | Installer **installed and run on real Windows** | **No** |
 | Code signing | **Not configured** |

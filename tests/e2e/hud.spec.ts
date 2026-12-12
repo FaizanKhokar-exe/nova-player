@@ -36,7 +36,7 @@ test('a song that plays to its end and the next one starting never flash Pause o
   await window.waitForTimeout(1600); // well past any start-up noise; this is NOT what the fix relies on
   await forget(window);
   // jump close to the end and let the element reach it by itself, after playing for longer than any grace period would cover
-  await window.evaluate(() => { const a = document.getElementById('nova-audio') as HTMLAudioElement; a.currentTime = a.duration - 2.8; });
+  await window.evaluate(() => { const a = document.getElementById('raag-audio') as HTMLAudioElement; a.currentTime = a.duration - 2.8; });
   await expect(title(window)).toHaveText('Bravo', { timeout: 15_000 });
   await waitPlaying(window);
   await window.waitForTimeout(1500);
@@ -60,10 +60,10 @@ test('repeat one: the song restarting by itself shows no Pause or Play', async (
   await expect(window.locator('.nx-hud-live')).toHaveText('Repeat this song');
   await record(window);
   await forget(window);
-  await window.evaluate(() => { const a = document.getElementById('nova-audio') as HTMLAudioElement; a.currentTime = a.duration - 2.4; });
+  await window.evaluate(() => { const a = document.getElementById('raag-audio') as HTMLAudioElement; a.currentTime = a.duration - 2.4; });
   await window.waitForTimeout(4500);
   expect(await seen(window)).toEqual([]);
-  expect((await window.evaluate(() => (document.getElementById('nova-audio') as HTMLAudioElement).paused))).toBe(false);
+  expect((await window.evaluate(() => (document.getElementById('raag-audio') as HTMLAudioElement).paused))).toBe(false);
   await app.close();
 });
 

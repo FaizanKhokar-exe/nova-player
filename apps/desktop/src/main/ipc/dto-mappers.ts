@@ -1,4 +1,4 @@
-import type { SearchResult, Track } from '@nova/domain';
+import type { SearchResult, Track } from '@raag/domain';
 import type {
   RootView,
   ScanJobProgress,
@@ -7,7 +7,7 @@ import type {
   ScanState,
   WatcherStatusView,
   ScanCounts,
-} from '@nova/infrastructure';
+} from '@raag/infrastructure';
 import type {
   ScanCountsDto,
   ScanProgressDto,
@@ -18,7 +18,7 @@ import type {
   SearchResultDto,
   TrackDto,
   WatcherStatusDto,
-} from '@nova/shared';
+} from '@raag/shared';
 
 /**
  * The renderer boundary. Each function builds a DTO field by field - never by

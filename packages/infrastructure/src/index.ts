@@ -1,16 +1,16 @@
 export { runDatabaseDiagnostics } from './database-diagnostics.js';
 export { readBasicTags, type BasicTags } from './metadata-reader.js';
 export {
-  NOVA_MEDIA_SCHEME,
-  registerNovaMediaSchemeAsPrivileged,
-  registerNovaMediaProtocolHandler,
-  handleNovaMediaRequest,
+  RAAG_MEDIA_SCHEME,
+  registerRaagMediaSchemeAsPrivileged,
+  registerRaagMediaProtocolHandler,
+  handleRaagMediaRequest,
   parseByteRange,
-  buildNovaMediaUrl,
-  type NovaMediaProtocolOptions,
-  type NovaMediaRequestInfo,
+  buildRaagMediaUrl,
+  type RaagMediaProtocolOptions,
+  type RaagMediaRequestInfo,
   type ByteRangeResult,
-} from './nova-media-protocol.js';
+} from './raag-media-protocol.js';
 
 // --- Phase 2A: SQLite foundation ---
 export {
@@ -19,7 +19,7 @@ export {
   runMigrations,
   MigrationError,
   MIGRATIONS,
-  type NovaDatabase,
+  type RaagDatabase,
   type OpenDatabaseOptions,
   type Migration,
   type MigrationResult,
@@ -133,7 +133,7 @@ export {
   type MediaDenial,
   type MediaResolution,
 } from './media/media-access.js';
-export { buildTrackMediaUrl, parseNovaMediaUrl, type ParsedMediaUrl, type MediaUrlRejection } from './media/media-url.js';
+export { buildTrackMediaUrl, parseRaagMediaUrl, type ParsedMediaUrl, type MediaUrlRejection } from './media/media-url.js';
 export {
   createPlaybackApplication,
   PlaybackApplicationError,

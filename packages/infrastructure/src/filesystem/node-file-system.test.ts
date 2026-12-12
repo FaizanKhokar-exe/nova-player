@@ -17,7 +17,7 @@ let fileSystem: FileSystem;
 
 beforeEach(() => {
   // realpath so the expectations hold even if the temp dir is itself a link (macOS).
-  root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'nova-fs-test-')));
+  root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'raag-fs-test-')));
   fileSystem = createNodeFileSystem();
 });
 afterEach(() => {
@@ -240,7 +240,7 @@ describe('readDirectory', () => {
     });
 
     it('returns the same order regardless of creation order, and on repeated calls', async () => {
-      const other = fs.mkdtempSync(path.join(os.tmpdir(), 'nova-fs-test-'));
+      const other = fs.mkdtempSync(path.join(os.tmpdir(), 'raag-fs-test-'));
       try {
         ['c', 'a', 'b'].forEach((n) => fs.writeFileSync(path.join(root, n), ''));
         ['b', 'c', 'a'].forEach((n) => fs.writeFileSync(path.join(other, n), ''));

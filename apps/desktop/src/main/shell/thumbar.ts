@@ -1,4 +1,4 @@
-import type { ShellCommand } from '@nova/shared';
+import type { ShellCommand } from '@raag/shared';
 
 /** One taskbar thumbnail button (Windows), in a form independent of Electron's `ThumbarButton`. */
 export interface ThumbarButton {

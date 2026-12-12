@@ -1,4 +1,4 @@
-/* Nova Player design tokens, fonts and the few rules that need CSS (hover, focus, animation, lyric states).
+/* RAAG Player design tokens, fonts and the few rules that need CSS (hover, focus, animation, lyric states).
    Everything else in the UI is inline-styled from these variables. The accent variables are rewritten
    at runtime by the ThemeController from the current album art (dynamic theming). */
 
@@ -16,7 +16,7 @@
 
 
 /* ==========================================================================
-   Nova Player 2 - design system.
+   RAAG Player - design system.
    Tokens first, then base, layout, components, views. The accent variables are
    rewritten at runtime by the ThemeController from the playing track's cover.
    Fonts: Latin faces are bundled; every other script (Urdu, Hindi, Punjabi,
@@ -53,6 +53,11 @@
   --accent-secondary-rgb: 139, 92, 246;
   --accent-highlight-rgb: 34, 211, 238;
   --accent-deep-rgb: 18, 24, 48;
+  --accent-tint: rgb(132, 168, 255);
+  --accent-tint-rgb: 132, 168, 255;
+  --accent-shade: rgb(52, 96, 220);
+  --accent-shade-rgb: 52, 96, 220;
+  --accent-text: var(--accent-primary);
 
   --text: #f5f6fb;
   --text-muted: #aab1c2;
@@ -63,7 +68,7 @@
   --warn: #fbbf24;
   --on-accent: #ffffff;
 
-  --gradient-brand: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+  --gradient-brand: linear-gradient(135deg, var(--accent-tint), var(--accent-primary) 52%, var(--accent-shade));
   --font-display: 'Sora', 'Segoe UI', 'Nirmala UI', 'Noto Sans', 'Noto Sans Arabic', 'Noto Sans Devanagari', 'Noto Sans Gurmukhi', 'Microsoft YaHei', 'Yu Gothic UI', 'Malgun Gothic', system-ui, sans-serif;
   --font-body: 'Inter', 'Segoe UI', 'Nirmala UI', 'Noto Sans', 'Noto Sans Arabic', 'Noto Nastaliq Urdu', 'Urdu Typesetting', 'Noto Sans Devanagari', 'Noto Sans Gurmukhi', 'Microsoft YaHei', 'Yu Gothic UI', 'Malgun Gothic', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
@@ -895,8 +900,7 @@ input, textarea, [contenteditable='true'], [data-selectable] { user-select: text
 .nx-lyrics[data-ended='true'] { opacity: 0; filter: blur(6px); pointer-events: none; }
 :root[data-reduce-motion='true'] .nx-lyrics { transition: opacity 200ms linear; filter: none; }
 
-/* Short windows / small laptop screens: every sidebar option stays reachable. First the spacing tightens in steps, and whatever still does not fit scrolls (the footer stays pinned at the bottom). */
-.nx-sidebar > .nx-side-foot { position: sticky; bottom: 0; background: var(--sidebar-bg); z-index: 1; }
+/* Short windows / small laptop screens: every sidebar option stays reachable. The spacing tightens in steps (the footer keeps its original look, right after the list, on the sidebar's own background); only if it still does not fit does the sidebar scroll. */
 @media (max-height: 820px) {
   .nx-sidebar { gap: 3px; padding-top: 12px; }
   .nx-brand { padding-bottom: 8px; }
@@ -913,3 +917,82 @@ input, textarea, [contenteditable='true'], [data-selectable] { user-select: text
   .nx-app[data-collapsed='true'] .nx-nav-item, .nx-nav-item { height: auto; }
 }
 @media (max-height: 560px) { .nx-nav-label { display: none; } .nx-sidebar > .nx-side-foot { padding-top: 4px; } }
+
+/* ================= v0.25.0 dynamic theming: one tonal system for every control ================= */
+/* Fills use the tonal ramp (tint -> accent -> shade, one hue family); text/icons in the accent use --accent-text (always readable on dark). */
+.nx-play { background: var(--gradient-brand); color: var(--on-accent); background-origin: border-box; box-shadow: 0 6px 22px rgba(var(--accent-primary-rgb), 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.28); transition: transform 140ms var(--ease-out), box-shadow 220ms var(--ease-out), filter 160ms; }
+.nx-play:hover:not(:disabled) { filter: brightness(1.08); box-shadow: 0 10px 30px rgba(var(--accent-primary-rgb), 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.34); }
+.nx-np-controls .nx-play { background: #fff; color: #0b0c12; box-shadow: 0 8px 26px rgba(var(--accent-primary-rgb), 0.5); }
+/* Transport and toggle buttons: a soft accent wash on hover, a lit state (with a dot) when on. */
+.nx-icon-btn:hover:not(:disabled) { background: rgba(var(--accent-primary-rgb), 0.16); color: var(--text); }
+.nx-icon-btn[aria-pressed='true'], .nx-icon-btn[data-active='true'] { color: var(--accent-text); background: rgba(var(--accent-primary-rgb), 0.12); position: relative; }
+.nx-icon-btn[aria-pressed='true']::after, .nx-icon-btn[data-active='true']::after { content: ''; position: absolute; bottom: 3px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--accent-text); }
+.nx-np .nx-icon-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); }
+.nx-np .nx-icon-btn[aria-pressed='true'], .nx-np .nx-icon-btn[data-active='true'] { background: rgba(255, 255, 255, 0.2); color: #fff; }
+.nx-np .nx-icon-btn[aria-pressed='true']::after, .nx-np .nx-icon-btn[data-active='true']::after { background: #fff; }
+.nx-link, .nx-nav-item[aria-current='page'] svg { color: var(--accent-text); }
+.nx-btn--primary { box-shadow: 0 8px 24px rgba(var(--accent-primary-rgb), 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22); }
+.nx-btn--lg { height: 48px; padding: 0 26px; font-size: 15px; border-radius: 999px; gap: 10px; }
+
+/* ================= Home ================= */
+.nx-home-head { display: flex; flex-direction: column; gap: 4px; }
+.nx-home-invite { color: var(--text-faint); font-size: 14px; font-style: italic; }
+.nx-spot { position: relative; display: flex; align-items: center; gap: clamp(18px, 3vw, 36px); padding: clamp(18px, 2.6vw, 30px); border-radius: var(--r-xl); overflow: hidden; isolation: isolate;
+  background: linear-gradient(120deg, rgba(var(--accent-primary-rgb), 0.34), rgba(var(--accent-shade-rgb), 0.18) 55%, rgba(var(--accent-deep-rgb), 0.5)), var(--surface-soft);
+  border: 1px solid rgba(var(--accent-primary-rgb), 0.28); box-shadow: var(--shadow-lg); transition: background 600ms var(--ease-out), border-color 600ms var(--ease-out); }
+.nx-spot::before { content: ''; position: absolute; z-index: -1; width: 520px; height: 520px; right: -140px; top: -220px; border-radius: 50%; background: radial-gradient(circle, rgba(var(--accent-tint-rgb), 0.38), transparent 65%); opacity: 0.8; transition: opacity 600ms var(--ease-out); }
+.nx-spot[data-playing='true']::before { animation: nx-spot-breathe 5s ease-in-out infinite; }
+@keyframes nx-spot-breathe { 0%, 100% { opacity: 0.55; transform: scale(1); } 50% { opacity: 0.95; transform: scale(1.08); } }
+:root[data-reduce-motion='true'] .nx-spot::before, :root[data-perf='low'] .nx-spot::before { animation: none !important; }
+.nx-spot-art { flex: none; width: clamp(120px, 16vw, 190px); aspect-ratio: 1; border-radius: var(--r-lg); overflow: hidden; box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.08); }
+.nx-spot-art .nx-cover { width: 100%; height: 100%; border-radius: 0; }
+.nx-spot-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.nx-spot-title { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: clamp(24px, 3.2vw, 40px); letter-spacing: -0.8px; line-height: 1.1; }
+.nx-spot-sub { color: var(--text-muted); font-size: 15px; }
+.nx-spot-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.nx-quick-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.nx-quick { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: var(--r-lg); border: 1px solid var(--border); background: var(--surface); text-align: left; color: var(--text); min-width: 0; transition: transform 160ms var(--ease-out), background 160ms var(--ease-out), border-color 160ms var(--ease-out); }
+.nx-quick:hover { transform: translateY(-2px); background: rgba(var(--accent-primary-rgb), 0.14); border-color: rgba(var(--accent-primary-rgb), 0.4); }
+.nx-quick-icon { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 12px; background: var(--gradient-brand); color: var(--on-accent); }
+.nx-quick-text { display: flex; flex-direction: column; min-width: 0; }
+.nx-quick-title { font-weight: 700; font-size: 14.5px; }
+.nx-quick-sub { color: var(--text-muted); font-size: 12.5px; }
+@container nxmain (max-width: 640px) { .nx-spot { flex-direction: column; align-items: flex-start; } .nx-spot-art { width: 120px; } }
+
+/* ================= Songs ================= */
+.nx-songs-head { position: relative; padding: clamp(16px, 2.4vw, 26px); border-radius: var(--r-xl); border: 1px solid rgba(var(--accent-primary-rgb), 0.24); overflow: hidden; isolation: isolate;
+  background: linear-gradient(110deg, rgba(var(--accent-primary-rgb), 0.28), rgba(var(--accent-deep-rgb), 0.45) 70%), var(--surface-soft); transition: background 600ms var(--ease-out); }
+.nx-songs-head::after { content: ''; position: absolute; z-index: -1; right: -80px; top: -120px; width: 360px; height: 360px; border-radius: 50%; background: radial-gradient(circle, rgba(var(--accent-tint-rgb), 0.3), transparent 65%); }
+.nx-songs-head .nx-h1 { font-size: clamp(28px, 3.4vw, 42px); letter-spacing: -1px; }
+.nx-songs-actions .nx-btn--primary { height: 44px; padding: 0 22px; border-radius: 999px; }
+
+/* v0.26.0: equalizer curve, own presets, 8D panel */
+.nx-eqpanel, .nx-spatial { display: flex; flex-direction: column; gap: 12px; }
+.nx-eq-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12px; }
+.nx-eq-curve { width: 100%; height: 120px; border-radius: var(--r-md, 12px); background: var(--surface); border: 1px solid var(--border); transition: opacity 200ms; }
+.nx-eq-curve[data-enabled='false'] { opacity: 0.45; }
+.nx-eq-grid { stroke: var(--border); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.nx-eq-zero { stroke: var(--text-faint, var(--text-muted)); stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.nx-eq-line { stroke: var(--accent-text, var(--accent-primary)); stroke-width: 2.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.nx-pill--mine { padding: 0; gap: 0; overflow: hidden; }
+.nx-pill--mine .nx-pill-main { padding: 0 6px 0 14px; height: 100%; color: inherit; font: inherit; }
+.nx-pill--mine .nx-pill-x { width: 28px; height: 100%; display: grid; place-items: center; color: inherit; opacity: 0.7; }
+.nx-pill--mine .nx-pill-x:hover { opacity: 1; }
+.nx-eq-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.nx-eq-save { display: flex; gap: 6px; align-items: center; }
+.nx-eq-tip { font-size: 12px; margin-left: auto; }
+.nx-spatial-sliders { display: flex; flex-direction: column; gap: 10px; }
+.nx-spatial-row { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.nx-spatial-row > span { display: flex; justify-content: space-between; color: var(--text-muted); }
+.nx-spatial-row input { width: 100%; accent-color: var(--accent-primary); }
+.nx-orbit { position: relative; height: 120px; display: grid; place-items: center; }
+.nx-orbit-ring { position: relative; width: 150px; height: 90px; border-radius: 50%; border: 1px dashed var(--border-strong, var(--border)); transform: scaleX(calc(0.55 + 0.45 * var(--orbit-width, 1))); }
+.nx-orbit-head { position: absolute; inset: 50% auto auto 50%; width: 22px; height: 22px; margin: -11px; border-radius: 50%; background: var(--surface-strong); border: 2px solid var(--text-muted); }
+.nx-orbit-dot { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: var(--gradient-brand, var(--accent-primary)); box-shadow: 0 0 14px var(--accent-primary); opacity: 0.35; transform: translate(0, -45px); }
+.nx-orbit[data-on='true'] .nx-orbit-dot { opacity: 1; animation: nx-orbit var(--orbit-seconds, 12s) linear infinite; }
+.nx-orbit[data-direction='counter'] .nx-orbit-dot { animation-direction: reverse; }
+.nx-orbit-l, .nx-orbit-r { position: absolute; top: 50%; transform: translateY(-50%); font-size: 11px; color: var(--text-faint, var(--text-muted)); }
+.nx-orbit-l { left: 10%; } .nx-orbit-r { right: 10%; }
+@keyframes nx-orbit { from { transform: rotate(0deg) translate(0, -45px) rotate(0deg); } to { transform: rotate(360deg) translate(0, -45px) rotate(-360deg); } }
+:root[data-reduce-motion='true'] .nx-orbit-dot, :root[data-perf='low'] .nx-orbit-dot { animation: none !important; }
+@media (max-width: 520px) { .nx-eq-tip { display: none; } }

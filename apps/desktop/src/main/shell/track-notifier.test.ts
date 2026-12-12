@@ -1,4 +1,4 @@
-import type { PlaybackApplicationEvent } from '@nova/infrastructure';
+import type { PlaybackApplicationEvent } from '@raag/infrastructure';
 import { describe, expect, it, vi } from 'vitest';
 import { createTrackNotifier, describeTrack, type NotificationPort } from './track-notifier.js';
 
@@ -13,7 +13,7 @@ interface FakeTrack {
 }
 
 const started = (track: FakeTrack | undefined): PlaybackApplicationEvent =>
-  ({ type: 'track-started', state: { current: track === undefined ? undefined : { track, mediaUrl: 'nova-media://track/x' } } }) as unknown as PlaybackApplicationEvent;
+  ({ type: 'track-started', state: { current: track === undefined ? undefined : { track, mediaUrl: 'raag-media://track/x' } } }) as unknown as PlaybackApplicationEvent;
 const stateChanged = (track: FakeTrack): PlaybackApplicationEvent =>
   ({ type: 'state-changed', reason: 'library-changed', state: { current: { track, mediaUrl: 'x' } } }) as unknown as PlaybackApplicationEvent;
 
@@ -71,7 +71,7 @@ describe('track notifier: when it shows', () => {
     notifier.start();
     emit(started({ ...A, filePath: '/home/me/Music/secret/Alpha.mp3' }));
     expect(shown).toEqual([{ title: 'Alpha', body: 'Test Artist — First Album' }]);
-    expect(JSON.stringify(shown)).not.toMatch(/home|Music|secret|\.mp3|nova-media/);
+    expect(JSON.stringify(shown)).not.toMatch(/home|Music|secret|\.mp3|raag-media/);
     expect(notifier.history()).toEqual([{ content: shown[0], outcome: 'shown' }]);
   });
 

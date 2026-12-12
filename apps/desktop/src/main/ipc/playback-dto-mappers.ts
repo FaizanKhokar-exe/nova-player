@@ -1,5 +1,5 @@
-import type { MediaDenial, PlaybackCommandResult, PlaybackStateView } from '@nova/infrastructure';
-import type { MediaProblemDto, PlaybackCommandResultDto, PlaybackStateDto } from '@nova/shared';
+import type { MediaDenial, PlaybackCommandResult, PlaybackStateView } from '@raag/infrastructure';
+import type { MediaProblemDto, PlaybackCommandResultDto, PlaybackStateDto } from '@raag/shared';
 import { toTrackDto } from './dto-mappers.js';
 
 /**

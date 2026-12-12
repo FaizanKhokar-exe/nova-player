@@ -1,4 +1,4 @@
-import { parseTrackId, type LibraryRootRepository, type TrackRepository } from '@nova/domain';
+import { parseTrackId, type LibraryRootRepository, type TrackRepository } from '@raag/domain';
 import { FileSystemError } from '../filesystem/file-system-error.js';
 import type { FileSystem } from '../filesystem/file-system.js';
 import { isPathWithin, pathComparisonKey, type CanonicalPath } from '../filesystem/path-policy.js';

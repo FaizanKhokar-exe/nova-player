@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3';
-import type { NovaDatabase } from '../database/index.js';
+import type { RaagDatabase } from '../database/index.js';
 
 export interface PlaylistLimits {
   readonly maxPlaylists: number;
@@ -109,7 +109,7 @@ export class SqlitePlaylistRepository {
   private readonly moveTx: Database.Transaction<(playlistId: string, entryId: string, toIndex: number) => boolean>;
 
   constructor(
-    database: NovaDatabase,
+    database: RaagDatabase,
     options: { readonly now?: () => number; readonly newId?: () => string; readonly limits: PlaylistLimits },
   ) {
     const db = database.connection;

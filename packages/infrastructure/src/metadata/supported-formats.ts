@@ -1,6 +1,6 @@
 /**
- * The audio file types Nova Player scans. Chosen from what the existing
- * `nova-media://` protocol can already serve (its content-type table) AND
+ * The audio file types RAAG Player scans. Chosen from what the existing
+ * `raag-media://` protocol can already serve (its content-type table) AND
  * what `music-metadata` parsed correctly in this repo's fixtures
  * (tests/fixtures/metadata). `.wma` is in the protocol table but is
  * deliberately NOT scanned yet: there is no verified fixture for it, and a

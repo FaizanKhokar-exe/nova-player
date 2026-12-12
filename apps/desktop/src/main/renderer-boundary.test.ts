@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest';
 
 /**
  * The renderer boundary, enforced as a test (Phase 4). The renderer - the
- * `@nova/ui` package and the renderer entry point - may talk to the backend ONLY through
- * the typed `window.nova` bridge. It reads its own source as text and fails if
+ * `@raag/ui` package and the renderer entry point - may talk to the backend ONLY through
+ * the typed `window.raag` bridge. It reads its own source as text and fails if
  * a file starts importing Node/Electron/database/domain/infrastructure code,
  * reaches for a global that would bypass the bridge, or builds a media address
  * itself (main hands those out, opaque, with each track).
@@ -49,7 +49,7 @@ function importsOf(source: string): Import[] {
   return found;
 }
 
-const FORBIDDEN_IMPORTS = [/^electron/, /^node:/, /^(fs|path|os|child_process|net|http|https|crypto|stream|buffer|url)(\/|$)/, /better-sqlite3/, /music-metadata/, /^@nova\/infrastructure/, /^@nova\/domain/];
+const FORBIDDEN_IMPORTS = [/^electron/, /^node:/, /^(fs|path|os|child_process|net|http|https|crypto|stream|buffer|url)(\/|$)/, /better-sqlite3/, /music-metadata/, /^@raag\/infrastructure/, /^@raag\/domain/];
 
 /** Phase 6: the single, narrow exception - the renderer consumes two pure lyric rules from the domain through ONE adapter file. */
 const DOMAIN_ADAPTER = 'packages/ui/src/nowplaying/lyric-sync.ts';
@@ -64,12 +64,12 @@ describe('renderer boundary: what the UI may import', () => {
   it.each(all.map((f) => [rel(f), f] as const))('%s imports no Node, Electron, SQLite, tag-reader, domain or infrastructure code', (_name, file) => {
     const specifiers = importsOf(fs.readFileSync(file, 'utf8')).map((i) => i.specifier);
     const allowDomain = rel(file) === DOMAIN_ADAPTER;
-    const hits = specifiers.filter((s) => FORBIDDEN_IMPORTS.some((rule) => rule.test(s)) && !(allowDomain && s === '@nova/domain'));
+    const hits = specifiers.filter((s) => FORBIDDEN_IMPORTS.some((rule) => rule.test(s)) && !(allowDomain && s === '@raag/domain'));
     expect(hits).toEqual([]);
   });
 
-  it.each(all.map((f) => [rel(f), f] as const))('%s imports @nova/shared only as types', (_name, file) => {
-    const shared = importsOf(fs.readFileSync(file, 'utf8')).filter((i) => i.specifier === '@nova/shared');
+  it.each(all.map((f) => [rel(f), f] as const))('%s imports @raag/shared only as types', (_name, file) => {
+    const shared = importsOf(fs.readFileSync(file, 'utf8')).filter((i) => i.specifier === '@raag/shared');
     expect(shared.filter((i) => !i.typeOnly)).toEqual([]);
   });
 });
@@ -93,7 +93,7 @@ describe('renderer boundary: globals that would bypass the bridge', () => {
   // Phase 10 (deliberate, narrow exception): the theme store keeps the viewer's own appearance choices
   // (dark/light, accent, lyric size) in localStorage. It holds no library data, paths or secrets, every
   // access is guarded, and nothing else may touch browser storage.
-  // Nova Player 2 (deliberate, same narrow exception): the preferences store keeps the viewer's own display choices
+  // RAAG Player (deliberate, same narrow exception): the preferences store keeps the viewer's own display choices
   // (speed, equalizer, visualizer, wallpaper dim/blur, sidebar...) in localStorage. No library data, paths or secrets.
   const ALLOWED: Record<string, readonly string[]> = {
     'packages/ui/src/theme/theme-store.ts': ['localStorage'],
@@ -101,7 +101,7 @@ describe('renderer boundary: globals that would bypass the bridge', () => {
     // RAAG (deliberate, same narrow exception): the intro store remembers only the last app VERSION it played for ("0.22.0").
     'packages/ui/src/brand/intro-store.ts': ['localStorage'],
     // v0.11.2 (deliberate, narrow exception): the seek-bar hover preview needs the loudness profile of the playing song.
-    // This one file fetches the address the playback store hands it (it never builds one: the nova-media rule below still holds)
+    // This one file fetches the address the playback store hands it (it never builds one: the raag-media rule below still holds)
     // and decodes it with Web Audio; the result is a few hundred numbers kept in memory.
     'packages/ui/src/playback/energy-profile.ts': ['fetch of a media address'],
   };
@@ -113,15 +113,15 @@ describe('renderer boundary: globals that would bypass the bridge', () => {
     expect(hits).toEqual([]);
   });
 
-  it('only the renderer entry point touches window.nova', () => {
-    const offenders = all.filter((file) => /\bwindow\.nova\b/.test(codeOf(file))).map(rel);
+  it('only the renderer entry point touches window.raag', () => {
+    const offenders = all.filter((file) => /\bwindow\.raag\b/.test(codeOf(file))).map(rel);
     expect(offenders).toEqual(['apps/desktop/src/renderer/src/main.tsx']);
   });
 });
 
 describe('renderer boundary: media addresses and paths', () => {
-  it('no UI source builds or parses a nova-media address: main hands them out, opaque, with each track', () => {
-    const offenders = all.filter((file) => /nova-media/.test(codeOf(file))).map(rel);
+  it('no UI source builds or parses a raag-media address: main hands them out, opaque, with each track', () => {
+    const offenders = all.filter((file) => /raag-media/.test(codeOf(file))).map(rel);
     expect(offenders).toEqual([]);
   });
 
@@ -170,7 +170,7 @@ describe('renderer boundary: Phase 5 library rules live in main, not in React', 
     }
   });
 
-  it('there is exactly one useVirtualizer call site (app/TrackList, RAAG Player 2), and the lint rule is suppressed nowhere else', () => {
+  it('there is exactly one useVirtualizer call site (app/TrackList, RAAG Player), and the lint rule is suppressed nowhere else', () => {
     const users = uiFiles.filter((file) => /\buseVirtualizer\s*\(/.test(codeOf(file))).map(rel);
     expect(users).toEqual(['packages/ui/src/app/TrackList.tsx']);
     const raw = (file: string): string => fs.readFileSync(file, 'utf8');
@@ -190,11 +190,11 @@ describe('renderer boundary: Phase 5 library rules live in main, not in React', 
 
 
 describe('renderer boundary: the one domain import (Phase 6 lyric rules)', () => {
-  it('only the adapter imports @nova/domain, and only getActiveLyricIndex and getLyricSeekTime', () => {
-    const importers = uiFiles.filter((file) => importsOf(fs.readFileSync(file, 'utf8')).some((i) => i.specifier === '@nova/domain')).map(rel);
+  it('only the adapter imports @raag/domain, and only getActiveLyricIndex and getLyricSeekTime', () => {
+    const importers = uiFiles.filter((file) => importsOf(fs.readFileSync(file, 'utf8')).some((i) => i.specifier === '@raag/domain')).map(rel);
     expect(importers).toEqual([DOMAIN_ADAPTER]);
     const source = fs.readFileSync(path.join(repoRoot, DOMAIN_ADAPTER), 'utf8');
-    const named = /import\s*\{([^}]*)\}\s*from\s*'@nova\/domain'/.exec(source)?.[1]?.split(',').map((n) => n.trim()).filter(Boolean);
+    const named = /import\s*\{([^}]*)\}\s*from\s*'@raag\/domain'/.exec(source)?.[1]?.split(',').map((n) => n.trim()).filter(Boolean);
     expect(named).toEqual(['getActiveLyricIndex', 'getLyricSeekTime']);
     expect(source).not.toMatch(/parseLyrics/); // parsing stays in main
   });
@@ -213,8 +213,8 @@ describe('Phase 8: the page\'s content security policy', () => {
   const html = fs.readFileSync(path.resolve(here, '../renderer/index.html'), 'utf8');
   const policy = /Content-Security-Policy"\s+content="([^"]+)"/.exec(html)?.[1] ?? '';
 
-  it('allows only the app itself, plus nova-media audio and data: images, and forbids plugins, <base> and form posts', () => {
-    for (const directive of ["default-src 'self'", "script-src 'self'", 'media-src \'self\' nova-media:', "connect-src 'self' nova-media:" /* v0.11.2: the seek-bar preview reads the playing song through the same address (nothing else may connect) */, "object-src 'none'", "base-uri 'none'", "form-action 'none'"]) {
+  it('allows only the app itself, plus raag-media audio and data: images, and forbids plugins, <base> and form posts', () => {
+    for (const directive of ["default-src 'self'", "script-src 'self'", 'media-src \'self\' raag-media:', "connect-src 'self' raag-media:" /* v0.11.2: the seek-bar preview reads the playing song through the same address (nothing else may connect) */, "object-src 'none'", "base-uri 'none'", "form-action 'none'"]) {
       expect(policy).toContain(directive);
     }
     expect(policy).not.toMatch(/unsafe-eval|script-src[^;]*unsafe-inline|http:|https:|\*/);

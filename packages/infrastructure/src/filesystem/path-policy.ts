@@ -2,7 +2,7 @@ import { posix, win32 } from 'node:path';
 import { FileSystemError } from './file-system-error.js';
 
 /**
- * Nova Player's path vocabulary. Four different things are all "a path",
+ * RAAG Player's path vocabulary. Four different things are all "a path",
  * and mixing them up is how duplicate library entries and traversal bugs
  * happen, so they are kept apart:
  *
